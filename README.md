@@ -48,6 +48,16 @@ Sau đó:
 .venv\Scripts\python -m demo.step3c_keys       # phân loại khoá: ví thường, Squads, PDA
 ```
 
+Sau bước 3:
+
+```powershell
+.venv\Scripts\python -m demo.export_gold      # xuất 50 program để đội kiểm tra tay
+.venv\Scripts\python -m demo.step4_ml         # gán nhãn dự án: luật + đồ thị + LightGBM (0 credit)
+.venv\Scripts\python -m demo.step5_report     # chấm điểm, xuất local\data\report.html (0 credit)
+```
+
+Khi đội đã điền `local\data\gold_labels.csv`, chạy lại step4 và step5 để báo cáo có thêm độ chính xác trên tập chuẩn.
+
 Thứ tự bước 3 là 3a → 3d → 3b → 3c. Bước 3b chạy lâu nhất (khoảng 15–30 phút) và chạy lại được: program đã xong sẽ bỏ qua.
 
 Không muốn gõ lệnh: bấm đúp lần lượt `scripts\demo_0_install.bat`, `demo_1_defillama.bat`, `demo_2_programdata.bat`, `demo_status.bat`.

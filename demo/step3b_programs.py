@@ -20,6 +20,8 @@ from .rpc import Helius
 
 MAX_DEEP = int(os.getenv("MAX_DEEP", "3000"))
 N_RANDOM = int(os.getenv("N_RANDOM", "1000"))
+# Program lớn có hàng chục nghìn giao dịch trên ProgramData: dừng sau MAX_SIG_PAGES trang để giữ credit
+MAX_SIG_PAGES = int(os.getenv("MAX_SIG_PAGES", "5"))
 
 
 def choose_deep(con):
@@ -54,8 +56,11 @@ def choose_deep(con):
 
 
 def find_deployer(rpc, programdata):
-    oldest, before, n = None, None, 0
+    oldest, before, n, pages = None, None, 0, 0
     while True:
+        pages += 1
+        if pages > MAX_SIG_PAGES:
+            return None, None, n  # quá nhiều giao dịch: để trống ví deploy
         opts = {"limit": 1000}
         if before:
             opts["before"] = before
