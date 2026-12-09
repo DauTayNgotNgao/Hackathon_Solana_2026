@@ -42,7 +42,13 @@ Sau đó:
 .venv\Scripts\python -m demo.step2_defillama   # 100 dự án + địa chỉ trong adapter, không tốn credit
 .venv\Scripts\python -m demo.step1_programdata # quét header ProgramData, vài trăm credit
 .venv\Scripts\python -m demo.status            # số bản ghi, credit, dung lượng
+.venv\Scripts\python -m demo.step3a_seeds      # địa chỉ nào trong adapter là program thật
+.venv\Scripts\python -m demo.step3d_mints      # quyền trên token + giá (chạy trước 3c)
+.venv\Scripts\python -m demo.step3b_programs   # chọn ~3.000 program, ví deploy, IDL (~6.000 credit)
+.venv\Scripts\python -m demo.step3c_keys       # phân loại khoá: ví thường, Squads, PDA
 ```
+
+Thứ tự bước 3 là 3a → 3d → 3b → 3c. Bước 3b chạy lâu nhất (khoảng 15–30 phút) và chạy lại được: program đã xong sẽ bỏ qua.
 
 Không muốn gõ lệnh: bấm đúp lần lượt `scripts\demo_0_install.bat`, `demo_1_defillama.bat`, `demo_2_programdata.bat`, `demo_status.bat`.
 

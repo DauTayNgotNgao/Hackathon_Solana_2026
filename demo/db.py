@@ -23,3 +23,33 @@ def connect():
     con = duckdb.connect(str(config.DB_PATH))
     con.execute(SCHEMA)
     return con
+
+EXTRA_SCHEMA = """
+create table if not exists address_info (
+    address varchar primary key, exists_ boolean, owner varchar, executable boolean, lamports ubigint);
+create table if not exists seed_programs (slug varchar, program_id varchar, source varchar,
+    primary key (slug, program_id));
+create table if not exists deep_programs (program_id varchar primary key, reason varchar);
+create table if not exists program_meta (
+    program_id varchar primary key, deployer varchar, deploy_time timestamp,
+    n_programdata_txs integer, error varchar);
+create table if not exists program_idl (
+    program_id varchar primary key, idl_name varchar, instructions varchar, n_instructions integer);
+create table if not exists keys (
+    pubkey varchar primary key, key_type varchar, owner_program varchar,
+    multisig varchar, threshold integer, n_members integer, time_lock_s bigint);
+create table if not exists squads_multisig (
+    multisig varchar primary key, threshold integer, n_members integer, time_lock_s bigint, members varchar);
+create table if not exists mints (
+    mint varchar primary key, slug varchar, token_program varchar, mint_authority varchar,
+    freeze_authority varchar, permanent_delegate varchar, transfer_hook_program varchar,
+    supply hugeint, decimals integer, price_usd double, mcap_usd double);
+"""
+_connect_base = connect
+
+
+def connect():  # noqa: F811
+    con = _connect_base()
+    con.execute(EXTRA_SCHEMA)
+    con.execute("alter table protocols add column if not exists token_mint varchar")
+    return con
