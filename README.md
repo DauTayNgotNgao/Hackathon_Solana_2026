@@ -34,7 +34,9 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Sau khi đã điền `HELIUS_API_KEY` vào `local\secrets\.env`:
+Tạo thư mục `local\` và file `local\secrets\.env`: bấm đúp `scripts\setup_local.bat`, rồi dán Helius key vào Notepad vừa mở và lưu lại. File `.env` chỉ nằm trên máy, không lên GitHub.
+
+Sau đó:
 
 ```powershell
 .venv\Scripts\python -m demo.step2_defillama   # 100 dự án + địa chỉ trong adapter, không tốn credit
