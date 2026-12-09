@@ -131,7 +131,8 @@ def main():
                                     and any(auth[q] == a for q in others)),
             "shares_deployer": int(isinstance(d, str) and dep_deg.get(d, 0) <= HUB_MAX
                                    and any(dep[q] == d for q in others)),
-            "name_sim": JaroWinkler.similarity(idl, pname[slugs[j]]) if idl else 0.0,
+            # Jaro-Winkler cho 0.5-0.7 cả với tên không liên quan: chỉ giữ phần trên 0.8
+            "name_sim": max(0.0, (JaroWinkler.similarity(idl, pname[slugs[j]]) - 0.8) / 0.2) if idl else 0.0,
             "has_idl": int(bool(idl)),
             "category_match": int(any(k in ins for k in kw)),
             "cluster_size_log": math.log1p(sizes[i]),
@@ -144,7 +145,7 @@ def main():
         idl = norm(deep.idl_name[i])
         if idl:
             sims = [(JaroWinkler.similarity(idl, pname[s]), j) for j, s in enumerate(slugs)]
-            c |= {j for v, j in sorted(sims, reverse=True)[:TOPK] if v >= 0.75}
+            c |= {j for v, j in sorted(sims, reverse=True)[:TOPK] if v >= 0.85}
         return c
 
     # --- tập huấn luyện từ nhãn hạt giống ---
@@ -159,7 +160,9 @@ def main():
             rows.append({"i": i, "j": j, "label": int(j == y), "group": y, **features(i, j, lp)})
     train = pd.DataFrame(rows)
     groups = train.group.nunique()
-    params = dict(n_estimators=200, learning_rate=0.05, num_leaves=15, min_child_samples=5, verbose=-1)
+    # Ít nhãn: cây nhỏ, mỗi lá cần nhiều mẫu, và ràng buộc đơn điệu (feature tăng thì xác suất không giảm)
+    params = dict(n_estimators=100, learning_rate=0.05, num_leaves=4, min_child_samples=20,
+                  monotone_constraints=[1] * len(FEATURES), verbose=-1)
     oof = np.zeros(len(train))
     for tr, te in GroupKFold(n_splits=min(5, groups)).split(train, train.label, train.group):
         m = lgb.LGBMClassifier(**params).fit(train.iloc[tr][FEATURES], train.iloc[tr].label)
