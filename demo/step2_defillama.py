@@ -81,7 +81,10 @@ def main():
     con.execute("insert or replace into adapter_addresses select * from df2")
     print(f"địa chỉ trích từ adapter: {len(df2)} (từ {df2.slug.nunique()} dự án)")
     if missing:
-        print(f"không đọc được adapter cho {len(missing)} dự án: {', '.join(missing[:15])}")
+        print(f"không đọc được adapter cho {len(missing)} dự án: {', '.join(missing)}")
+    empty = sorted(set(p["slug"] for p in top) - set(df2.slug) - set(missing))
+    if empty:
+        print(f"đọc được adapter nhưng không có địa chỉ: {len(empty)} dự án: {', '.join(empty)}")
 
 
 if __name__ == "__main__":
