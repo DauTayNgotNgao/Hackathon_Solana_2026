@@ -1,0 +1,21 @@
+# Dữ liệu, backup, log, model, bí mật: chỉ nằm trên máy, không lên GitHub
+local/
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+.next/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Khác
+*.log
+*.dump
+.DS_Store
+Thumbs.db
