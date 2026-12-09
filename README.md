@@ -24,3 +24,22 @@ Proposal đầy đủ: https://claude.ai/artifact/8JCVNtMaHAuKnCt45kXxDa
 Đường dẫn không viết cứng trong code: mọi script đọc `LOCAL_DIR` trong file `.env` để biết chỗ ghi dữ liệu, backup, log, model.
 
 Dung lượng: mục tiêu dưới 25 GB, cảnh báo ở 40 GB, tự dừng ở 50 GB.
+
+## Chạy demo (máy mạnh, chạy tay một lần)
+
+Lần đầu, trong PowerShell tại thư mục repo:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+Sau khi đã điền `HELIUS_API_KEY` vào `local\secrets\.env`:
+
+```powershell
+.venv\Scripts\python -m demo.step2_defillama   # 100 dự án + địa chỉ trong adapter, không tốn credit
+.venv\Scripts\python -m demo.step1_programdata # quét header ProgramData, vài trăm credit
+.venv\Scripts\python -m demo.status            # số bản ghi, credit, dung lượng
+```
+
+Muốn chạy thử nhỏ trước: đặt `SAMPLE_LIMIT=100` trong `.env`, chạy xong thì đặt lại `SAMPLE_LIMIT=0`.
