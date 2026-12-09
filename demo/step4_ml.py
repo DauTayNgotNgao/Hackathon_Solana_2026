@@ -33,8 +33,9 @@ CATEGORY_KEYWORDS = {
     "Bridge": ["bridge", "message", "vaa", "guardian", "relay"],
     "CDP": ["borrow", "repay", "liquidat", "collateral", "mint"],
 }
-FEATURES = ["lp_score", "shares_authority", "shares_deployer", "name_sim", "has_idl",
-            "category_match", "cluster_size_log", "age_days", "pd_txs_log"]
+# Chỉ feature theo cặp (program, dự án). Feature của riêng program (tuổi, số giao dịch, cỡ cụm)
+# giống nhau cho mọi ứng viên nên không giúp chọn dự án, chỉ làm mô hình học nhiễu.
+FEATURES = ["lp_score", "shares_authority", "shares_deployer", "name_sim", "category_match"]
 
 
 def norm(s):
@@ -173,6 +174,8 @@ def main():
 
     train["lp_only"] = train.lp_score
     train["rule_only"] = train.shares_authority + 0.5 * train.shares_deployer
+    multi = {j for j, s_ in known.items() if len(s_) >= 2}
+    rec = train[train.group.isin(multi)]
     metrics = {
         "n_seed_programs": len(seed_label), "n_seed_projects": len(known), "n_conflict": len(conflict),
         "n_deep_programs": n, "candidate_recall": cand_hit / max(len(seed_label), 1),
@@ -180,6 +183,9 @@ def main():
         "top1_rule_only": top1(train, "rule_only"),
         "top1_graph_only": top1(train, "lp_only"),
         "top1_model": top1(train, "prob"),
+        "n_seed_in_multi_program_projects": int(rec.i.nunique()),
+        "top1_model_multi": top1(rec, "prob") if len(rec) else None,
+        "top1_rule_multi": top1(rec, "rule_only") if len(rec) else None,
         "importance": dict(zip(FEATURES, map(int, model.feature_importances_))),
     }
 

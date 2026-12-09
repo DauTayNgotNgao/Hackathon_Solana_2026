@@ -19,6 +19,7 @@ def main():
          "lamports": acc["lamports"] if acc else None}
         for a, acc in accs.items()])
     con.execute("insert or replace into address_info select * from info")
+    con.execute("delete from seed_programs")
     con.execute("""
         insert or replace into seed_programs
         select a.slug, a.address, 'adapter' from adapter_addresses a

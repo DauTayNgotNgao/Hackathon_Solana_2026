@@ -3,7 +3,7 @@
 Không tốn credit Helius. Chạy: .venv\\Scripts\\python -m demo.step2_defillama
 """
 import re
-import time
+import zipfile
 
 import base58
 import httpx
@@ -13,7 +13,6 @@ from . import config
 from .db import connect
 
 PROTOCOLS_URL = "https://api.llama.fi/protocols"
-ADAPTER_RAW = "https://raw.githubusercontent.com/DefiLlama/DefiLlama-Adapters/main/projects/{module}"
 SKIP_CATEGORIES = {"CEX", "Chain"}
 # Program hệ thống và mint phổ biến: không phải bằng chứng cho riêng dự án nào
 CORE = {
@@ -66,27 +65,48 @@ def main():
                 "select slug, name, category, url, github, module, tvl_solana, now(), token_mint from df")
     print(f"dự án: {len(df)}; tổng TVL Solana: {df.tvl_solana.sum() / 1e9:.2f} tỷ USD")
 
-    rows, missing = [], []
-    for p in top:
-        module = p.get("module")
-        if not module or module == "dummy.js":
-            missing.append(p.get("slug"))
-            continue
-        r = client.get(ADAPTER_RAW.format(module=module))
-        if r.status_code != 200:
-            missing.append(p.get("slug"))
-            continue
-        for addr in extract_addresses(r.text):
-            rows.append((p["slug"], addr, module))
-        time.sleep(0.2)
+    rows = []
+    for repo, branch in (("DefiLlama-Adapters", "main"), ("dimension-adapters", "master")):
+        rows += scan_repo(client, repo, branch, top)
     df2 = pd.DataFrame(rows, columns=["slug", "address", "source_file"]).drop_duplicates(["slug", "address"])
-    con.execute("insert or replace into adapter_addresses select * from df2")
+    con.execute("delete from adapter_addresses")
+    con.execute("insert into adapter_addresses select * from df2")
     print(f"địa chỉ trích từ adapter: {len(df2)} (từ {df2.slug.nunique()} dự án)")
-    if missing:
-        print(f"không đọc được adapter cho {len(missing)} dự án: {', '.join(missing)}")
-    empty = sorted(set(p["slug"] for p in top) - set(df2.slug) - set(missing))
-    if empty:
-        print(f"đọc được adapter nhưng không có địa chỉ: {len(empty)} dự án: {', '.join(empty)}")
+    by_repo = df2.source_file.str.split("/").str[0].value_counts().to_dict()
+    print(f"theo repo: {by_repo}")
+    none = sorted(set(p["slug"] for p in top) - set(df2.slug))
+    print(f"không tìm thấy địa chỉ cho {len(none)} dự án: {', '.join(none)}")
+
+
+def scan_repo(client, repo, branch, top):
+    """Tải zip của repo (vài MB), đọc file liên quan tới 100 dự án, rồi xoá zip để tiết kiệm ổ đĩa."""
+    url = f"https://codeload.github.com/DefiLlama/{repo}/zip/refs/heads/{branch}"
+    tmp = config.DATA_DIR / f"{repo}.zip"
+    with client.stream("GET", url) as r:
+        r.raise_for_status()
+        with open(tmp, "wb") as f:
+            for chunk in r.iter_bytes():
+                f.write(chunk)
+    rows = []
+    try:
+        with zipfile.ZipFile(tmp) as z:
+            names = [n for n in z.namelist() if n.endswith((".js", ".ts", ".json"))]
+            for p in top:
+                keys = {p["slug"]}
+                if p.get("module") and p["module"] != "dummy.js":
+                    keys.add(p["module"].split("/")[0].rsplit(".", 1)[0])
+                for n in names:
+                    parts = n.split("/")[1:]  # bỏ thư mục gốc của zip
+                    if repo == "DefiLlama-Adapters" and (len(parts) < 2 or parts[0] != "projects"):
+                        continue
+                    comps = {c.rsplit(".", 1)[0] for c in parts}
+                    if comps & keys:
+                        text = z.read(n).decode("utf-8", "ignore")
+                        for addr in extract_addresses(text):
+                            rows.append((p["slug"], addr, f"{repo}/" + "/".join(parts)))
+    finally:
+        tmp.unlink(missing_ok=True)
+    return rows
 
 
 if __name__ == "__main__":
