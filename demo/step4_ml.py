@@ -23,6 +23,8 @@ from .db import connect
 ALPHA, ITERS, HUB_MAX, TOPK = 0.8, 30, 50, 5
 W_AUTH, W_DEPLOY = 1.0, 0.7
 N_RANDOM_NEG = 5
+# Adapter của nhóm này liệt kê program họ DÙNG (vault, sàn của dự án khác), không phải program họ sở hữu
+USER_CATEGORIES = {"Risk Curators", "Onchain Capital Allocator", "Yield Aggregator"}
 CATEGORY_KEYWORDS = {
     "Dexs": ["swap", "route", "pool", "liquidity", "amm", "clmm", "whirlpool", "position"],
     "Lending": ["borrow", "repay", "liquidat", "obligation", "reserve", "lend"],
@@ -80,8 +82,10 @@ def main():
         from deep_programs x join programs p using (program_id) join programdata d using (programdata)
         left join program_meta m using (program_id) left join program_idl i using (program_id)
         order by x.program_id""").df()
-    protos = con.execute("select slug, name, category, tvl_solana from protocols").df()
-    seeds = con.execute("select slug, program_id from seed_programs").df()
+    protos = con.execute("select slug, name, category, url, tvl_solana from protocols").df()
+    seeds = con.execute("""
+        select s.slug, s.program_id from seed_programs s join protocols p using (slug)
+        where p.category not in (select unnest(?))""", [sorted(USER_CATEGORIES)]).df()
     seeds = seeds[seeds.program_id.isin(deep.program_id)]
     nslug = seeds.groupby("program_id").slug.nunique()
     conflict = set(nslug[nslug > 1].index)  # program được nhiều adapter liệt kê -> để người kiểm tra
@@ -229,8 +233,18 @@ def main():
         g = g[g.project_slug.notna() & (g.sure.astype(str).str.lower() == "y")]
         g = g.merge(lab, on="program_id", how="left")
         g["pred"] = g.project.fillna("none")
+        org = {s_: re.sub(r"^www\.", "", re.sub(r"^https?://", "", u or "").split("/")[0]) or s_
+               for s_, u in zip(protos.slug, protos.url)}
+        org["none"] = "none"
+        g["org_ok"] = [org.get(a, a) == org.get(b, b) for a, b in zip(g.pred, g.project_slug)]
         hi = g[g.confidence.isin(["cao", "cao_mo_hinh"])]
+        mid = g[g.confidence == "vua"]
         metrics["gold"] = {
+            "precision_high_org": float(hi.org_ok.mean()) if len(hi) else None,
+            "n_vua": len(mid),
+            "precision_vua": float((mid.pred == mid.project_slug).mean()) if len(mid) else None,
+            "precision_vua_org": float(mid.org_ok.mean()) if len(mid) else None,
+            "accuracy_top1_org": float(g.org_ok.mean()) if len(g) else None,
             "n": len(g),
             "accuracy_top1": float((g.pred == g.project_slug).mean()) if len(g) else None,
             "n_high": len(hi),
