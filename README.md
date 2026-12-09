@@ -44,4 +44,6 @@ Sau đó:
 .venv\Scripts\python -m demo.status            # số bản ghi, credit, dung lượng
 ```
 
+Không muốn gõ lệnh: bấm đúp lần lượt `scripts\demo_0_install.bat`, `demo_1_defillama.bat`, `demo_2_programdata.bat`, `demo_status.bat`.
+
 Muốn chạy thử nhỏ trước: đặt `SAMPLE_LIMIT=100` trong `.env`, chạy xong thì đặt lại `SAMPLE_LIMIT=0`.
