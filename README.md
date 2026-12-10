@@ -44,6 +44,7 @@ Sau đó:
 .venv\Scripts\python -m demo.status            # số bản ghi, credit, dung lượng
 .venv\Scripts\python -m demo.step3a_seeds      # địa chỉ nào trong adapter là program thật
 .venv\Scripts\python -m demo.step3d_mints      # quyền trên token + giá (chạy trước 3c)
+.venv\Scripts\python -m demo.step3e_stakepools # pool LST trong program stake pool dùng chung (chạy trước 3c)
 .venv\Scripts\python -m demo.step3b_programs   # chọn ~3.000 program, ví deploy, IDL (~6.000 credit)
 .venv\Scripts\python -m demo.step3c_keys       # phân loại khoá: ví thường, Squads, PDA
 ```
@@ -58,7 +59,7 @@ Sau bước 3:
 
 Khi đội đã điền `local\data\gold_labels.csv`, chạy lại step4 và step5 để báo cáo có thêm độ chính xác trên tập chuẩn.
 
-Thứ tự bước 3 là 3a → 3d → 3b → 3c. Bước 3b chạy lâu nhất (khoảng 15–30 phút) và chạy lại được: program đã xong sẽ bỏ qua.
+Thứ tự bước 3 là 3a → 3d → 3e → 3b → 3c. Bước 3b chạy lâu nhất (khoảng 15–30 phút) và chạy lại được: program đã xong sẽ bỏ qua.
 
 Không muốn gõ lệnh: bấm đúp lần lượt `scripts\demo_0_install.bat`, `demo_1_defillama.bat`, `demo_2_programdata.bat`, `demo_status.bat`.
 

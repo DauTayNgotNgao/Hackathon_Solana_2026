@@ -59,7 +59,11 @@ def main():
         where d.upgrade_authority is not null
         union select mint_authority from mints where mint_authority is not null
         union select freeze_authority from mints where freeze_authority is not null
-        union select permanent_delegate from mints where permanent_delegate is not null""").fetchall()]
+        union select permanent_delegate from mints where permanent_delegate is not null
+        union select manager from stake_pools union select staker from stake_pools
+        union select d.upgrade_authority from programs p join programdata d using (programdata)
+        where p.program_id in (select distinct program from stake_pools) and d.upgrade_authority is not null"""
+    ).fetchall()]
     print(f"khoá cần phân loại: {len(keys)}")
 
     rows, vault_to_ms = [], {}

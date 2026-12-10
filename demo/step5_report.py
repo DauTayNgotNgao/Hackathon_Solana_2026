@@ -14,6 +14,9 @@ from .credits import used_this_month
 from .db import connect
 from .guards import folder_size_gb
 
+# Mức quyền (giả định của đội, chỉnh được): quyền gián tiếp không lấy được toàn bộ V ngay
+K_POWER = {"upgrade": 1.0, "upgrade_program_chung": 1.0, "mint": 1.0, "permanent_delegate": 1.0,
+           "freeze": 0.5, "stake_pool_manager": 0.5, "stake_pool_staker": 0.1}
 TIER_ORDER = {"Đỏ": 0, "Vàng": 1, "Thấp": 2}
 STRUCT_ORDER = {"Khoá đơn hoặc PDA chưa giải mã": 0, "Multisig, không time lock": 1, "Multisig + time lock ≥ 24h": 2}
 
@@ -56,13 +59,26 @@ def main():
         select 'freeze', mint, slug, 'cao', freeze_authority, mcap_usd from mints where freeze_authority is not null
         union all
         select 'permanent_delegate', mint, slug, 'cao', permanent_delegate, mcap_usd
-        from mints where permanent_delegate is not null""").df()
+        from mints where permanent_delegate is not null
+        union all
+        select 'stake_pool_manager', pool, coalesce(slug, 'pool ' || substr(pool_mint, 1, 6)), 'cao', manager, value_usd
+        from stake_pools
+        union all
+        select 'stake_pool_staker', pool, coalesce(slug, 'pool ' || substr(pool_mint, 1, 6)), 'cao', staker, value_usd
+        from stake_pools
+        union all
+        -- upgrade authority của program stake pool dùng chung: kiểm soát mọi pool trong program
+        select 'upgrade_program_chung', s.pool, coalesce(s.slug, 'pool ' || substr(s.pool_mint, 1, 6)), 'cao',
+               d.upgrade_authority, s.value_usd
+        from stake_pools s join programs p on p.program_id = s.program join programdata d using (programdata)
+        where d.upgrade_authority is not null""").df()
     keys = con.execute("select * from keys").df()
     a = auths.merge(keys, left_on="key", right_on="pubkey", how="left")
     a["key_type"] = a.key_type.fillna("pda_unknown")
     a["structure"] = a.apply(structure, axis=1)
     a["k_pq"], a["k_active"] = 1, 1
-    a["risk"] = a.v.fillna(0) * a.k_pq * a.k_active
+    a["k_power"] = a.authority_type.map(K_POWER).fillna(1.0)
+    a["risk"] = a.v.fillna(0) * a.k_power * a.k_pq * a.k_active
     a["tier"] = [tier(r, s) for r, s in zip(a.risk, a.structure)]
     a = a.sort_values(["risk", "structure"], key=lambda c: c.map(STRUCT_ORDER) if c.name == "structure" else -c)
 
@@ -76,6 +92,23 @@ def main():
     eco = worst.groupby("structure").v_proj.sum()
     total = eco.sum()
 
+    # Bảng hiển thị: gộp các dòng 'upgrade_program_chung' thành một dòng cho mỗi program stake pool
+    shared = con.execute("""
+        select 'upgrade_program_chung' as authority_type, s.program as target, any_value(s.program_name) as project,
+               'cao' as confidence, any_value(d.upgrade_authority) as key, sum(s.value_usd) as v, count(*) as n_pools
+        from stake_pools s join programs p on p.program_id = s.program join programdata d using (programdata)
+        where d.upgrade_authority is not null group by s.program""").df()
+    if len(shared):
+        shared = shared.merge(keys, left_on="key", right_on="pubkey", how="left")
+        shared["key_type"] = shared.key_type.fillna("pda_unknown")
+        shared["structure"] = shared.apply(structure, axis=1)
+        shared["k_power"] = 1.0
+        shared["risk"] = shared.v
+        shared["tier"] = [tier(r, s_) for r, s_ in zip(shared.risk, shared.structure)]
+        shared["project"] = shared.project + " (" + shared.n_pools.astype(str) + " pool)"
+    disp = pd.concat([a[a.authority_type != "upgrade_program_chung"], shared], ignore_index=True)
+    disp = disp.sort_values("risk", ascending=False)
+
     fp = (a.groupby("key").agg(n_authorities=("target", "count"), n_projects=("project", "nunique"),
                                key_type=("key_type", "first"), v_max=("v", "max"))
           .sort_values(["n_projects", "n_authorities"], ascending=False).head(15))
@@ -84,7 +117,8 @@ def main():
     # Tiêu chí demo: phần TVL của 100 dự án đã gắn được nhãn "cao" cho ít nhất một upgrade authority
     tvl_all = con.execute("select sum(tvl_solana) from protocols").fetchone()[0] or 0
     tvl_cov = con.execute("""select coalesce(sum(tvl_solana), 0) from protocols where slug in (
-        select project from program_labels where confidence = 'cao')""").fetchone()[0]
+        select project from program_labels where confidence = 'cao'
+        union select slug from stake_pools where slug is not null)""").fetchone()[0]
     cov = tvl_cov / tvl_all if tvl_all else 0
     pd_stats = con.execute("""select count(*), count(upgrade_authority) from programs p
                               join programdata d using (programdata)""").fetchone()
@@ -146,8 +180,9 @@ th{{background:#f5f4ef}} .kpi{{display:flex;gap:16px;flex-wrap:wrap}} .kpi div{{
 <table><thead><tr><th>Cấu trúc khoá</th><th>Giá trị</th><th>Tỷ lệ</th></tr></thead><tbody>{eco_rows}</tbody></table>
 <p class="note">Phân loại {sum(c for _, c in kt):,} khoá nắm quyền: {", ".join(f"{k} {c:,}" for k, c in kt)}.</p>
 <h2>50 quyền có Risk cao nhất</h2>
-{table(a.head(50), ["tier", "project", "authority_type", "target", "key", "structure", "v", "confidence"],
-       ["Hạng", "Dự án", "Loại quyền", "Program / mint", "Khoá", "Cấu trúc khoá", "V (cận trên)", "Nhãn"])}
+{table(disp.head(50), ["tier", "project", "authority_type", "target", "key", "structure", "v", "risk"],
+       ["Hạng", "Dự án", "Loại quyền", "Program / mint / pool", "Khoá", "Cấu trúc khoá", "V (cận trên)", "Risk"])}
+<p class="note">Risk = V · k_power · k_pq · k_active. k_power (giả định): {", ".join(f"{k} {v}" for k, v in K_POWER.items())}.</p>
 <h2>Một khoá, nhiều cửa</h2>
 {table(fp.reset_index(), ["key", "key_type", "n_authorities", "n_projects", "v_max"],
        ["Khoá", "Loại", "Số quyền", "Số dự án", "V lớn nhất"])}

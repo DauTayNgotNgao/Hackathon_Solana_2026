@@ -40,6 +40,9 @@ create table if not exists keys (
     multisig varchar, threshold integer, n_members integer, time_lock_s bigint);
 create table if not exists squads_multisig (
     multisig varchar primary key, threshold integer, n_members integer, time_lock_s bigint, members varchar);
+create table if not exists stake_pools (
+    pool varchar primary key, program varchar, program_name varchar, manager varchar, staker varchar,
+    validator_list varchar, pool_mint varchar, sol double, value_usd double, slug varchar, match_source varchar);
 create table if not exists mints (
     mint varchar primary key, slug varchar, token_program varchar, mint_authority varchar,
     freeze_authority varchar, permanent_delegate varchar, transfer_hook_program varchar,
