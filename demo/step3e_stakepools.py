@@ -112,7 +112,11 @@ def main():
     # Lưu ý: trường address của DefiLlama với dự án LST là token QUẢN TRỊ (JTO, JUP...), không phải LST -> không dùng
     lst_protos = con.execute("select slug, name from protocols where category in (select unnest(?))",
                              [list(LST_CATEGORIES)]).fetchall()
-    addr_slug = dict(con.execute("select address, min(slug) from adapter_addresses group by 1").fetchall())
+    # Chỉ tin adapter của dự án staking: sàn hay lending cũng liệt kê LST vì nhận nó làm tài sản thế chấp
+    addr_slug = dict(con.execute("""select a.address, min(a.slug) from adapter_addresses a join protocols p using (slug)
+        where p.category in (select unnest(?)) group by 1""", [list(LST_CATEGORIES)]).fetchall())
+    lst_tvl = dict(con.execute("select slug, tvl_solana from protocols where category in (select unnest(?))",
+                               [list(LST_CATEGORIES)]).fetchall())
     has_bucket = con.execute("select count(*) from protocols where slug = ?", [SANCTUM_BUCKET]).fetchone()[0] > 0
 
     rows = []
@@ -146,6 +150,13 @@ def main():
         s_ = match_lst(r.lst_name, lst_protos)
         if s_:
             df.loc[i, ["slug", "match_source"]] = [s_, "ten_lst"]
+    # Dự phòng: pool lớn chưa ghép -> dự án staking còn trống có TVL lệch không quá 15% (chỉ nhận khi duy nhất)
+    for i, r in df[df.slug.isna()].sort_values("value_usd", ascending=False).iterrows():
+        used = set(df.slug.dropna())
+        near = [s_ for s_, t in lst_tvl.items()
+                if s_ not in used and t and abs(t - r.value_usd) / t <= 0.15]
+        if len(near) == 1:
+            df.loc[i, ["slug", "match_source"]] = [near[0], "tvl_gan_bang"]
     sanctum = df.slug.isna() & df.program_name.str.startswith("Sanctum")
     if has_bucket:
         df.loc[sanctum, ["slug", "match_source"]] = [SANCTUM_BUCKET, "sanctum_mac_dinh"]

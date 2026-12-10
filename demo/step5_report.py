@@ -203,6 +203,9 @@ th{{background:#f5f4ef}} .kpi{{display:flex;gap:16px;flex-wrap:wrap}} .kpi div{{
     out.write_text(page, encoding="utf-8")
     a.to_csv(config.DATA_DIR / "risk_scores.csv", index=False, encoding="utf-8-sig")
     print(f"đã ghi {out}")
+    for _, r in shared.iterrows():
+        print(f"program stake pool dùng chung: {r.project}: khoá {r.key[:6]}… loại {r.key_type}"
+              f" (ngưỡng {r.threshold}, time lock {r.time_lock_s}s), V = {r.v / 1e9:.2f} tỷ USD, hạng {r.tier}")
     print(f"TVL có nhãn cao: {cov:.0%} ({tvl_cov / 1e9:.2f} / {tvl_all / 1e9:.2f} tỷ USD)")
     print(f"quyền được chấm: {len(a)}; Đỏ {(a.tier == 'Đỏ').sum()}, Vàng {(a.tier == 'Vàng').sum()}, Thấp {(a.tier == 'Thấp').sum()}")
 
