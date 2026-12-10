@@ -1,7 +1,11 @@
 """Bước 4: gán nhãn program -> dự án. Luật (nhãn hạt giống) + đồ thị (lan nhãn) + LightGBM.
 
-Không tốn credit. Ghi bảng program_labels và local/data/metrics.json.
+Không tốn credit. Ghi bảng program_labels, local/data/metrics.json và local/data/review_vua.csv.
 Feature của program có nhãn hạt giống được tính khi ẩn nhãn của chính nó (out-of-fold).
+
+Nhãn huấn luyện = nhãn adapter DefiLlama (sau khi lọc) + nhãn người đã xác nhận (confirmed_labels.csv).
+Vòng xác nhận: điền cột dung (y/n) và du_an_dung trong review_vua.csv, chạy lại step4: các dòng đã điền
+được gộp vào confirmed_labels.csv, thành nhãn "cao" và thành dữ liệu huấn luyện cho lần sau.
 """
 import json
 import math
@@ -19,9 +23,19 @@ from sklearn.model_selection import GroupKFold
 
 from . import config
 from .db import connect
+from .semantic import cosine, encode, idl_text
 
 ALPHA, ITERS, HUB_MAX, TOPK = 0.8, 30, 50, 5
-W_AUTH, W_DEPLOY = 1.0, 0.7
+W_AUTH, W_DEPLOY, W_SIGNER = 1.0, 0.7, 0.8
+CPI_HUB = 30            # program gọi/bị gọi bởi > 30 program khác (router, oracle...) không dùng làm bằng chứng
+SLOTS_PER_DAY = 216_000
+TARGET_PRECISION = 0.95  # ngưỡng "cao_mo_hinh" chọn sao cho precision ước tính trên tập hạt giống >= 95%
+INFRA = {"11111111111111111111111111111111", "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+         "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+         "ComputeBudget111111111111111111111111111111", "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+         "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo", "Stake11111111111111111111111111111111111111",
+         "BPFLoaderUpgradeab1e11111111111111111111111", "AddressLookupTab1e1111111111111111111111111",
+         "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s", "SysvarC1ock11111111111111111111111111111111"}
 N_RANDOM_NEG = 5
 # Adapter của nhóm này liệt kê program họ DÙNG (vault, sàn của dự án khác), không phải program họ sở hữu
 USER_CATEGORIES = {"Risk Curators", "Onchain Capital Allocator", "Yield Aggregator"}
@@ -37,7 +51,13 @@ CATEGORY_KEYWORDS = {
 }
 # Chỉ feature theo cặp (program, dự án). Feature của riêng program (tuổi, số giao dịch, cỡ cụm)
 # giống nhau cho mọi ứng viên nên không giúp chọn dự án, chỉ làm mô hình học nhiễu.
-FEATURES = ["lp_score", "shares_authority", "shares_deployer", "name_sim", "category_match"]
+# Ràng buộc đơn điệu: 1 = feature tăng thì xác suất không giảm; 0 = để mô hình tự học chiều.
+# Bytecode chỉ tính khi hai program có chung khoá/ví (deploy lại cùng đội); bytecode giống mà khác khoá là fork,
+# ghi vào cột fork_of chứ không coi là bằng chứng sở hữu. CPI và ngữ nghĩa IDL có thể là tích hợp hoặc fork nên để 0.
+MONO = {"lp_score": 1, "shares_authority": 1, "shares_deployer": 1, "shares_upgrade_signer": 1,
+        "name_sim": 1, "category_match": 1, "redeploy_sim": 1, "deploy_close": 1, "upgrade_close": 1,
+        "cpi_link": 0, "idl_sem": 0}
+FEATURES = list(MONO)
 
 
 def name_match(idl: str, names) -> float:
@@ -120,9 +140,13 @@ def resolve_seeds(seeds, deep, pnames, org):
     return out, conflict, demoted
 
 
-def build_graph(deep):
+def build_graph(deep, signer_sets=None, signer_deg=None):
     n = len(deep)
     edges = []
+    for i, ss in enumerate(signer_sets or []):
+        for k in ss:
+            if 2 <= signer_deg[k] <= HUB_MAX:
+                edges.append((i, f"signer:{k}", W_SIGNER / math.log(1 + signer_deg[k])))
     for col, w in (("upgrade_authority", W_AUTH), ("deployer", W_DEPLOY)):
         s = deep[col]
         deg = s.value_counts()
@@ -150,15 +174,34 @@ def propagate(S, Y0):
     return F
 
 
+def merge_reviews():
+    """Gộp các dòng đã điền trong review_vua.csv vào confirmed_labels.csv (program_id, project_slug)."""
+    rv, cf = config.DATA_DIR / "review_vua.csv", config.DATA_DIR / "confirmed_labels.csv"
+    old = (pd.read_csv(cf, encoding="utf-8-sig", dtype=str) if cf.exists()
+           else pd.DataFrame(columns=["program_id", "project_slug"]))
+    if rv.exists():
+        r = pd.read_csv(rv, encoding="utf-8-sig", dtype=str).fillna("")
+        r["dung"] = r.dung.str.strip().str.lower()
+        r["project_slug"] = np.where(r.du_an_dung.str.strip() != "", r.du_an_dung.str.strip(),
+                                     np.where(r.dung == "y", r.du_doan, ""))
+        new = r[r.project_slug != ""][["program_id", "project_slug"]]
+        if len(new):
+            old = pd.concat([old, new]).drop_duplicates("program_id", keep="last")
+            old.to_csv(cf, index=False, encoding="utf-8-sig")
+            print(f"gộp {len(new)} dòng đã xác nhận từ review_vua.csv vào confirmed_labels.csv")
+    return old.dropna()
+
+
 def main():
+    confirmed = merge_reviews()
     con = connect()
     deep = con.execute("""
-        select x.program_id, x.reason, d.upgrade_authority, m.deployer, m.deploy_time,
+        select x.program_id, x.reason, d.upgrade_authority, d.last_upgrade_slot, m.deployer, m.deploy_time,
                coalesce(m.n_programdata_txs, 0) as n_pd_txs, i.idl_name, i.instructions
         from deep_programs x join programs p using (program_id) join programdata d using (programdata)
         left join program_meta m using (program_id) left join program_idl i using (program_id)
         order by x.program_id""").df()
-    protos = con.execute("select slug, name, category, url, tvl_solana from protocols").df()
+    protos = con.execute("select slug, name, category, url, tvl_solana, description from protocols").df()
     seeds = con.execute("""
         select s.slug, s.program_id from seed_programs s join protocols p using (slug)
         where p.category not in (select unnest(?))""", [sorted(USER_CATEGORIES)]).df()
@@ -166,6 +209,14 @@ def main():
     pnames = {s_: {norm(s_), norm(n_)} for s_, n_ in zip(protos.slug, protos.name)}
     org_map = {s_: org_of(u_, s_) for s_, u_ in zip(protos.slug, protos.url)}
     seeds, conflict, demoted = resolve_seeds(seeds, deep, pnames, org_map)
+    # Nhãn người xác nhận đè lên nhãn adapter
+    bad = confirmed[~confirmed.project_slug.isin(protos.slug)]
+    if len(bad):
+        print(f"bỏ {len(bad)} dòng xác nhận có slug không nằm trong 100 dự án: {sorted(set(bad.project_slug))[:10]}")
+    confirmed = confirmed[confirmed.program_id.isin(deep.program_id) & confirmed.project_slug.isin(protos.slug)]
+    confirmed_set = set(confirmed.program_id)
+    seeds = pd.concat([seeds[~seeds.program_id.isin(confirmed_set)],
+                       confirmed.rename(columns={"project_slug": "slug"})[["slug", "program_id"]]], ignore_index=True)
 
     idx = {p: i for i, p in enumerate(deep.program_id)}
     slugs = list(protos.slug)
@@ -173,8 +224,70 @@ def main():
     cat = dict(zip(protos.slug, protos.category))
     seed_label = {idx[p]: sidx[s] for p, s in zip(seeds.program_id, seeds.slug)}
 
-    S, sizes = build_graph(deep)
     n, P = len(deep), len(slugs)
+
+    # --- dữ liệu cho feature mới (bảng rỗng thì feature = 0) ---
+    sig_df = con.execute("select program_id, signer from program_upgrade_signers").df()
+    signer_sets = [set() for _ in range(n)]
+    for p_, k_ in zip(sig_df.program_id, sig_df.signer):
+        if p_ in idx:
+            signer_sets[idx[p_]].add(k_)
+    from collections import Counter
+    signer_deg = Counter(k_ for ss in signer_sets for k_ in ss)
+    by_signer = {}
+    for i_, ss in enumerate(signer_sets):
+        for k_ in ss:
+            if signer_deg[k_] <= HUB_MAX:
+                by_signer.setdefault(k_, set()).add(i_)
+
+    bc = con.execute("select program_id, sha256, minhash from program_bytecode").df()
+    M = np.zeros((n, 128), dtype=np.uint64)
+    has_bc = np.zeros(n, dtype=bool)
+    for p_, mh in zip(bc.program_id, bc.minhash):
+        if p_ in idx and mh is not None:
+            M[idx[p_]] = np.frombuffer(bytes(mh), dtype=np.uint64)
+            has_bc[idx[p_]] = True
+    bc_nb = {}  # i -> {q: độ giống} với độ giống >= 0.3
+    rows_bc = np.where(has_bc)[0]
+    for s0 in range(0, len(rows_bc), 64):
+        ch = rows_bc[s0:s0 + 64]
+        sim = (M[ch, None, :] == M[None, rows_bc, :]).mean(axis=2)
+        for a_, row in zip(ch, sim):
+            nb = {int(rows_bc[b_]): float(v) for b_, v in enumerate(row) if v >= 0.3 and rows_bc[b_] != a_}
+            if nb:
+                bc_nb[int(a_)] = nb
+
+    ce = con.execute("select src, dst, n from cpi_edges").df()
+    cpi_w, cpi_deg = {}, Counter()
+    for a_, b_, w_ in zip(ce.src, ce.dst, ce.n):
+        if a_ in INFRA or b_ in INFRA:
+            continue
+        cpi_deg[a_] += 1
+        cpi_deg[b_] += 1
+    for a_, b_, w_ in zip(ce.src, ce.dst, ce.n):
+        if a_ in INFRA or b_ in INFRA or cpi_deg[a_] > CPI_HUB or cpi_deg[b_] > CPI_HUB:
+            continue
+        cpi_w.setdefault(a_, Counter())[b_] += w_
+        cpi_w.setdefault(b_, Counter())[a_] += w_
+    cpi_nb = {idx[p_]: {idx[q_]: w_ / sum(c_.values()) for q_, w_ in c_.items() if q_ in idx}
+              for p_, c_ in cpi_w.items() if p_ in idx}
+
+    has_idl = deep.idl_name.notna().to_numpy()
+    texts = [idl_text(a_, b_) for a_, b_ in zip(deep.idl_name, deep.instructions)]
+    ptexts = [f"{a_}. {b_}. {c_ or ''}" for a_, b_, c_ in zip(protos.name, protos.category, protos.description)]
+    E, sem_method = encode(texts + ptexts)
+    E_prog, E_proj = E[:n], E[n:]
+    sem_prog = cosine(E_prog, E_prog)  # n x n
+    sem_desc = cosine(E_prog, E_proj)  # n x P
+    sem_prog[~has_idl] = 0
+    sem_prog[:, ~has_idl] = 0
+    sem_desc[~has_idl] = 0
+
+    dslot = deep.last_upgrade_slot.astype("float64").to_numpy()
+    dt_ = pd.to_datetime(deep.deploy_time)
+    dtime = np.where(dt_.isna(), np.nan, dt_.fillna(pd.Timestamp(0)).to_numpy("datetime64[ns]").astype("int64") / 86400e9)
+
+    S, sizes = build_graph(deep, signer_sets, signer_deg)
     Y0 = np.zeros((n, P))
     for i, j in seed_label.items():
         Y0[i, j] = 1
@@ -204,7 +317,22 @@ def main():
         idl = norm(deep.idl_name[i])
         t = deep.deploy_time[i]
         tot = lp.sum()
+        ol = list(others)
+        sig_i = {k_ for k_ in signer_sets[i] if signer_deg[k_] <= HUB_MAX}
+        shares_sig = int(any(sig_i & signer_sets[q] for q in ol))
+        same_team = {q for q in ol if (isinstance(a, str) and auth[q] == a) or (isinstance(d, str) and dep[q] == d)
+                     or (sig_i & signer_sets[q])}
+        bnb = bc_nb.get(i, {})
+        cnb = cpi_nb.get(i, {})
+        gaps_t = np.abs(dtime[ol] - dtime[i]) if ol else np.array([np.nan])
+        gaps_s = np.abs(dslot[ol] - dslot[i]) if ol else np.array([np.nan])
         return {
+            "shares_upgrade_signer": shares_sig,
+            "redeploy_sim": max((bnb.get(q, 0.0) for q in same_team), default=0.0),
+            "cpi_link": sum(cnb.get(q, 0.0) for q in ol),
+            "deploy_close": float(np.nanmax(np.exp(-gaps_t / 30))) if np.isfinite(gaps_t).any() else 0.0,
+            "upgrade_close": float(np.nanmax(np.exp(-gaps_s / SLOTS_PER_DAY))) if np.isfinite(gaps_s).any() else 0.0,
+            "idl_sem": float(max(sem_desc[i, j], max((sem_prog[i, q] for q in ol), default=0.0))),
             "lp_score": lp[j] / tot if tot > 0 else 0.0,
             "shares_authority": int(isinstance(a, str) and auth_deg.get(a, 0) <= HUB_MAX
                                     and any(auth[q] == a for q in others)),
@@ -225,6 +353,11 @@ def main():
         if idl:
             sims = [(name_match(idl, pnames[s_]), j) for j, s_ in enumerate(slugs)]
             c |= {j for v, j in sorted(sims, reverse=True)[:TOPK] if v >= 0.5}
+        # dự án của các program "hàng xóm" qua bytecode, ví ký upgrade, CPI
+        nbs = set(bc_nb.get(i, {})) | set(cpi_nb.get(i, {}))
+        for k_ in signer_sets[i]:
+            nbs |= by_signer.get(k_, set())
+        c |= {seed_label[q] for q in nbs if q in seed_label and q != i}
         return c
 
     # --- tập huấn luyện từ nhãn hạt giống ---
@@ -241,7 +374,7 @@ def main():
     groups = train.group.nunique()
     # Ít nhãn: cây nhỏ, mỗi lá cần nhiều mẫu, và ràng buộc đơn điệu (feature tăng thì xác suất không giảm)
     params = dict(n_estimators=100, learning_rate=0.05, num_leaves=4, min_child_samples=20,
-                  monotone_constraints=[1] * len(FEATURES), verbose=-1)
+                  monotone_constraints=[MONO[f] for f in FEATURES], verbose=-1)
     oof = np.zeros(len(train))
     for tr, te in GroupKFold(n_splits=min(5, groups)).split(train, train.label, train.group):
         m = lgb.LGBMClassifier(**params).fit(train.iloc[tr][FEATURES], train.iloc[tr].label)
@@ -249,6 +382,12 @@ def main():
     calib = LogisticRegression().fit(oof.reshape(-1, 1), train.label)
     train["prob"] = calib.predict_proba(oof.reshape(-1, 1))[:, 1]
     model = lgb.LGBMClassifier(**params).fit(train[FEATURES], train.label)
+
+    # Ngưỡng cho "cao_mo_hinh": xác suất nhỏ nhất mà các dự đoán top-1 có p >= ngưỡng đạt precision >= 95%
+    best_oof = train.loc[train.groupby("i").prob.idxmax()].sort_values("prob", ascending=False)
+    prec = best_oof.label.cumsum().to_numpy() / np.arange(1, len(best_oof) + 1)
+    ok = np.where((prec >= TARGET_PRECISION) & (np.arange(1, len(best_oof) + 1) >= 20))[0]
+    tau = float(max(0.7, best_oof.prob.to_numpy()[ok[-1]])) if len(ok) else 0.9
 
     def top1(df, col):
         best = df.loc[df.groupby("i")[col].idxmax()]
@@ -269,19 +408,35 @@ def main():
         "top1_model_multi": top1(rec, "prob") if len(rec) else None,
         "top1_rule_multi": top1(rec, "rule_only") if len(rec) else None,
         "importance": dict(zip(FEATURES, map(int, model.feature_importances_))),
+        "tau_cao_mo_hinh": tau, "semantic_method": sem_method, "n_confirmed": len(confirmed_set),
+        "coverage": {"bytecode": int(has_bc.sum()), "upgrade_signers": int(sum(bool(s_) for s_ in signer_sets)),
+                     "cpi": len(cpi_nb), "idl": int(has_idl.sum())},
     }
 
     # --- gán nhãn cho các program còn lại ---
     out = []
     for i in range(n):
         pid = deep.program_id[i]
+        # fork: bytecode giống >= 0.8 một program đã có nhãn nhưng không chung khoá/ví nào
+        fork = None
+        for q, v in sorted(bc_nb.get(i, {}).items(), key=lambda x: -x[1]):
+            if v < 0.8:
+                break
+            if q in seed_label and not ((isinstance(auth[i], str) and auth[i] == auth[q])
+                                        or (isinstance(dep[i], str) and dep[i] == dep[q])
+                                        or (signer_sets[i] & signer_sets[q])):
+                fork = f"{slugs[seed_label[q]]} ({v:.2f})"
+                break
+        if pid in confirmed_set:
+            out.append((pid, slugs[seed_label[i]], 1.0, "cao", "xac_nhan", "người xác nhận", fork))
+            continue
         if i in seed_label:
-            out.append((pid, slugs[seed_label[i]], 1.0, "cao", "luat_adapter", "có trong adapter DefiLlama"))
+            out.append((pid, slugs[seed_label[i]], 1.0, "cao", "luat_adapter", "có trong adapter DefiLlama", fork))
             continue
         lp = F_full[i]
         c = candidates(i, lp)
         if not c:
-            out.append((pid, None, 0.0, "unknown", "khong_ung_vien", ""))
+            out.append((pid, None, 0.0, "unknown", "khong_ung_vien", "", fork))
             continue
         X = pd.DataFrame([features(i, j, lp) for j in c])
         raw = model.predict_proba(X[FEATURES])[:, 1]
@@ -292,19 +447,36 @@ def main():
         ev = ", ".join(n_ for n_, v in (("chung upgrade authority", f.shares_authority),
                                         ("chung ví deploy", f.shares_deployer),
                                         (f"tên IDL giống {f.name_sim:.2f}", f.name_sim >= 0.75),
-                                        (f"lan nhãn {f.lp_score:.2f}", f.lp_score > 0.3)) if v)
+                                        (f"lan nhãn {f.lp_score:.2f}", f.lp_score > 0.3),
+                                        ("chung ví ký upgrade", f.shares_upgrade_signer),
+                                        (f"deploy lại bytecode {f.redeploy_sim:.2f}", f.redeploy_sim >= 0.5),
+                                        (f"CPI {f.cpi_link:.2f}", f.cpi_link >= 0.2),
+                                        (f"ngữ nghĩa IDL {f.idl_sem:.2f}", f.idl_sem >= 0.6)) if v)
         # Mức "cao" của mô hình cần ít nhất 2 tín hiệu độc lập: một khoá chung có thể là khoá DAO dùng cho nhiều tổ chức
-        signals = int(f.shares_authority) + int(f.shares_deployer) + int(f.name_sim >= 0.5)
-        conf = "cao_mo_hinh" if p >= 0.9 and signals >= 2 else "vua" if p >= 0.6 else "unknown"
-        out.append((pid, slugs[j] if p >= 0.6 else None, p, conf, "mo_hinh", ev))
-    lab = pd.DataFrame(out, columns=["program_id", "project", "prob", "confidence", "source", "evidence"])
+        signals = (int(f.shares_authority) + int(f.shares_deployer) + int(f.shares_upgrade_signer)
+                   + int(f.name_sim >= 0.5) + int(f.redeploy_sim >= 0.8) + int(f.cpi_link >= 0.3))
+        conf = "cao_mo_hinh" if p >= tau and signals >= 2 else "vua" if p >= 0.6 else "unknown"
+        out.append((pid, slugs[j] if p >= 0.6 else None, p, conf, "mo_hinh", ev, fork))
+    lab = pd.DataFrame(out, columns=["program_id", "project", "prob", "confidence", "source", "evidence", "fork_of"])
     con.execute("create or replace table program_labels as select * from lab")
     metrics["label_counts"] = lab.confidence.value_counts().to_dict()
+    metrics["n_fork"] = int(lab.fork_of.notna().sum())
+
+    # Hàng đợi xác nhận: nhãn "vua" của dự án TVL lớn trước
+    tvl = dict(zip(protos.slug, protos.tvl_solana))
+    rv = lab[lab.confidence == "vua"].copy()
+    rv["tvl_du_an"] = rv.project.map(tvl).fillna(0).round(0)
+    rv = rv.sort_values(["tvl_du_an", "prob"], ascending=False)
+    rv = pd.DataFrame({"program_id": rv.program_id, "du_doan": rv.project, "prob": rv.prob.round(3),
+                       "tvl_du_an": rv.tvl_du_an, "bang_chung": rv.evidence, "fork_of": rv.fork_of,
+                       "solscan": "https://solscan.io/account/" + rv.program_id, "dung": "", "du_an_dung": ""})
+    rv.to_csv(config.DATA_DIR / "review_vua.csv", index=False, encoding="utf-8-sig")
 
     gold_path = config.DATA_DIR / "gold_labels.csv"
     if gold_path.exists():
         g = pd.read_csv(gold_path, encoding="utf-8-sig")
         g = g[g.project_slug.notna() & (g.sure.astype(str).str.lower() == "y")]
+        g = g[~g.program_id.isin(confirmed_set)]  # nhãn đã xác nhận không dùng để chấm
         g = g.merge(lab, on="program_id", how="left")
         g["pred"] = g.project.fillna("none")
         org = {s_: re.sub(r"^www\.", "", re.sub(r"^https?://", "", u or "").split("/")[0]) or s_

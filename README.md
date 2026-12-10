@@ -53,11 +53,20 @@ Sau bước 3:
 
 ```powershell
 .venv\Scripts\python -m demo.export_gold      # xuất 50 program để đội kiểm tra tay
+.venv\Scripts\python -m demo.step3f_bytecode  # chữ ký bytecode (deploy lại / fork), ~300 credit
+.venv\Scripts\python -m demo.step3g_history   # ví đã ký upgrade, ~16.000 credit (MAX_UPGRADE_TX=5)
+.venv\Scripts\python -m demo.step3h_cpi       # đồ thị CPI từ 200 block mẫu, ~200 credit
 .venv\Scripts\python -m demo.step4_ml         # gán nhãn dự án: luật + đồ thị + LightGBM (0 credit)
+# tuỳ chọn, để có ngữ nghĩa IDL bằng mô hình ngôn ngữ thay cho TF-IDF:
+# .venv\Scripts\pip install -r requirements-semantic.txt
 .venv\Scripts\python -m demo.step5_report     # chấm điểm, xuất local\data\report.html (0 credit)
 ```
 
 Khi đội đã điền `local\data\gold_labels.csv`, chạy lại step4 và step5 để báo cáo có thêm độ chính xác trên tập chuẩn.
+
+Xác nhận nhãn "vua": mở `local\data\review_vua.csv` (dự án TVL lớn ở trên), điền cột `dung` = y/n, sai thì ghi slug đúng vào `du_an_dung`.
+Chạy lại step4: các dòng đã điền được gộp vào `local\data\confirmed_labels.csv`, thành nhãn "cao" và thành dữ liệu huấn luyện.
+`gold_labels.csv` chỉ dùng để chấm, không đưa vào huấn luyện.
 
 Thứ tự bước 3 là 3a → 3d → 3e → 3b → 3c. Bước 3b chạy lâu nhất (khoảng 15–30 phút) và chạy lại được: program đã xong sẽ bỏ qua.
 

@@ -60,9 +60,10 @@ def main():
         "module": p.get("module"), "tvl_solana": solana_tvl(p),
         "token_mint": (p.get("address") or "").split("solana:", 1)[1]
         if str(p.get("address") or "").startswith("solana:") else None,
+        "description": (p.get("description") or "")[:500],
     } for p in top])
     con.execute("insert or replace into protocols "
-                "select slug, name, category, url, github, module, tvl_solana, now(), token_mint from df")
+                "select slug, name, category, url, github, module, tvl_solana, now(), token_mint, description from df")
     print(f"dự án: {len(df)}; tổng TVL Solana: {df.tvl_solana.sum() / 1e9:.2f} tỷ USD")
 
     rows = []

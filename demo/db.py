@@ -43,6 +43,12 @@ create table if not exists squads_multisig (
 create table if not exists stake_pools (
     pool varchar primary key, program varchar, program_name varchar, manager varchar, staker varchar,
     validator_list varchar, pool_mint varchar, sol double, value_usd double, slug varchar, match_source varchar);
+create table if not exists program_bytecode (
+    program_id varchar primary key, upgrade_slot ubigint, size_bytes integer, sha256 varchar, minhash blob);
+create table if not exists program_upgrade_signers (
+    program_id varchar, signature varchar, slot ubigint, block_time timestamp, signer varchar);
+create table if not exists cpi_edges (src varchar, dst varchar, n integer, primary key (src, dst));
+create table if not exists program_tx (program_id varchar primary key, n_tx integer);
 create table if not exists mints (
     mint varchar primary key, slug varchar, token_program varchar, mint_authority varchar,
     freeze_authority varchar, permanent_delegate varchar, transfer_hook_program varchar,
@@ -55,4 +61,5 @@ def connect():  # noqa: F811
     con = _connect_base()
     con.execute(EXTRA_SCHEMA)
     con.execute("alter table protocols add column if not exists token_mint varchar")
+    con.execute("alter table protocols add column if not exists description varchar")
     return con

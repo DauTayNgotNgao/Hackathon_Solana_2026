@@ -4,12 +4,12 @@ import base64
 BATCH = 100
 
 
-def get_multiple(rpc, addresses, data_slice=None):
+def get_multiple(rpc, addresses, data_slice=None, batch=BATCH):
     """Trả về dict địa chỉ -> {owner, executable, lamports, data(bytes)} hoặc None nếu không tồn tại."""
     out = {}
     addresses = list(dict.fromkeys(addresses))
-    for i in range(0, len(addresses), BATCH):
-        chunk = addresses[i:i + BATCH]
+    for i in range(0, len(addresses), batch):
+        chunk = addresses[i:i + batch]
         cfg = {"encoding": "base64"}
         if data_slice is not None:
             cfg["dataSlice"] = data_slice

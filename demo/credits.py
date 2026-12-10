@@ -23,6 +23,7 @@ COSTS = {
     "getSignaturesForAddress": 1,
     "getTransaction": 1,
     "getBlock": 1,
+    "getSlot": 1,
 }
 BLOCKED = {
     "getProgramAccounts": "tốn 10 credit; dùng getProgramAccountsV2",
