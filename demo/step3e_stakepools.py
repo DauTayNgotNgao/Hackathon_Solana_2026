@@ -66,7 +66,7 @@ def parse_metadata(raw: bytes):
         return None, None
 
 
-def match_lst(name, protos):
+def match_lst(name, protos, symbol=None):
     """Ghép tên LST với dự án staking: trùng tên, hoặc từ đầu tiên (đặc trưng) của tên dự án nằm trong tên LST."""
     ln = norm(name)
     if not ln:
@@ -77,7 +77,7 @@ def match_lst(name, protos):
     first = []
     for s_, pn in protos:
         w = next((t for t in pn.lower().split() if t not in GENERIC and len(t) >= 3), None)
-        if w and norm(w) in ln:
+        if w and (norm(w) in ln or (symbol and norm(w) in norm(symbol))):
             first.append(s_)
     return first[0] if len(first) == 1 else None
 
@@ -147,7 +147,7 @@ def main():
     df["lst_name"] = df.pool_mint.map(lambda m: meta[m][0])
     df["lst_symbol"] = df.pool_mint.map(lambda m: meta[m][1])
     for i, r in df[df.slug.isna()].iterrows():
-        s_ = match_lst(r.lst_name, lst_protos)
+        s_ = match_lst(r.lst_name, lst_protos, r.lst_symbol)
         if s_:
             df.loc[i, ["slug", "match_source"]] = [s_, "ten_lst"]
     # Dự phòng: pool lớn chưa ghép -> dự án staking còn trống có TVL lệch không quá 15% (chỉ nhận khi duy nhất)

@@ -18,10 +18,15 @@ from .guards import folder_size_gb
 K_POWER = {"upgrade": 1.0, "upgrade_program_chung": 1.0, "mint": 1.0, "permanent_delegate": 1.0,
            "freeze": 0.5, "stake_pool_manager": 0.5, "stake_pool_staker": 0.1}
 TIER_ORDER = {"Đỏ": 0, "Vàng": 1, "Thấp": 2}
-STRUCT_ORDER = {"Khoá đơn hoặc PDA chưa giải mã": 0, "Multisig, không time lock": 1, "Multisig + time lock ≥ 24h": 2}
+STRUCT_ORDER = {"Khoá đơn hoặc PDA chưa giải mã": 0, "Multisig, không time lock": 1, "Multisig + time lock ≥ 24h": 2,
+                "DAO (SPL Governance)": 2}
 
 
 def structure(row):
+    if row.key_type == "spl_governance":
+        return "DAO (SPL Governance)"
+    if row.key_type == "squads_v3":
+        return "Multisig, không time lock"
     if row.key_type == "squads_v4":
         return "Multisig + time lock ≥ 24h" if (row.time_lock_s or 0) >= 86400 else "Multisig, không time lock"
     return "Khoá đơn hoặc PDA chưa giải mã"
@@ -30,7 +35,7 @@ def structure(row):
 def tier(risk, struct):
     big = risk >= 1_000_000
     mid = risk >= 10_000
-    if struct == "Multisig + time lock ≥ 24h":
+    if struct in ("Multisig + time lock ≥ 24h", "DAO (SPL Governance)"):  # DAO: biểu quyết nhiều ngày ~ time lock
         return "Vàng" if big else "Thấp"
     return "Đỏ" if big else "Vàng" if mid else "Thấp"
 
@@ -204,7 +209,7 @@ th{{background:#f5f4ef}} .kpi{{display:flex;gap:16px;flex-wrap:wrap}} .kpi div{{
     a.to_csv(config.DATA_DIR / "risk_scores.csv", index=False, encoding="utf-8-sig")
     print(f"đã ghi {out}")
     for _, r in shared.iterrows():
-        print(f"program stake pool dùng chung: {r.project}: khoá {r.key[:6]}… loại {r.key_type}"
+        print(f"program stake pool dùng chung: {r.project}: khoá {r.key[:6]}… loại {r.key_type}, chủ {r.owner_program}"
               f" (ngưỡng {r.threshold}, time lock {r.time_lock_s}s), V = {r.v / 1e9:.2f} tỷ USD, hạng {r.tier}")
     print(f"TVL có nhãn cao: {cov:.0%} ({tvl_cov / 1e9:.2f} / {tvl_all / 1e9:.2f} tỷ USD)")
     print(f"quyền được chấm: {len(a)}; Đỏ {(a.tier == 'Đỏ').sum()}, Vàng {(a.tier == 'Vàng').sum()}, Thấp {(a.tier == 'Thấp').sum()}")

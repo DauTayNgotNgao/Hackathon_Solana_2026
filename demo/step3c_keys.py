@@ -10,11 +10,32 @@ import pandas as pd
 from solders.pubkey import Pubkey
 
 from .db import connect
+from .fetch import get_multiple
 from .rpc import Helius
 
 SQUADS_V4 = "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf"
 MULTISIG_DISC = hashlib.sha256(b"account:Multisig").digest()[:8]
 VAULT_INDEXES = range(4)
+SQUADS_V3 = "SMPLecH534NA9acpos4G6x7uf3LWbCAwZQE9e8ZekMu"
+MS_V3_DISC = hashlib.sha256(b"account:Ms").digest()[:8]
+# Program quản trị DAO: khoá là PDA do các program này sở hữu thì quyền đi qua biểu quyết
+GOVERNANCE_PROGRAMS = {
+    "GovER5Lthms3bLBqWub97yVrMmEogzX7xNjdXpPPCVZw": "spl_governance",
+}
+
+
+def parse_ms_v3(data: bytes):
+    """Squads v3 Ms: disc(8) threshold u16, authority_index u16, transaction_index u32, ms_change_index u32,
+    bump u8, create_key(32), allow_external_execute bool, keys Vec<Pubkey>."""
+    threshold, authority_index = struct.unpack_from("<HH", data, 8)
+    o = 8 + 2 + 2 + 4 + 4 + 1 + 32 + 1
+    n = struct.unpack_from("<I", data, o)[0]
+    return threshold, authority_index, n
+
+
+def authority_pda_v3(ms: str, index: int) -> str:
+    seeds = [b"squad", bytes(Pubkey.from_string(ms)), struct.pack("<I", index), b"authority"]
+    return str(Pubkey.find_program_address(seeds, Pubkey.from_string(SQUADS_V3))[0])
 
 
 def parse_multisig(data: bytes):
@@ -29,14 +50,14 @@ def parse_multisig(data: bytes):
     return threshold, time_lock, members
 
 
-def scan_squads(rpc):
+def scan_squads(rpc, program=SQUADS_V4, disc=MULTISIG_DISC):
     key, out = None, []
-    flt = [{"memcmp": {"offset": 0, "bytes": base58.b58encode(MULTISIG_DISC).decode()}}]
+    flt = [{"memcmp": {"offset": 0, "bytes": base58.b58encode(disc).decode()}}]
     while True:
         cfg = {"encoding": "base64", "filters": flt, "limit": 1000}
         if key:
             cfg["paginationKey"] = key
-        res = rpc.call("getProgramAccountsV2", [SQUADS_V4, cfg])
+        res = rpc.call("getProgramAccountsV2", [program, cfg])
         accounts = res.get("accounts", []) if isinstance(res, dict) else res
         out.extend(accounts)
         key = res.get("paginationKey") if isinstance(res, dict) else None
@@ -85,15 +106,40 @@ def main():
             if v in key_set:
                 vault_to_ms[v] = m
 
+    # Squads v3: khoá quyền là PDA ["squad", ms, authority_index u32, "authority"]
+    v3_rows, v3_map = [], {}
+    for acc in scan_squads(rpc, SQUADS_V3, MS_V3_DISC):
+        try:
+            th, ai, n = parse_ms_v3(base64.b64decode(acc["account"]["data"][0]))
+        except Exception:
+            continue
+        for i in range(1, min(ai, 4) + 1):
+            pda = authority_pda_v3(acc["pubkey"], i)
+            if pda in key_set:
+                v3_map[pda] = (acc["pubkey"], th, n)
+    print(f"khoá thuộc Squads v3: {len(v3_map)}")
+
+    # PDA còn lại: xem account đó do program nào sở hữu (DAO governance...)
+    rest = [k for k in keys if k not in vault_to_ms and k not in v3_map and not Pubkey.from_string(k).is_on_curve()]
+    owners = {k: (acc["owner"] if acc else None)
+              for k, acc in get_multiple(rpc, rest, data_slice={"offset": 0, "length": 0}).items()}
+
     out = []
     for k in keys:
+        if k in v3_map:
+            ms_, th, n = v3_map[k]
+            out.append((k, "squads_v3", SQUADS_V3, ms_, th, n, 0))
+            continue
+        if k in owners and owners[k] in GOVERNANCE_PROGRAMS:
+            out.append((k, GOVERNANCE_PROGRAMS[owners[k]], owners[k], None, None, None, None))
+            continue
         if k in vault_to_ms:
             th, n, tl, _ = info[vault_to_ms[k]]
             out.append((k, "squads_v4", SQUADS_V4, vault_to_ms[k], th, n, tl))
         elif Pubkey.from_string(k).is_on_curve():
             out.append((k, "wallet", None, None, 1, 1, 0))
         else:
-            out.append((k, "pda_unknown", None, None, None, None, None))
+            out.append((k, "pda_unknown", owners.get(k), None, None, None, None))
     df = pd.DataFrame(out, columns=["pubkey", "key_type", "owner_program", "multisig",
                                     "threshold", "n_members", "time_lock_s"])
     con.execute("insert or replace into keys select * from df")
