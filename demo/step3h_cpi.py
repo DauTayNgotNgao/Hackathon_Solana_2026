@@ -19,15 +19,20 @@ def main():
     rpc = Helius(con, rps=4)
     top = rpc.call("getSlot", [{"commitment": "finalized"}])
     edges, txc = Counter(), Counter()
-    ok = 0
+    ok, errs = 0, 0
+    print(f"slot finalized mới nhất: {top}")
     for b in range(N_BLOCKS):
         slot = top - 150 - b * STEP
         try:
             blk = rpc.call("getBlock", [slot, {"encoding": "json", "transactionDetails": "full", "rewards": False,
                                                "maxSupportedTransactionVersion": 0}])
-        except RuntimeError:
-            continue  # slot bị bỏ qua (skipped)
+        except Exception as e:  # slot bị bỏ qua (skipped) hoặc lỗi khác: in 3 lỗi đầu để biết lý do
+            errs += 1
+            if errs <= 3:
+                print(f"  slot {slot}: {type(e).__name__}: {str(e)[:300]}")
+            continue
         if not blk:
+            print(f"  slot {slot}: kết quả rỗng")
             continue
         ok += 1
         for tx in blk.get("transactions", []):
