@@ -1,38 +1,86 @@
 {
-  "n_seed_programs": 220,
-  "n_seed_projects": 140,
-  "n_conflict": 16,
-  "n_deep_programs": 2737,
-  "candidate_recall": 0.43636363636363634,
-  "auc_oof": 0.680886832239925,
-  "top1_rule_only": 0.39090909090909093,
-  "top1_graph_only": 0.42727272727272725,
-  "top1_model": 0.4772727272727273,
-  "n_seed_in_multi_program_projects": 116,
-  "top1_model_multi": 0.6379310344827587,
-  "top1_rule_multi": 0.603448275862069,
+  "n_seed_programs": 233,
+  "n_seed_projects": 139,
+  "n_conflict": 12,
+  "n_demoted": 7,
+  "n_osec_seed_kept": 16,
+  "n_osec_seed_dropped": 62,
+  "n_deep_programs": 2806,
+  "candidate_recall": 0.6008583690987125,
+  "auc_oof": 0.7654175092506478,
+  "top1_rule_only": 0.44206008583690987,
+  "top1_graph_only": 0.4892703862660944,
+  "top1_model": 0.5407725321888412,
+  "n_seed_in_multi_program_projects": 129,
+  "top1_model_multi": 0.7674418604651163,
+  "top1_rule_multi": 0.689922480620155,
   "importance": {
-    "lp_score": 124,
-    "shares_authority": 56,
-    "shares_deployer": 0,
-    "name_sim": 104,
-    "category_match": 16
+    "lp_score": 26,
+    "shares_authority": 30,
+    "shares_deployer": 4,
+    "shares_upgrade_signer": 0,
+    "name_sim": 27,
+    "category_match": 17,
+    "redeploy_sim": 7,
+    "deploy_close": 45,
+    "upgrade_close": 42,
+    "cpi_link": 0,
+    "idl_sem": 66,
+    "osec_repo": 36
+  },
+  "tau_cao_mo_hinh": 0.7,
+  "oof_multi_precision_at": {
+    "p>=0.6": [
+      80,
+      0.95
+    ],
+    "p>=0.7": [
+      73,
+      0.986
+    ],
+    "p>=0.8": [
+      56,
+      1.0
+    ],
+    "p>=0.85": [
+      38,
+      1.0
+    ],
+    "p>=0.9": [
+      7,
+      1.0
+    ]
+  },
+  "semantic_method": "minilm",
+  "n_confirmed": 0,
+  "coverage": {
+    "bytecode": 2777,
+    "upgrade_signers": 2806,
+    "cpi": 25,
+    "idl": 478
   },
   "label_counts": {
-    "unknown": 2026,
-    "vua": 475,
-    "cao": 220,
-    "can_kiem_tra": 16
+    "unknown": 2115,
+    "cao_mo_hinh": 364,
+    "cao": 233,
+    "vua": 94
   },
+  "n_fork": 13,
   "gold": {
-    "precision_high_org": 0.875,
-    "n_vua": 15,
-    "precision_vua": 0.8,
-    "precision_vua_org": 0.8,
-    "accuracy_top1_org": 0.8055555555555556,
-    "n": 36,
-    "accuracy_top1": 0.7777777777777778,
-    "n_high": 8,
-    "precision_high": 0.75
+    "n_rule": 37,
+    "precision_rule": 0.918918918918919,
+    "precision_rule_org": 0.972972972972973,
+    "n_model_high": 28,
+    "precision_model_high": 0.9285714285714286,
+    "precision_model_high_org": 0.9285714285714286,
+    "precision_high_org": 0.9538461538461539,
+    "n_vua": 3,
+    "precision_vua": 0.6666666666666666,
+    "precision_vua_org": 0.6666666666666666,
+    "accuracy_top1_org": 0.8137254901960784,
+    "n": 102,
+    "accuracy_top1": 0.7941176470588235,
+    "n_high": 65,
+    "precision_high": 0.9230769230769231
   }
 }
