@@ -77,23 +77,27 @@ def same_site(base, link):
 def pages_for(client, url, github):
     """(url, text) của trang chủ, các trang docs liên kết, README GitHub."""
     out = []
+    url = (url or "").strip()
+    if not re.match(r"https?://[^/\s]+\.[^/\s]+", url):  # DefiLlama đôi khi ghi url rỗng, "/ " hoặc thiếu http
+        url = ("https://" + url) if re.match(r"[\w-]+\.[\w.-]+", url) else ""
     if url:
         try:
             r = client.get(url)
             out.append((str(r.url), text_of(r.text)))
-            links = {urljoin(str(r.url), h) for h in re.findall(r'href="([^"#]+)"', r.text)}
+            links = {urljoin(str(r.url), h.strip()) for h in re.findall(r'href="([^"#]+)"', r.text)}
             host = urlparse(str(r.url)).netloc.split(".")
             links.add(f"https://docs.{'.'.join(host[-2:])}")
-            cand = [l_ for l_ in links if l_.startswith("http") and same_site(str(r.url), l_) and LINK_HINT.search(l_)]
+            cand = [l_ for l_ in links if re.match(r"https?://[^/\s]+\.", l_) and " " not in l_
+                    and same_site(str(r.url), l_) and LINK_HINT.search(l_)]
             for l_ in sorted(cand)[:MAX_PAGES]:
                 try:
                     rr = client.get(l_)
                     if rr.status_code == 200 and "text/html" in rr.headers.get("content-type", ""):
                         out.append((str(rr.url), text_of(rr.text)))
-                except httpx.HTTPError:
+                except Exception:  # trang lỗi hoặc URL lạ: bỏ trang đó, không dừng cả bước
                     continue
                 time.sleep(0.3)
-        except httpx.HTTPError:
+        except Exception:
             pass
     for org in [g for g in (github or "").split(",") if g][:2]:
         try:  # API không cần token: 60 lượt/giờ, đủ cho vài chục tổ chức
@@ -105,7 +109,7 @@ def pages_for(client, url, github):
                 rd = client.get(f"https://raw.githubusercontent.com/{org}/{rp['name']}/HEAD/README.md")
                 if rd.status_code == 200:
                     out.append((f"https://github.com/{org}/{rp['name']}", rd.text))
-        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        except Exception:
             continue
     return out
 
@@ -145,7 +149,12 @@ def main():
     print(f"Ollama: {'có, model ' + OLLAMA_MODEL if use_llm else 'không chạy -> dùng luật từ khoá'}")
     rows = []
     for k, r in enumerate(protos.itertuples(), 1):
-        for url, txt in pages_for(client, r.url, r.github):
+        try:
+            pages = pages_for(client, r.url, r.github)
+        except Exception as e:  # một dự án lỗi không làm dừng cả bước
+            print(f"  bỏ qua {r.slug}: {type(e).__name__}: {str(e)[:100]}")
+            continue
+        for url, txt in pages:
             for addr, ctx in addresses_in(txt).items():
                 rec = (ask_llm(client, r.name, addr, ctx) if use_llm else None) or keyword_guess(addr, ctx)
                 rows.append((r.slug, addr, url, rec.get("role"), bool(rec.get("owned_by_project")),
