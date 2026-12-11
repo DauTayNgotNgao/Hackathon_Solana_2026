@@ -1,86 +1,86 @@
 {
-  "n_seed_programs": 233,
-  "n_seed_projects": 139,
-  "n_conflict": 12,
-  "n_demoted": 7,
-  "n_osec_seed_kept": 16,
-  "n_osec_seed_dropped": 62,
-  "n_deep_programs": 2806,
-  "candidate_recall": 0.6008583690987125,
-  "auc_oof": 0.7654175092506478,
-  "top1_rule_only": 0.44206008583690987,
-  "top1_graph_only": 0.4892703862660944,
-  "top1_model": 0.5407725321888412,
-  "n_seed_in_multi_program_projects": 129,
-  "top1_model_multi": 0.7674418604651163,
-  "top1_rule_multi": 0.689922480620155,
+  "n_seed_programs": 265,
+  "n_seed_projects": 169,
+  "n_conflict": 15,
+  "n_demoted": 13,
+  "n_osec_seed_kept": 17,
+  "n_osec_seed_dropped": 60,
+  "n_deep_programs": 5766,
+  "candidate_recall": 0.5660377358490566,
+  "auc_oof": 0.7604977671786958,
+  "top1_rule_only": 0.4339622641509434,
+  "top1_graph_only": 0.4641509433962264,
+  "top1_model": 0.5245283018867924,
+  "n_seed_in_multi_program_projects": 136,
+  "top1_model_multi": 0.7573529411764706,
+  "top1_rule_multi": 0.7205882352941176,
   "importance": {
-    "lp_score": 26,
-    "shares_authority": 30,
-    "shares_deployer": 4,
+    "lp_score": 29,
+    "shares_authority": 27,
+    "shares_deployer": 3,
     "shares_upgrade_signer": 0,
-    "name_sim": 27,
-    "category_match": 17,
-    "redeploy_sim": 7,
-    "deploy_close": 45,
-    "upgrade_close": 42,
+    "name_sim": 23,
+    "category_match": 18,
+    "redeploy_sim": 4,
+    "deploy_close": 44,
+    "upgrade_close": 35,
     "cpi_link": 0,
-    "idl_sem": 66,
-    "osec_repo": 36
+    "idl_sem": 83,
+    "osec_repo": 34
   },
   "tau_cao_mo_hinh": 0.7,
   "oof_multi_precision_at": {
     "p>=0.6": [
-      80,
-      0.95
+      95,
+      0.958
     ],
     "p>=0.7": [
-      73,
-      0.986
+      87,
+      0.977
     ],
     "p>=0.8": [
-      56,
+      70,
       1.0
     ],
     "p>=0.85": [
-      38,
+      59,
       1.0
     ],
     "p>=0.9": [
-      7,
+      23,
       1.0
     ]
   },
   "semantic_method": "minilm",
   "n_confirmed": 0,
   "coverage": {
-    "bytecode": 2777,
-    "upgrade_signers": 2806,
-    "cpi": 25,
-    "idl": 478
+    "bytecode": 5712,
+    "upgrade_signers": 5766,
+    "cpi": 155,
+    "idl": 766
   },
   "label_counts": {
-    "unknown": 2115,
-    "cao_mo_hinh": 364,
-    "cao": 233,
-    "vua": 94
+    "unknown": 4937,
+    "cao_mo_hinh": 405,
+    "cao": 265,
+    "vua": 159
   },
-  "n_fork": 13,
+  "n_fork": 14,
   "gold": {
     "n_rule": 37,
     "precision_rule": 0.918918918918919,
     "precision_rule_org": 0.972972972972973,
-    "n_model_high": 28,
-    "precision_model_high": 0.9285714285714286,
-    "precision_model_high_org": 0.9285714285714286,
-    "precision_high_org": 0.9538461538461539,
+    "n_model_high": 33,
+    "precision_model_high": 0.9090909090909091,
+    "precision_model_high_org": 0.9090909090909091,
+    "precision_high_org": 0.9428571428571428,
     "n_vua": 3,
-    "precision_vua": 0.6666666666666666,
-    "precision_vua_org": 0.6666666666666666,
-    "accuracy_top1_org": 0.8137254901960784,
+    "precision_vua": 1.0,
+    "precision_vua_org": 1.0,
+    "accuracy_top1_org": 0.8627450980392157,
     "n": 102,
-    "accuracy_top1": 0.7941176470588235,
-    "n_high": 65,
-    "precision_high": 0.9230769230769231
+    "accuracy_top1": 0.8431372549019608,
+    "n_high": 70,
+    "precision_high": 0.9142857142857143
   }
 }
