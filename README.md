@@ -43,6 +43,7 @@ Sau đó:
 .venv\Scripts\python -m demo.step1_programdata # quét header ProgramData, vài trăm credit
 .venv\Scripts\python -m demo.status            # số bản ghi, credit, dung lượng
 .venv\Scripts\python -m demo.step3a_seeds      # địa chỉ nào trong adapter là program thật
+.venv\Scripts\python -m demo.step3i_verified   # thêm nhãn từ OtterSec Verified Builds (repo GitHub), 0 credit
 .venv\Scripts\python -m demo.step3d_mints      # quyền trên token + giá (chạy trước 3c)
 .venv\Scripts\python -m demo.step3e_stakepools # pool LST trong program stake pool dùng chung (chạy trước 3c)
 .venv\Scripts\python -m demo.step3b_programs   # chọn ~3.000 program, ví deploy, IDL (~6.000 credit)
