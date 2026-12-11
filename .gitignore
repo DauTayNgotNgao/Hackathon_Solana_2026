@@ -1,5 +1,15 @@
 # Dữ liệu, backup, log, model, bí mật: chỉ nằm trên máy, không lên GitHub
-local/
+local/*
+# Ngoại lệ: vài file kết quả nhỏ trong local/data được phép commit để chuyển giữa hai máy.
+# demo.duckdb, local/secrets (API key), log vẫn bị chặn.
+!local/data/
+local/data/*
+!local/data/metrics.json
+!local/data/report.html
+!local/data/risk_scores.csv
+!local/data/review_vua.csv
+!local/data/confirmed_labels.csv
+!local/data/gold_labels.csv
 .env
 .env.*
 !.env.example

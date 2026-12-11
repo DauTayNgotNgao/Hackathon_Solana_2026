@@ -1,0 +1,38 @@
+{
+  "n_seed_programs": 220,
+  "n_seed_projects": 140,
+  "n_conflict": 16,
+  "n_deep_programs": 2737,
+  "candidate_recall": 0.43636363636363634,
+  "auc_oof": 0.680886832239925,
+  "top1_rule_only": 0.39090909090909093,
+  "top1_graph_only": 0.42727272727272725,
+  "top1_model": 0.4772727272727273,
+  "n_seed_in_multi_program_projects": 116,
+  "top1_model_multi": 0.6379310344827587,
+  "top1_rule_multi": 0.603448275862069,
+  "importance": {
+    "lp_score": 124,
+    "shares_authority": 56,
+    "shares_deployer": 0,
+    "name_sim": 104,
+    "category_match": 16
+  },
+  "label_counts": {
+    "unknown": 2026,
+    "vua": 475,
+    "cao": 220,
+    "can_kiem_tra": 16
+  },
+  "gold": {
+    "precision_high_org": 0.875,
+    "n_vua": 15,
+    "precision_vua": 0.8,
+    "precision_vua_org": 0.8,
+    "accuracy_top1_org": 0.8055555555555556,
+    "n": 36,
+    "accuracy_top1": 0.7777777777777778,
+    "n_high": 8,
+    "precision_high": 0.75
+  }
+}
