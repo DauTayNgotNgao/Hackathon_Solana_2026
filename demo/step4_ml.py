@@ -56,7 +56,7 @@ CATEGORY_KEYWORDS = {
 # ghi vào cột fork_of chứ không coi là bằng chứng sở hữu. CPI và ngữ nghĩa IDL có thể là tích hợp hoặc fork nên để 0.
 MONO = {"lp_score": 1, "shares_authority": 1, "shares_deployer": 1, "shares_upgrade_signer": 1,
         "name_sim": 1, "category_match": 1, "redeploy_sim": 1, "deploy_close": 1, "upgrade_close": 1,
-        "cpi_link": 0, "idl_sem": 0}
+        "cpi_link": 0, "idl_sem": 0, "osec_repo": 1}
 FEATURES = list(MONO)
 
 
@@ -140,6 +140,38 @@ def resolve_seeds(seeds, deep, pnames, org):
     return out, conflict, demoted
 
 
+def filter_osec(seeds, deep, pnames, org):
+    """Nhãn OtterSec chỉ dùng làm hạt giống khi có bằng chứng độc lập.
+
+    Repo GitHub chỉ cho biết code lấy từ đâu: dự án khác deploy nguyên mẫu của LayerZero (OFT) hay MetaDAO
+    cũng trỏ về repo của họ. Giữ khi: tên IDL khớp tên dự án, hoặc chung upgrade authority / ví deploy
+    (không phải khoá dùng chung quá nhiều) với một program mà adapter DefiLlama gán cho cùng tổ chức.
+    Phần còn lại vẫn được dùng qua feature osec_repo.
+    """
+    adp = seeds[seeds.source != "osec_verify"]
+    osec = seeds[seeds.source == "osec_verify"]
+    only = osec[~osec.program_id.isin(adp.program_id)]
+    a_of = dict(zip(deep.program_id, deep.upgrade_authority))
+    d_of = dict(zip(deep.program_id, deep.deployer))
+    idl_of = dict(zip(deep.program_id, deep.idl_name))
+    deg_a, deg_d = deep.upgrade_authority.value_counts(), deep.deployer.value_counts()
+    keys_by_org = {}
+    for s_, p_ in zip(adp.slug, adp.program_id):
+        for k_, deg in ((a_of.get(p_), deg_a), (d_of.get(p_), deg_d)):
+            if isinstance(k_, str) and deg.get(k_, 0) <= HUB_MAX:
+                keys_by_org.setdefault(org.get(s_, s_), set()).add(k_)
+    keep = set()
+    for p_, g in only.groupby("program_id"):
+        mine = {k_ for k_, deg in ((a_of.get(p_), deg_a), (d_of.get(p_), deg_d))
+                if isinstance(k_, str) and deg.get(k_, 0) <= HUB_MAX}
+        idl = norm(idl_of.get(p_))
+        if any(name_match(idl, pnames.get(s_, set())) >= 0.5 or mine & keys_by_org.get(org.get(s_, s_), set())
+               for s_ in g.slug):
+            keep.add(p_)
+    out = pd.concat([adp, osec[osec.program_id.isin(adp.program_id) | osec.program_id.isin(keep)]])
+    return out.drop_duplicates(["slug", "program_id"]), keep, only.program_id.nunique() - len(keep)
+
+
 def build_graph(deep, signer_sets=None, signer_deg=None):
     n = len(deep)
     edges = []
@@ -203,12 +235,13 @@ def main():
         order by x.program_id""").df()
     protos = con.execute("select slug, name, category, url, tvl_solana, description from protocols").df()
     seeds = con.execute("""
-        select s.slug, s.program_id from seed_programs s join protocols p using (slug)
+        select s.slug, s.program_id, s.source from seed_programs s join protocols p using (slug)
         where p.category not in (select unnest(?))""", [sorted(USER_CATEGORIES)]).df()
     seeds = seeds[seeds.program_id.isin(deep.program_id)]
     pnames = {s_: {norm(s_), norm(n_)} for s_, n_ in zip(protos.slug, protos.name)}
     org_map = {s_: org_of(u_, s_) for s_, u_ in zip(protos.slug, protos.url)}
-    seeds, conflict, demoted = resolve_seeds(seeds, deep, pnames, org_map)
+    seeds, osec_kept, osec_dropped = filter_osec(seeds, deep, pnames, org_map)
+    seeds, conflict, demoted = resolve_seeds(seeds[["slug", "program_id"]], deep, pnames, org_map)
     # Nhãn người xác nhận đè lên nhãn adapter
     bad = confirmed[~confirmed.project_slug.isin(protos.slug)]
     if len(bad):
@@ -256,6 +289,13 @@ def main():
             nb = {int(rows_bc[b_]): float(v) for b_, v in enumerate(row) if v >= 0.3 and rows_bc[b_] != a_}
             if nb:
                 bc_nb[int(a_)] = nb
+
+    try:
+        vb = con.execute("select program_id, slugs from verified_builds where is_verified and slugs <> ''").df()
+    except Exception:
+        vb = pd.DataFrame(columns=["program_id", "slugs"])
+    osec_slugs = {idx[p_]: {sidx[x] for x in s_.split(",") if x in sidx} for p_, s_ in zip(vb.program_id, vb.slugs)
+                  if p_ in idx}
 
     ce = con.execute("select src, dst, n from cpi_edges").df()
     cpi_w, cpi_deg = {}, Counter()
@@ -328,6 +368,7 @@ def main():
         gaps_s = np.abs(dslot[ol] - dslot[i]) if ol else np.array([np.nan])
         return {
             "shares_upgrade_signer": shares_sig,
+            "osec_repo": int(j in osec_slugs.get(i, ())),
             "redeploy_sim": max((bnb.get(q, 0.0) for q in same_team), default=0.0),
             "cpi_link": sum(cnb.get(q, 0.0) for q in ol),
             "deploy_close": float(np.nanmax(np.exp(-gaps_t / 30))) if np.isfinite(gaps_t).any() else 0.0,
@@ -358,6 +399,7 @@ def main():
         for k_ in signer_sets[i]:
             nbs |= by_signer.get(k_, set())
         c |= {seed_label[q] for q in nbs if q in seed_label and q != i}
+        c |= osec_slugs.get(i, set())
         return c
 
     # --- tập huấn luyện từ nhãn hạt giống ---
@@ -406,6 +448,7 @@ def main():
     rec = train[train.group.isin(multi)]
     metrics = {
         "n_seed_programs": len(seed_label), "n_seed_projects": len(known), "n_conflict": len(conflict), "n_demoted": len(demoted),
+        "n_osec_seed_kept": len(osec_kept), "n_osec_seed_dropped": osec_dropped,
         "n_deep_programs": n, "candidate_recall": cand_hit / max(len(seed_label), 1),
         "auc_oof": float(roc_auc_score(train.label, oof)) if train.label.nunique() > 1 else None,
         "top1_rule_only": top1(train, "rule_only"),
@@ -438,7 +481,11 @@ def main():
             out.append((pid, slugs[seed_label[i]], 1.0, "cao", "xac_nhan", "người xác nhận", fork))
             continue
         if i in seed_label:
-            out.append((pid, slugs[seed_label[i]], 1.0, "cao", "luat_adapter", "có trong adapter DefiLlama", fork))
+            if pid in osec_kept:
+                out.append((pid, slugs[seed_label[i]], 1.0, "cao", "osec_verify",
+                            "repo GitHub đã verify (OtterSec) + chung khoá hoặc tên IDL", fork))
+            else:
+                out.append((pid, slugs[seed_label[i]], 1.0, "cao", "luat_adapter", "có trong adapter DefiLlama", fork))
             continue
         lp = F_full[i]
         c = candidates(i, lp)
@@ -458,10 +505,11 @@ def main():
                                         ("chung ví ký upgrade", f.shares_upgrade_signer),
                                         (f"deploy lại bytecode {f.redeploy_sim:.2f}", f.redeploy_sim >= 0.5),
                                         (f"CPI {f.cpi_link:.2f}", f.cpi_link >= 0.2),
-                                        (f"ngữ nghĩa IDL {f.idl_sem:.2f}", f.idl_sem >= 0.6)) if v)
+                                        (f"ngữ nghĩa IDL {f.idl_sem:.2f}", f.idl_sem >= 0.6),
+                                        ("repo GitHub đã verify (OtterSec)", f.osec_repo)) if v)
         # Mức "cao" của mô hình cần ít nhất 2 tín hiệu độc lập: một khoá chung có thể là khoá DAO dùng cho nhiều tổ chức
         signals = (int(f.shares_authority) + int(f.shares_deployer) + int(f.shares_upgrade_signer)
-                   + int(f.name_sim >= 0.5) + int(f.redeploy_sim >= 0.8) + int(f.cpi_link >= 0.3))
+                   + int(f.name_sim >= 0.5) + int(f.redeploy_sim >= 0.8) + int(f.cpi_link >= 0.3) + int(f.osec_repo))
         conf = "cao_mo_hinh" if p >= tau and signals >= 2 else "vua" if p >= 0.6 else "unknown"
         out.append((pid, slugs[j] if p >= 0.6 else None, p, conf, "mo_hinh", ev, fork))
     lab = pd.DataFrame(out, columns=["program_id", "project", "prob", "confidence", "source", "evidence", "fork_of"])
