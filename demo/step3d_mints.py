@@ -68,30 +68,31 @@ def prices(mints):
 def main():
     con = connect()
     rpc = Helius(con)
-    cand = con.execute("""
-        select token_mint, slug from protocols where token_mint is not null
-        union select a.address, a.slug from adapter_addresses a
-        join address_info i on i.address = a.address where i.owner in (?, ?)""",
-                       [TOKEN, TOKEN_2022]).fetchall()
-    slug_of = {}
-    for m, s in cand:
-        slug_of.setdefault(m, s)
-    accs = get_multiple(rpc, list(slug_of))
+    # Mint của chính dự án = trường address trên DefiLlama. Mint chỉ nằm trong adapter là token dự án đang
+    # giữ hoặc dùng (vd. USDC, USD1), KHÔNG phải của dự án: ghi vào listed_by, để slug trống.
+    own = dict(con.execute("select token_mint, slug from protocols where token_mint is not null").fetchall())
+    listed = {}
+    for m, s in con.execute("""select a.address, a.slug from adapter_addresses a
+            join address_info i on i.address = a.address where i.owner in (?, ?)""", [TOKEN, TOKEN_2022]).fetchall():
+        listed.setdefault(m, s)
+    accs = get_multiple(rpc, list(dict.fromkeys(list(own) + list(listed))))
     rows = []
     for m, acc in accs.items():
         if not acc or acc["owner"] not in (TOKEN, TOKEN_2022):
             continue
         r = parse_mint(acc["data"], acc["owner"])
         if r:
-            rows.append({"mint": m, "slug": slug_of[m], "token_program": acc["owner"], **r})
+            rows.append({"mint": m, "slug": own.get(m), "listed_by": None if m in own else listed.get(m),
+                         "token_program": acc["owner"], **r})
     px = prices([r["mint"] for r in rows])
     for r in rows:
         r["price_usd"] = px.get(r["mint"])
         r["mcap_usd"] = r["supply"] / 10 ** r["decimals"] * r["price_usd"] if r["price_usd"] else None
-    df = pd.DataFrame(rows, columns=["mint", "slug", "token_program", "mint_authority", "freeze_authority",
-                                     "permanent_delegate", "transfer_hook_program", "supply", "decimals",
-                                     "price_usd", "mcap_usd"])
-    con.execute("insert or replace into mints select * from df")
+    cols = ["mint", "slug", "token_program", "mint_authority", "freeze_authority", "permanent_delegate",
+            "transfer_hook_program", "supply", "decimals", "price_usd", "mcap_usd", "listed_by"]
+    df = pd.DataFrame(rows, columns=cols)
+    con.execute("delete from mints")
+    con.execute(f"insert into mints ({', '.join(cols)}) select {', '.join(cols)} from df")
     print(f"mint đọc được: {len(df)}; có giá: {df.price_usd.notna().sum()}; "
           f"còn mint authority: {df.mint_authority.notna().sum()}; "
           f"có permanent delegate: {df.permanent_delegate.notna().sum()}")

@@ -12,7 +12,7 @@ set MAX_UPGRADE_TX=5
 set N_BLOCKS=1000
 set BLOCK_STEP=1000
 
-for %%S in (step2_defillama step1_programdata step3a_seeds step3i_verified step3d_mints step3e_stakepools step3b_programs step3c_keys step3f_bytecode step3g_history step3h_cpi step4_ml step5_report) do (
+for %%S in (step2_defillama step1_programdata step3a_seeds step3i_verified step3k_docs step3d_mints step3e_stakepools step3b_programs step3c_keys step3j_pda step3c_keys step3j_pda step3c_keys step3f_bytecode step3g_history step3h_cpi step4_ml step5_report) do (
     echo.
     echo ===== %%S =====
     .venv\Scripts\python -m demo.%%S

@@ -3,9 +3,6 @@
 Tải ProgramData đầy đủ theo lô 10 (getMultipleAccounts, 1 credit mỗi lô), tính chữ ký, KHÔNG lưu bytecode.
 Program đã có chữ ký với cùng slot upgrade thì bỏ qua. Khoảng 300 credit cho 2.700 program.
 """
-import numpy as np
-import pandas as pd
-
 from .bytecode_hash import signature
 from .db import connect
 from .fetch import get_multiple

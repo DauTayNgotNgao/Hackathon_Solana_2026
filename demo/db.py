@@ -62,4 +62,14 @@ def connect():  # noqa: F811
     con.execute(EXTRA_SCHEMA)
     con.execute("alter table protocols add column if not exists token_mint varchar")
     con.execute("alter table protocols add column if not exists description varchar")
+    con.execute("alter table squads_multisig add column if not exists config_authority varchar")
+    con.execute("alter table mints add column if not exists listed_by varchar")
+    con.execute("""create table if not exists pda_controllers (
+        pda varchar primary key, controller varchar, method varchar, n_tx integer, votes varchar)""")
+    con.execute("alter table pda_controllers add column if not exists evidence_sig varchar")
+    con.execute("""create table if not exists pda_squads (pda varchar primary key, multisig varchar, vault_index integer)""")
+    con.execute("""create table if not exists dao_config (
+        pda varchar primary key, governance_program varchar, governance varchar,
+        voting_s bigint, hold_up_s bigint, cool_off_s bigint)""")
+    con.execute("create table if not exists run_meta (k varchar primary key, v varchar)")
     return con

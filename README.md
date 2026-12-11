@@ -44,10 +44,12 @@ Sau đó:
 .venv\Scripts\python -m demo.status            # số bản ghi, credit, dung lượng
 .venv\Scripts\python -m demo.step3a_seeds      # địa chỉ nào trong adapter là program thật
 .venv\Scripts\python -m demo.step3i_verified   # thêm nhãn từ OtterSec Verified Builds (repo GitHub), 0 credit
+.venv\Scripts\python -m demo.step3k_docs       # địa chỉ program trong tài liệu chính thức, LLM local qua Ollama
 .venv\Scripts\python -m demo.step3d_mints      # quyền trên token + giá (chạy trước 3c)
 .venv\Scripts\python -m demo.step3e_stakepools # pool LST trong program stake pool dùng chung (chạy trước 3c)
 .venv\Scripts\python -m demo.step3b_programs   # chọn ~3.000 program, ví deploy, IDL (~6.000 credit)
 .venv\Scripts\python -m demo.step3c_keys       # phân loại khoá: ví thường, Squads, PDA
+.venv\Scripts\python -m demo.step3j_pda        # PDA -> program sinh ra nó (~6 credit / PDA), rồi chạy lại step3c
 ```
 
 Sau bước 3:
@@ -74,3 +76,14 @@ Thứ tự bước 3 là 3a → 3d → 3e → 3b → 3c. Bước 3b chạy lâu 
 Không muốn gõ lệnh: bấm đúp lần lượt `scripts\demo_0_install.bat`, `demo_1_defillama.bat`, `demo_2_programdata.bat`, `demo_status.bat`.
 
 Muốn chạy thử nhỏ trước: đặt `SAMPLE_LIMIT=100` trong `.env`, chạy xong thì đặt lại `SAMPLE_LIMIT=0`.
+
+
+## Sửa theo danh sách Phần 1 (11/12/2026)
+
+`scripts\run_fixes.bat` chạy test rồi các bước đã sửa trên dữ liệu có sẵn. Test riêng: `python -m unittest discover -s tests -v`.
+
+- Ollama (tuỳ chọn, cho step3k): cài từ ollama.com, rồi `ollama pull qwen2.5:7b-instruct` (khoảng 4,7 GB).
+- Tập chuẩn do người dán: `python -m demo.export_gold` -> copy `gold_template_A.csv`, `gold_template_B.csv` thành
+  `gold_A.csv`, `gold_B.csv`, hai người dán độc lập (mỗi dòng một link bằng chứng) -> `python -m demo.gold_merge`
+  -> người thứ ba điền `quyet_dinh` trong `gold_conflicts.csv` -> chạy lại `gold_merge`, rồi step4, step5.
+- Ablation (AI đóng góp bao nhiêu): `python -m demo.ablation` -> `metrics_ablation.json`.

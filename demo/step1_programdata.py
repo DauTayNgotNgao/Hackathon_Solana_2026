@@ -2,6 +2,8 @@
 
 Chạy: .venv\\Scripts\\python -m demo.step1_programdata
 """
+from datetime import datetime
+
 import pandas as pd
 
 from . import config
@@ -38,6 +40,10 @@ def main():
     check_disk()
     con = connect()
     rpc = Helius(con)
+    # B5: ghi slot và thời điểm quét để lần chạy sau truy được vì sao số khác
+    slot = rpc.call("getSlot", [{"commitment": "finalized"}])
+    con.executemany("insert or replace into run_meta values (?, ?)",
+                    [("programdata_slot", str(slot)), ("programdata_time", datetime.now().isoformat(timespec="seconds"))])
 
     rows = [(pid, decode_program_slice(d))
             for pid, d in scan(rpc, [{"dataSize": PROGRAM_SIZE}], {"offset": 4, "length": 32})]

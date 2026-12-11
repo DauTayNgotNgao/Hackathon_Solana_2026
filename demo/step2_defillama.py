@@ -4,6 +4,7 @@ Không tốn credit Helius. Chạy: .venv\\Scripts\\python -m demo.step2_defilla
 """
 import re
 import zipfile
+from datetime import datetime
 
 import base58
 import httpx
@@ -49,6 +50,8 @@ def extract_addresses(source: str) -> set[str]:
 def main():
     con = connect()
     client = httpx.Client(timeout=120, follow_redirects=True)
+    con.execute("insert or replace into run_meta values ('defillama_time', ?)",
+                [datetime.now().isoformat(timespec="seconds")])
 
     protocols = client.get(PROTOCOLS_URL).json()
     sol = [p for p in protocols

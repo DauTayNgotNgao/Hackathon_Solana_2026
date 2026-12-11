@@ -9,6 +9,7 @@ Vòng xác nhận: điền cột dung (y/n) và du_an_dung trong review_vua.csv,
 """
 import json
 import math
+import os
 import re
 
 import lightgbm as lgb
@@ -16,7 +17,6 @@ import numpy as np
 import pandas as pd
 from rapidfuzz.distance import JaroWinkler
 from scipy import sparse
-from scipy.sparse.csgraph import connected_components
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
@@ -169,7 +169,8 @@ def filter_osec(seeds, deep, pnames, org):
                for s_ in g.slug):
             keep.add(p_)
     out = pd.concat([adp, osec[osec.program_id.isin(adp.program_id) | osec.program_id.isin(keep)]])
-    return out.drop_duplicates(["slug", "program_id"]), keep, only.program_id.nunique() - len(keep)
+    dropped = only[~only.program_id.isin(keep)].groupby("program_id").slug.apply(lambda x: ",".join(sorted(set(x))))
+    return out.drop_duplicates(["slug", "program_id"]), keep, dropped
 
 
 def build_graph(deep, signer_sets=None, signer_deg=None):
@@ -194,9 +195,7 @@ def build_graph(deep, signer_sets=None, signer_deg=None):
     d = np.asarray(W.sum(axis=1)).ravel()
     dinv = np.where(d > 0, 1 / np.sqrt(np.maximum(d, 1e-12)), 0)
     S = sparse.diags(dinv) @ W @ sparse.diags(dinv)
-    _, comp = connected_components(W > 0, directed=False)
-    sizes = np.bincount(comp)[comp]
-    return S, sizes
+    return S
 
 
 def propagate(S, Y0):
@@ -204,6 +203,31 @@ def propagate(S, Y0):
     for _ in range(ITERS):
         F = ALPHA * (S @ F) + (1 - ALPHA) * Y0
     return F
+
+
+def wilson(k, n, z=1.96):
+    """Khoảng tin cậy Wilson 95% cho tỷ lệ k/n."""
+    if not n:
+        return None
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return [round(c - h, 3), round(c + h, 3)]
+
+
+def load_gold():
+    """Tập chuẩn: ưu tiên gold_human.csv (người dán, gộp bằng gold_merge.py); không có thì tập do AI dán
+    (gold_ai.csv, hoặc gold_labels.csv cũ). Trả về (DataFrame program_id, project_slug), tên nguồn."""
+    for name in ("gold_human.csv", "gold_ai.csv", "gold_labels.csv"):
+        path = config.DATA_DIR / name
+        if path.exists():
+            g = pd.read_csv(path, encoding="utf-8-sig", dtype=str)
+            if "sure" in g:
+                g = g[g.sure.astype(str).str.lower() == "y"]
+            g = g[g.project_slug.notna() & (g.project_slug.str.strip() != "")]
+            return g[["program_id", "project_slug"]].drop_duplicates("program_id"), name
+    return None, None
 
 
 def merge_reviews():
@@ -224,12 +248,28 @@ def merge_reviews():
     return old.dropna()
 
 
-def main():
-    confirmed = merge_reviews()
+ABLATIONS = ("luat", "luat_tailieu", "luat_tailieu_lan", "day_du")
+
+
+def main(ablation=None, write=True):
+    """ablation (C7): 'luat' = chỉ adapter + OtterSec + người xác nhận; 'luat_tailieu' = thêm địa chỉ trong tài liệu
+    chính thức; 'luat_tailieu_lan' = thêm lan nhãn đồ thị; 'day_du' (mặc định) = có LightGBM.
+    write=False: không ghi bảng hay file, chỉ trả về metrics."""
+    ablation = ablation or os.getenv("ABLATION") or "day_du"
+    assert ablation in ABLATIONS, ablation
+    confirmed = merge_reviews() if write else (pd.read_csv(config.DATA_DIR / "confirmed_labels.csv", encoding="utf-8-sig",
+                                                           dtype=str) if (config.DATA_DIR / "confirmed_labels.csv").exists()
+                                               else pd.DataFrame(columns=["program_id", "project_slug"]))
+    gold_df, gold_source = load_gold()
+    gold_ids = set(gold_df.program_id) if gold_df is not None else set()
+    leak = confirmed[confirmed.program_id.isin(gold_ids)]
+    if len(leak):  # tập chuẩn không được lọt vào dữ liệu huấn luyện
+        print(f"bỏ {len(leak)} nhãn xác nhận trùng tập chuẩn (không dùng để huấn luyện)")
+        confirmed = confirmed[~confirmed.program_id.isin(gold_ids)]
     con = connect()
     deep = con.execute("""
         select x.program_id, x.reason, d.upgrade_authority, d.last_upgrade_slot, m.deployer, m.deploy_time,
-               coalesce(m.n_programdata_txs, 0) as n_pd_txs, i.idl_name, i.instructions
+               i.idl_name, i.instructions
         from deep_programs x join programs p using (program_id) join programdata d using (programdata)
         left join program_meta m using (program_id) left join program_idl i using (program_id)
         order by x.program_id""").df()
@@ -238,6 +278,9 @@ def main():
         select s.slug, s.program_id, s.source from seed_programs s join protocols p using (slug)
         where p.category not in (select unnest(?))""", [sorted(USER_CATEGORIES)]).df()
     seeds = seeds[seeds.program_id.isin(deep.program_id)]
+    if ablation == "luat":
+        seeds = seeds[seeds.source != "luat_tai_lieu"]
+    docs_only = set(seeds.groupby("program_id").source.apply(set).loc[lambda x: x == {"luat_tai_lieu"}].index)
     pnames = {s_: {norm(s_), norm(n_)} for s_, n_ in zip(protos.slug, protos.name)}
     org_map = {s_: org_of(u_, s_) for s_, u_ in zip(protos.slug, protos.url)}
     seeds, osec_kept, osec_dropped = filter_osec(seeds, deep, pnames, org_map)
@@ -327,7 +370,7 @@ def main():
     dt_ = pd.to_datetime(deep.deploy_time)
     dtime = np.where(dt_.isna(), np.nan, dt_.fillna(pd.Timestamp(0)).to_numpy("datetime64[ns]").astype("int64") / 86400e9)
 
-    S, sizes = build_graph(deep, signer_sets, signer_deg)
+    S = build_graph(deep, signer_sets, signer_deg)
     Y0 = np.zeros((n, P))
     for i, j in seed_label.items():
         Y0[i, j] = 1
@@ -340,7 +383,6 @@ def main():
     known = {}
     for i, j in seed_label.items():
         known.setdefault(j, set()).add(i)
-    now = pd.Timestamp.now(tz="UTC")
 
     def lp_row(i):
         if i in seed_label:  # ẩn nhãn của chính program này
@@ -355,7 +397,6 @@ def main():
         ins = (deep.instructions[i] or "").lower()
         kw = CATEGORY_KEYWORDS.get(cat.get(slugs[j]), [])
         idl = norm(deep.idl_name[i])
-        t = deep.deploy_time[i]
         tot = lp.sum()
         ol = list(others)
         sig_i = {k_ for k_ in signer_sets[i] if signer_deg[k_] <= HUB_MAX}
@@ -379,36 +420,50 @@ def main():
                                     and any(auth[q] == a for q in others)),
             "shares_deployer": int(isinstance(d, str) and dep_deg.get(d, 0) <= HUB_MAX
                                    and any(dep[q] == d for q in others)),
-            # Jaro-Winkler cho 0.5-0.7 cả với tên không liên quan: chỉ giữ phần trên 0.8
             "name_sim": name_match(idl, pnames[slugs[j]]),
-            "has_idl": int(bool(idl)),
             "category_match": int(any(k in ins for k in kw)),
-            "cluster_size_log": math.log1p(sizes[i]),
-            "age_days": (now - pd.Timestamp(t).tz_localize("UTC")).days if pd.notna(t) else -1,
-            "pd_txs_log": math.log1p(deep.n_pd_txs[i]),
         }
 
-    def candidates(i, lp):
-        c = set(np.argsort(-lp)[:TOPK][lp[np.argsort(-lp)[:TOPK]] > 1e-9])
+    seed_idx = np.array(sorted(seed_label), dtype=int)
+
+    def candidates(i, lp, by_source=False):
+        """C3: ứng viên từ hợp của mọi nguồn, mỗi nguồn tối đa TOPK dự án."""
+        src = {}
+        top = np.argsort(-lp)[:TOPK]
+        src["lan_nhan"] = {int(j) for j in top[lp[top] > 1e-9]}
         idl = norm(deep.idl_name[i])
+        src["ten_idl"] = set()
         if idl:
             sims = [(name_match(idl, pnames[s_]), j) for j, s_ in enumerate(slugs)]
-            c |= {j for v, j in sorted(sims, reverse=True)[:TOPK] if v >= 0.5}
-        # dự án của các program "hàng xóm" qua bytecode, ví ký upgrade, CPI
-        nbs = set(bc_nb.get(i, {})) | set(cpi_nb.get(i, {}))
+            src["ten_idl"] = {j for v, j in sorted(sims, reverse=True)[:TOPK] if v >= 0.5}
+        src["ngu_nghia_idl"] = set()
+        if has_idl[i]:
+            src["ngu_nghia_idl"] = {int(j) for j in np.argsort(-sem_desc[i])[:TOPK] if sem_desc[i, j] > 0}
+            others = seed_idx[seed_idx != i]
+            if len(others):
+                near = others[np.argsort(-sem_prog[i, others])[:TOPK]]
+                src["ngu_nghia_idl"] |= {seed_label[int(q)] for q in near if sem_prog[i, q] > 0}
+        sig_nb = set()
         for k_ in signer_sets[i]:
-            nbs |= by_signer.get(k_, set())
-        c |= {seed_label[q] for q in nbs if q in seed_label and q != i}
-        c |= osec_slugs.get(i, set())
-        return c
+            sig_nb |= by_signer.get(k_, set())
+        for name_, nbs in (("vi_ky", sig_nb), ("bytecode", set(bc_nb.get(i, {}))), ("cpi", set(cpi_nb.get(i, {})))):
+            lab_ = [seed_label[q] for q in nbs if q in seed_label and q != i]
+            src[name_] = {j for j, _ in Counter(lab_).most_common(TOPK)}
+        src["osec"] = set(osec_slugs.get(i, set()))
+        if by_source:
+            return src
+        return set().union(*src.values())
 
     # --- tập huấn luyện từ nhãn hạt giống ---
     rows, cand_hit = [], 0
+    src_hit = Counter()
     rng = np.random.default_rng(42)
     for i, y in seed_label.items():
         lp = lp_row(i)
-        c = candidates(i, lp)
+        by_src = candidates(i, lp, by_source=True)
+        c = set().union(*by_src.values())
         cand_hit += y in c
+        src_hit.update(k_ for k_, v_ in by_src.items() if y in v_)
         c |= {y} | set(rng.choice(P, size=min(N_RANDOM_NEG, P), replace=False))
         for j in c:
             rows.append({"i": i, "j": j, "label": int(j == y), "group": y, **features(i, j, lp)})
@@ -448,8 +503,11 @@ def main():
     rec = train[train.group.isin(multi)]
     metrics = {
         "n_seed_programs": len(seed_label), "n_seed_projects": len(known), "n_conflict": len(conflict), "n_demoted": len(demoted),
-        "n_osec_seed_kept": len(osec_kept), "n_osec_seed_dropped": osec_dropped,
+        "n_osec_seed_kept": len(osec_kept), "n_osec_seed_dropped": len(osec_dropped),
         "n_deep_programs": n, "candidate_recall": cand_hit / max(len(seed_label), 1),
+        "candidate_recall_by_source": {k_: round(src_hit[k_] / max(len(seed_label), 1), 3)
+                                       for k_ in ("lan_nhan", "ten_idl", "ngu_nghia_idl", "vi_ky", "bytecode", "cpi", "osec")},
+        "ablation": ablation, "gold_source": gold_source,
         "auc_oof": float(roc_auc_score(train.label, oof)) if train.label.nunique() > 1 else None,
         "top1_rule_only": top1(train, "rule_only"),
         "top1_graph_only": top1(train, "lp_only"),
@@ -481,13 +539,26 @@ def main():
             out.append((pid, slugs[seed_label[i]], 1.0, "cao", "xac_nhan", "người xác nhận", fork))
             continue
         if i in seed_label:
-            if pid in osec_kept:
+            if pid in docs_only:
+                out.append((pid, slugs[seed_label[i]], 1.0, "cao", "luat_tai_lieu",
+                            "địa chỉ có trong tài liệu chính thức của dự án", fork))
+            elif pid in osec_kept:
                 out.append((pid, slugs[seed_label[i]], 1.0, "cao", "osec_verify",
                             "repo GitHub đã verify (OtterSec) + chung khoá hoặc tên IDL", fork))
             else:
                 out.append((pid, slugs[seed_label[i]], 1.0, "cao", "luat_adapter", "có trong adapter DefiLlama", fork))
             continue
         lp = F_full[i]
+        if ablation in ("luat", "luat_tailieu"):
+            out.append((pid, None, 0.0, "unknown", "khong_ung_vien", "", fork))
+            continue
+        if ablation == "luat_tailieu_lan":  # chỉ lan nhãn: nhận dự án có điểm chuẩn hoá >= 0,9
+            tot_ = lp.sum()
+            j = int(np.argmax(lp))
+            share = float(lp[j] / tot_) if tot_ > 0 else 0.0
+            out.append((pid, slugs[j] if share >= 0.9 else None, share, "cao_mo_hinh" if share >= 0.9 else "unknown",
+                        "lan_nhan", f"lan nhãn {share:.2f}", fork))
+            continue
         c = candidates(i, lp)
         if not c:
             out.append((pid, None, 0.0, "unknown", "khong_ung_vien", "", fork))
@@ -510,28 +581,57 @@ def main():
         # Mức "cao" của mô hình cần ít nhất 2 tín hiệu độc lập: một khoá chung có thể là khoá DAO dùng cho nhiều tổ chức
         signals = (int(f.shares_authority) + int(f.shares_deployer) + int(f.shares_upgrade_signer)
                    + int(f.name_sim >= 0.5) + int(f.redeploy_sim >= 0.8) + int(f.cpi_link >= 0.3) + int(f.osec_repo))
-        conf = "cao_mo_hinh" if p >= tau and signals >= 2 else "vua" if p >= 0.6 else "unknown"
-        out.append((pid, slugs[j] if p >= 0.6 else None, p, conf, "mo_hinh", ev, fork))
+        out.append((pid, slugs[j], p, signals, "mo_hinh", ev, fork))  # mức tin cậy xếp sau khi có ngưỡng
     lab = pd.DataFrame(out, columns=["program_id", "project", "prob", "confidence", "source", "evidence", "fork_of"])
-    con.execute("create or replace table program_labels as select * from lab")
+
+    # C4: có tập chuẩn do người dán thì chọn ngưỡng trên chính tập đó; không thì dùng ngưỡng out-of-fold
+    tau_source = "oof_hat_giong"
+    model_rows = lab.source == "mo_hinh"
+    if gold_source == "gold_human.csv":
+        gm = lab[model_rows].merge(gold_df, on="program_id")
+        gm = gm.assign(ok=gm.project == gm.project_slug).sort_values("prob", ascending=False)
+        if len(gm) >= 20:
+            prec_g = gm.ok.cumsum().to_numpy() / np.arange(1, len(gm) + 1)
+            ok_g = np.where((prec_g >= TARGET_PRECISION) & (np.arange(1, len(gm) + 1) >= 20))[0]
+            if len(ok_g):
+                tau, tau_source = float(max(0.6, gm.prob.to_numpy()[ok_g[-1]])), "gold_human"
+    sig_n = lab.loc[model_rows, "confidence"].astype(int)
+    pr = lab.loc[model_rows, "prob"]
+    lab.loc[model_rows, "confidence"] = np.where((pr >= tau) & (sig_n >= 2), "cao_mo_hinh",
+                                                 np.where(pr >= 0.6, "vua", "unknown"))
+    lab.loc[model_rows & (lab.prob < 0.6), "project"] = None
+    metrics["tau_cao_mo_hinh"], metrics["tau_source"] = tau, tau_source
     metrics["label_counts"] = lab.confidence.value_counts().to_dict()
+    hi_proj = set(lab[lab.confidence.isin(["cao", "cao_mo_hinh"])].project)
+    pool_proj = {r[0] for r in con.execute("select slug from stake_pools where slug is not null").fetchall()}
+    tvl_ = dict(zip(protos.slug, protos.tvl_solana))
+    tvl_all_ = sum(v_ for v_ in tvl_.values() if v_)
+    metrics["coverage_tvl"] = sum(tvl_.get(p_) or 0 for p_ in (hi_proj | pool_proj)) / tvl_all_ if tvl_all_ else None
+    if write:
+        con.execute("create or replace table program_labels as select * from lab")
+        # C8: nhãn OtterSec bị loại, để tra tay
+        vb = dict(con.execute("select program_id, repo_url from verified_builds").fetchall()) if len(osec_dropped) else {}
+        pd.DataFrame({"program_id": osec_dropped.index, "du_an_theo_repo": osec_dropped.values,
+                      "repo": [vb.get(p_) for p_ in osec_dropped.index],
+                      "solscan": "https://solscan.io/account/" + osec_dropped.index.to_series().values,
+                      "dung": "", "ghi_chu": ""}).to_csv(config.DATA_DIR / "osec_dropped.csv", index=False,
+                                                         encoding="utf-8-sig")
     metrics["n_fork"] = int(lab.fork_of.notna().sum())
 
     # Hàng đợi xác nhận: nhãn "vua" của dự án TVL lớn trước
     tvl = dict(zip(protos.slug, protos.tvl_solana))
-    rv = lab[lab.confidence == "vua"].copy()
+    rv = lab[(lab.confidence == "vua") & ~lab.program_id.isin(gold_ids)].copy()  # không trùng tập chuẩn
     rv["tvl_du_an"] = rv.project.map(tvl).fillna(0).round(0)
     rv = rv.sort_values(["tvl_du_an", "prob"], ascending=False)
     rv = pd.DataFrame({"program_id": rv.program_id, "du_doan": rv.project, "prob": rv.prob.round(3),
                        "tvl_du_an": rv.tvl_du_an, "bang_chung": rv.evidence, "fork_of": rv.fork_of,
-                       "solscan": "https://solscan.io/account/" + rv.program_id, "dung": "", "du_an_dung": ""})
-    rv.to_csv(config.DATA_DIR / "review_vua.csv", index=False, encoding="utf-8-sig")
+                       "solscan": "https://solscan.io/account/" + rv.program_id, "dung": "", "du_an_dung": "",
+                       "bang_chung_link": "", "nguoi_duyet": ""})
+    if write:
+        rv.to_csv(config.DATA_DIR / "review_vua.csv", index=False, encoding="utf-8-sig")
 
-    gold_path = config.DATA_DIR / "gold_labels.csv"
-    if gold_path.exists():
-        g = pd.read_csv(gold_path, encoding="utf-8-sig")
-        g = g[g.project_slug.notna() & (g.sure.astype(str).str.lower() == "y")]
-        g = g[~g.program_id.isin(confirmed_set)]  # nhãn đã xác nhận không dùng để chấm
+    if gold_df is not None:
+        g = gold_df[~gold_df.program_id.isin(confirmed_set)]  # nhãn đã xác nhận không dùng để chấm
         g = g.merge(lab, on="program_id", how="left")
         g["pred"] = g.project.fillna("none")
         org = {s_: re.sub(r"^www\.", "", re.sub(r"^https?://", "", u or "").split("/")[0]) or s_
@@ -556,10 +656,24 @@ def main():
             "accuracy_top1": float((g.pred == g.project_slug).mean()) if len(g) else None,
             "n_high": len(hi),
             "precision_high": float((hi.pred == hi.project_slug).mean()) if len(hi) else None,
+            # khoảng tin cậy Wilson 95%
+            "ci_rule": wilson(int((rule.pred == rule.project_slug).sum()), len(rule)),
+            "ci_model_high": wilson(int((mh.pred == mh.project_slug).sum()), len(mh)),
+            "ci_high": wilson(int((hi.pred == hi.project_slug).sum()), len(hi)),
+            "ci_vua": wilson(int((mid.pred == mid.project_slug).sum()), len(mid)),
+            "ci_top1": wilson(int((g.pred == g.project_slug).sum()), len(g)),
+            # recall: program trong tập chuẩn thuộc một dự án mà hệ thống không gán nhãn mức cao
+            "recall_high": float(g[g.project_slug != "none"].confidence.isin(["cao", "cao_mo_hinh"]).mean())
+            if (g.project_slug != "none").any() else None,
         }
-    (config.DATA_DIR / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2),
-                                                  encoding="utf-8")
-    print(json.dumps(metrics, ensure_ascii=False, indent=2))
+    ag = config.DATA_DIR / "gold_agreement.json"
+    if ag.exists():  # độ đồng thuận giữa hai người dán (Cohen's kappa)
+        metrics["gold_agreement"] = json.loads(ag.read_text(encoding="utf-8"))
+    if write:
+        (config.DATA_DIR / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2),
+                                                      encoding="utf-8")
+        print(json.dumps(metrics, ensure_ascii=False, indent=2))
+    return metrics
 
 
 if __name__ == "__main__":
