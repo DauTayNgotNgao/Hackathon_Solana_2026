@@ -1,0 +1,283 @@
+{
+ "programs": [
+  90230
+ ],
+ "programdata": [
+  25480,
+  1180
+ ],
+ "live_programs_with_pd": [
+  25474,
+  24294
+ ],
+ "protocols": [
+  444,
+  9122594800.682465
+ ],
+ "seed_by_source": [
+  [
+   "adapter",
+   316
+  ],
+  [
+   "osec_verify",
+   82
+  ]
+ ],
+ "deep_by_reason": [
+  [
+   "seed",
+   392
+  ],
+  [
+   "shares_authority",
+   590
+  ],
+  [
+   "random",
+   4809
+  ]
+ ],
+ "deployer_found": [
+  5781,
+  5791
+ ],
+ "idl": [
+  771
+ ],
+ "bytecode": [
+  5712,
+  81
+ ],
+ "upgrade_signers": [
+  5790,
+  9885,
+  18553
+ ],
+ "cpi": [
+  4450,
+  1020956
+ ],
+ "cpi_programs": [
+  1312
+ ],
+ "verified": [
+  739,
+  640,
+  91
+ ],
+ "mints": [
+  298,
+  180,
+  174,
+  64,
+  11,
+  4
+ ],
+ "squads_v4_multisigs": [
+  162372
+ ],
+ "keys": [
+  [
+   "wallet",
+   3866
+  ],
+  [
+   "squads_v4",
+   451
+  ],
+  [
+   "pda_unknown",
+   188
+  ],
+  [
+   "squads_v3",
+   53
+  ],
+  [
+   "spl_governance",
+   8
+  ]
+ ],
+ "pools": [
+  [
+   "SPL Stake Pool",
+   35,
+   35,
+   1756094233.8543358,
+   30792464.209264174
+  ],
+  [
+   "Sanctum SPL (1 validator)",
+   68,
+   68,
+   538948967.9301519,
+   9450271.224445943
+  ],
+  [
+   "Sanctum SPL (nhiều validator)",
+   21,
+   21,
+   307468621.80291855,
+   5391348.795422034
+  ]
+ ],
+ "pools_match": [
+  [
+   "pool_adapter",
+   8
+  ],
+  [
+   "chua_ghep",
+   16
+  ],
+  [
+   "tvl_gan_bang",
+   12
+  ],
+  [
+   "sanctum_mac_dinh",
+   55
+  ],
+  [
+   "ten_lst",
+   31
+  ],
+  [
+   "mint_adapter",
+   2
+  ]
+ ],
+ "sol_price": [
+  57.03000000000001
+ ],
+ "top_pools": [
+  [
+   "jito-liquid-staking",
+   10039981.62349534,
+   "SPL Stake Pool",
+   "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn"
+  ],
+  [
+   "binance-staked-sol",
+   8945961.2510932,
+   "SPL Stake Pool",
+   "BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85"
+  ],
+  [
+   "jupiter-staked-sol",
+   4788381.677750142,
+   "Sanctum SPL (nhiều validator)",
+   "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v"
+  ],
+  [
+   "dfdv-staked-sol",
+   2180364.424294464,
+   "Sanctum SPL (1 validator)",
+   "sctmB7GPi5L2Q5G9tUSzXvhZ4YiDMEGcRov9KfArQpx"
+  ],
+  [
+   "drift-staked-sol",
+   1961854.39461944,
+   "Sanctum SPL (1 validator)",
+   "Dso1bDeDjCQxTrWHqUUi63oBvV7Mdm6WaobLbQ7gnPQ"
+  ],
+  [
+   "sanctum-validator-lsts",
+   1713895.866195485,
+   "Sanctum SPL (1 validator)",
+   "sctmAy9zFfZznZUWxEMgGtF6PHZ3gwoiCGcfwRua1AZ"
+  ],
+  [
+   null,
+   1682667.572173034,
+   "SPL Stake Pool",
+   "DYNoyS3x5qgbccZg7RPXagm4xQzfnm5iwd9o8pMyJtdE"
+  ],
+  [
+   "phantom-sol",
+   1664866.64191168,
+   "SPL Stake Pool",
+   "pSo1f9nQXWgXibFtKf7NWYxb5enAM4qfP6UJSiXRQfL"
+  ],
+  [
+   "the-vault-liquid-staking",
+   1297150.442424675,
+   "SPL Stake Pool",
+   "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7"
+  ],
+  [
+   "jpool",
+   1283377.902361406,
+   "SPL Stake Pool",
+   "7Q2afV64in6N6SeZsAAB81TJzwDoD6zpqmHkzi9Dcavn"
+  ],
+  [
+   "marinade-select",
+   1137547.95084464,
+   "SPL Stake Pool",
+   "xSoL18r4U1k2ALa4yF857VDZJqCKecLtty92nscre3o"
+  ],
+  [
+   "phase-delegation",
+   1108974.757051355,
+   "SPL Stake Pool",
+   "aeroXvCT6tjGVNyTvZy86tFDwE4sYsKCh7FbNDcrcxF"
+  ]
+ ],
+ "labels": [
+  [
+   "cao",
+   "luat_adapter",
+   249
+  ],
+  [
+   "cao",
+   "osec_verify",
+   16
+  ],
+  [
+   "cao_mo_hinh",
+   "mo_hinh",
+   405
+  ],
+  [
+   "unknown",
+   "khong_ung_vien",
+   4403
+  ],
+  [
+   "unknown",
+   "mo_hinh",
+   534
+  ],
+  [
+   "vua",
+   "mo_hinh",
+   159
+  ]
+ ],
+ "coverage_groups": [
+  [
+   "staking",
+   3384094895.515467,
+   3221892680.0877633,
+   58
+  ],
+  [
+   "curator",
+   604211604.4154444,
+   null,
+   31
+  ],
+  [
+   "program",
+   5134288300.751542,
+   4233244075.3940477,
+   355
+  ]
+ ],
+ "credits_month": [
+  44810
+ ]
+}
