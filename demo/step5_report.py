@@ -125,9 +125,14 @@ def main():
         select project from program_labels where confidence = 'cao'
         union select slug from stake_pools where slug is not null)""").fetchone()[0]
     cov = tvl_cov / tvl_all if tvl_all else 0
-    tvl_cov_vua = con.execute("""select coalesce(sum(tvl_solana), 0) from protocols where slug in (
-        select project from program_labels where confidence in ('cao', 'cao_mo_hinh', 'vua')
-        union select slug from stake_pools where slug is not null)""").fetchone()[0]
+    # Nhãn "vua" không thêm dự án mới mà thêm program/khoá upgrade chưa được chấm
+    vua_add = con.execute("""
+        with hi as (select distinct d.upgrade_authority k from program_labels l join programs p using (program_id)
+                    join programdata d using (programdata) where l.confidence in ('cao', 'cao_mo_hinh'))
+        select count(*), count(distinct d.upgrade_authority) filter (where d.upgrade_authority not in (select k from hi)),
+               count(distinct l.project)
+        from program_labels l join programs p using (program_id) join programdata d using (programdata)
+        where l.confidence = 'vua' and d.upgrade_authority is not null""").fetchone()
     pd_stats = con.execute("""select count(*), count(upgrade_authority) from programs p
                               join programdata d using (programdata)""").fetchone()
     kt = con.execute("select key_type, count(*) from keys group by 1 order by 2 desc").fetchall()
@@ -215,8 +220,8 @@ th{{background:#f5f4ef}} .kpi{{display:flex;gap:16px;flex-wrap:wrap}} .kpi div{{
         print(f"program stake pool dùng chung: {r.project}: khoá {r.key[:6]}… loại {r.key_type}, chủ {r.owner_program}"
               f" (ngưỡng {r.threshold}, time lock {r.time_lock_s}s), V = {r.v / 1e9:.2f} tỷ USD, hạng {r.tier}")
     print(f"TVL có nhãn cao: {cov:.0%} ({tvl_cov / 1e9:.2f} / {tvl_all / 1e9:.2f} tỷ USD)")
-    print(f"TVL nếu các nhãn 'vua' được xác nhận đúng: {tvl_cov_vua / tvl_all if tvl_all else 0:.0%} "
-          f"(xem local/data/review_vua.csv)")
+    print(f"nhãn 'vua' chờ xác nhận: {vua_add[0]} program của {vua_add[2]} dự án, "
+          f"{vua_add[1]} khoá upgrade chưa được chấm (xem local/data/review_vua.csv)")
     print(f"quyền được chấm: {len(a)}; Đỏ {(a.tier == 'Đỏ').sum()}, Vàng {(a.tier == 'Vàng').sum()}, Thấp {(a.tier == 'Thấp').sum()}")
 
 

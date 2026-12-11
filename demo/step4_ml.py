@@ -383,8 +383,15 @@ def main():
     train["prob"] = calib.predict_proba(oof.reshape(-1, 1))[:, 1]
     model = lgb.LGBMClassifier(**params).fit(train[FEATURES], train.label)
 
-    # Ngưỡng cho "cao_mo_hinh": xác suất nhỏ nhất mà các dự đoán top-1 có p >= ngưỡng đạt precision >= 95%
-    best_oof = train.loc[train.groupby("i").prob.idxmax()].sort_values("prob", ascending=False)
+    # Ngưỡng cho "cao_mo_hinh": xác suất nhỏ nhất mà các dự đoán top-1 có p >= ngưỡng đạt precision >= 95%.
+    # Chỉ đo trên program thuộc dự án có >= 2 program hạt giống: program duy nhất của một dự án, khi ẩn nhãn,
+    # không còn program nào cùng dự án để so -> không giống tình huống gán nhãn thật, làm ngưỡng bị kéo lên.
+    multi_i = {i for i, y in seed_label.items() if len(known.get(y, ())) >= 2}
+    best_oof = train[train.i.isin(multi_i)]
+    best_oof = best_oof.loc[best_oof.groupby("i").prob.idxmax()].sort_values("prob", ascending=False)
+    prec_at = {f"p>={t}": [int((best_oof.prob >= t).sum()),
+                           round(float(best_oof[best_oof.prob >= t].label.mean()), 3) if (best_oof.prob >= t).any() else None]
+               for t in (0.6, 0.7, 0.8, 0.85, 0.9)}
     prec = best_oof.label.cumsum().to_numpy() / np.arange(1, len(best_oof) + 1)
     ok = np.where((prec >= TARGET_PRECISION) & (np.arange(1, len(best_oof) + 1) >= 20))[0]
     tau = float(max(0.7, best_oof.prob.to_numpy()[ok[-1]])) if len(ok) else 0.9
@@ -408,7 +415,7 @@ def main():
         "top1_model_multi": top1(rec, "prob") if len(rec) else None,
         "top1_rule_multi": top1(rec, "rule_only") if len(rec) else None,
         "importance": dict(zip(FEATURES, map(int, model.feature_importances_))),
-        "tau_cao_mo_hinh": tau, "semantic_method": sem_method, "n_confirmed": len(confirmed_set),
+        "tau_cao_mo_hinh": tau, "oof_multi_precision_at": prec_at, "semantic_method": sem_method, "n_confirmed": len(confirmed_set),
         "coverage": {"bytecode": int(has_bc.sum()), "upgrade_signers": int(sum(bool(s_) for s_ in signer_sets)),
                      "cpi": len(cpi_nb), "idl": int(has_idl.sum())},
     }
