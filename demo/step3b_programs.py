@@ -75,7 +75,7 @@ def find_deployer(rpc, programdata):
     if not oldest:
         return None, None, 0
     tx = rpc.call("getTransaction", [oldest["signature"],
-                                     {"encoding": "json", "maxSupportedTransactionVersion": 0}])
+                                     {"encoding": "json", "maxSupportedTransactionVersion": 1}])
     payer = tx["transaction"]["message"]["accountKeys"][0] if tx else None
     t = datetime.fromtimestamp(oldest["blockTime"], tz=timezone.utc) if oldest.get("blockTime") else None
     return payer, t, n

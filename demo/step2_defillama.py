@@ -62,6 +62,7 @@ def main():
         if str(p.get("address") or "").startswith("solana:") else None,
         "description": (p.get("description") or "")[:500],
     } for p in top])
+    con.execute("delete from protocols")  # bỏ dự án của lần chạy trước (TOP_PROTOCOLS khác, đã rớt khỏi top)
     con.execute("insert or replace into protocols "
                 "select slug, name, category, url, github, module, tvl_solana, now(), token_mint, description from df")
     print(f"dự án: {len(df)}; tổng TVL Solana: {df.tvl_solana.sum() / 1e9:.2f} tỷ USD")

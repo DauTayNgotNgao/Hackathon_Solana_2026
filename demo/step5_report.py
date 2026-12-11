@@ -121,6 +121,7 @@ def main():
     m = json.loads((config.DATA_DIR / "metrics.json").read_text(encoding="utf-8"))
     # Tiêu chí demo: phần TVL của 100 dự án đã gắn được nhãn "cao" cho ít nhất một upgrade authority
     tvl_all = con.execute("select sum(tvl_solana) from protocols").fetchone()[0] or 0
+    n_proj = con.execute("select count(*) from protocols").fetchone()[0]
     tvl_cov = con.execute("""select coalesce(sum(tvl_solana), 0) from protocols where slug in (
         select project from program_labels where confidence = 'cao'
         union select slug from stake_pools where slug is not null)""").fetchone()[0]
@@ -180,13 +181,13 @@ th{{background:#f5f4ef}} .kpi{{display:flex;gap:16px;flex-wrap:wrap}} .kpi div{{
 .note{{color:#6b6a63;font-size:13px}}
 </style></head><body>
 <h1>Quantum Exposure: demo một lần</h1>
-<p class="note">Tạo lúc {datetime.now():%d/%m/%Y %H:%M}. Phạm vi: 100 dự án Solana có TVL cao nhất trên DefiLlama,
+<p class="note">Tạo lúc {datetime.now():%d/%m/%Y %H:%M}. Phạm vi: {n_proj} dự án Solana có TVL cao nhất trên DefiLlama,
 {m['n_deep_programs']} program được xử lý sâu. V là cận trên của giá trị bị lộ. Chưa có khoá nào có đường ký post-quantum, nên k_pq = 1.</p>
 <div class="kpi">
 <div><b>{pd_stats[0]:,}</b>program upgradeable đang sống</div>
 <div><b>{pd_stats[1]:,}</b>vẫn còn upgrade authority</div>
 <div><b>{usd(total)}</b>giá trị gắn được với khoá nắm quyền</div>
-<div><b>{cov:.0%}</b>TVL của 100 dự án có nhãn "cao" ({usd(tvl_cov)} / {usd(tvl_all)})</div>
+<div><b>{cov:.0%}</b>TVL của {n_proj} dự án có nhãn "cao" ({usd(tvl_cov)} / {usd(tvl_all)})</div>
 <div><b>{(eco.get('Khoá đơn hoặc PDA chưa giải mã', 0) / total if total else 0):.0%}</b>nằm sau khoá đơn hoặc PDA chưa giải mã</div>
 </div>
 <h2>Giá trị theo cấu trúc khoá (mỗi dự án tính một lần, theo quyền nguy hiểm nhất)</h2>

@@ -28,13 +28,16 @@ def main():
         for s in sigs:
             try:
                 tx = rpc.call("getTransaction", [s["signature"],
-                                                 {"encoding": "json", "maxSupportedTransactionVersion": 0}])
+                                                 {"encoding": "json", "maxSupportedTransactionVersion": 1}])
             except RuntimeError:
                 continue
             if not tx:
                 continue
-            msg = tx["transaction"]["message"]
-            n_sign = msg["header"]["numRequiredSignatures"]
+            try:
+                msg = tx["transaction"]["message"]
+                n_sign = msg["header"]["numRequiredSignatures"]
+            except (KeyError, TypeError):
+                continue
             t = datetime.fromtimestamp(s["blockTime"], tz=timezone.utc) if s.get("blockTime") else None
             for signer in msg["accountKeys"][:n_sign]:
                 rows.append((pid, s["signature"], s["slot"], t, signer))
