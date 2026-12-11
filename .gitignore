@@ -10,6 +10,7 @@ local/data/*
 !local/data/review_vua.csv
 !local/data/confirmed_labels.csv
 !local/data/gold_labels.csv
+!local/data/stats.json
 .env
 .env.*
 !.env.example
