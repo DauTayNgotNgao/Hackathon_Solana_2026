@@ -9,7 +9,7 @@ from solders.pubkey import Pubkey
 
 from demo import step5_report as s5
 from demo.step3c_keys import DEFAULT_PUBKEY, parse_multisig, vault_pda, SQUADS_V4
-from demo.step3j_pda import callers, native_treasury, parse_governance
+from demo.step3j_pda import GOKI_DISC, INFRA, callers, native_treasury, parse_goki, parse_governance
 from demo.step4_ml import wilson
 from demo.step3k_docs import addresses_in, keyword_guess, verify, text_of
 from demo.gold_merge import cohen_kappa
@@ -42,6 +42,23 @@ class TestPdaCallers(unittest.TestCase):
         cpi, top = callers(self.tx([]), "NOPE")
         self.assertFalse(cpi)
         self.assertFalse(top)
+
+
+class TestPdaInfra(unittest.TestCase):
+    def test_loader_is_never_controller(self):
+        """PDA nằm trong lệnh top-level của loader (vd. SetAuthority) không làm loader thành program điều khiển."""
+        tx = {"meta": {"loadedAddresses": {}, "innerInstructions": []},
+              "transaction": {"message": {"accountKeys": ["payer", "PDA", LOADER],
+                                          "instructions": [{"programIdIndex": 2, "accounts": [0, 1]}]}}}
+        cpi, top = callers(tx, "PDA")
+        self.assertFalse(top)
+        self.assertIn(LOADER, INFRA)
+
+    def test_goki(self):
+        data = (GOKI_DISC + b"\x01" * 32 + b"\xfe" + struct.pack("<QqqIQ", 3, 86_400, 0, 1, 9)
+                + struct.pack("<I", 5) + b"\x02" * 32 * 5)
+        self.assertEqual(parse_goki(data), (3, 5, 86_400))
+        self.assertIsNone(parse_goki(b"\x00" * 200))
 
 
 class TestSquads(unittest.TestCase):
@@ -107,6 +124,26 @@ class TestStructure(unittest.TestCase):
         self.assertIn("PDA của", r(PDA1)["chain"])
         self.assertEqual(r(PDA2)["structure"], s5.PDA_IMMUTABLE)
         self.assertEqual(r(VAULT2)["structure"], s5.SINGLE)  # config_authority là ví thường
+
+    def test_self_upgrading_program(self):
+        """Program có upgrade authority là PDA của chính nó (Wormhole, CCIP, DAO tự deploy governance) -> tự quản,
+        không phải "bất biến" và không lặp vô hạn."""
+        import duckdb
+        from demo.db import EXTRA_SCHEMA, SCHEMA
+        con = duckdb.connect()
+        con.execute(SCHEMA)
+        con.execute(EXTRA_SCHEMA)
+        con.execute("alter table squads_multisig add column config_authority varchar")
+        con.execute("create table pda_controllers (pda varchar, controller varchar, method varchar)")
+        con.execute("create table program_labels (program_id varchar, project varchar, confidence varchar)")
+        P, PDA = pk(30), pk(31)
+        con.execute("insert into programs values (?, 'pdx', now())", [P])
+        con.execute("insert into programdata values ('pdx', 0, ?, now())", [PDA])
+        con.execute("insert into keys values (?, 'pda_unknown', ?, null, null, null, null)", [PDA, P])
+        con.execute("insert into pda_controllers values (?, ?, 'owner')", [PDA, P])
+        r = s5.make_resolver(con)(PDA)
+        self.assertEqual(r["structure"], s5.PDA_SELF)
+        self.assertEqual(s5.tier(5e6, r["structure"]), "Đỏ")
 
 
 class TestGovernance(unittest.TestCase):

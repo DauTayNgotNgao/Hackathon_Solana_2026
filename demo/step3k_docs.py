@@ -36,6 +36,19 @@ MAX_PAGES = int(os.getenv("MAX_PAGES", "8"))
 DOCS_LIMIT = int(os.getenv("DOCS_LIMIT", "0"))
 B58 = re.compile(r"(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])")
 LINK_HINT = re.compile(r"doc|develop|contract|program|address|deploy|security|audit|technical|integrat|smart", re.I)
+# Program dùng chung mà tài liệu của nhiều dự án nhắc tới (dự án DÙNG chứ không sở hữu)
+SHARED_PROGRAMS = {"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+                   "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf", "SMRTzfY6DfH5ik3TKiyLFfXexV8uSG3d2UksSCYdunG",
+                   "SMPLecH534NA9acpos4G6x7uf3LWbCAwZQE9e8ZekMu", "GovER5Lthms3bLBqWub97yVrMmEogzX7xNjdXpPPCVZw",
+                   "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s", "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+                   "BPFLoaderUpgradeab1e11111111111111111111111", "11111111111111111111111111111111",
+                   "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4", "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+                   "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy", "SP12tWFxD9oJsVWNavTTBZvMbA6gkAmxtVgxdqvyvhY",
+                   "SPMBzsVUuoHA4Jm6KunbsotaahvVikZs1JyTW6iJvbn"}
+OWN_PHRASE = re.compile(r"program\s*id|program\s*address|address\s*program|deployed|mainnet|our\s+program|"
+                        r"production\s+program|contract\s*address|programs?\s*:|"
+                        r"program\W{0,3}[1-9A-HJ-NP-Za-km-z]{32,44}", re.I)
+NOT_MAINNET = re.compile(r"devnet|testnet|localnet", re.I)
 UA = {"User-Agent": "QuantumExposure-research/0.1 (hackathon; contact via GitHub)"}
 PROMPT = """You read a short passage from the official website or GitHub of the Solana project "{name}".
 Address: {addr}
@@ -166,13 +179,34 @@ def main():
     accs = get_multiple(rpc, list(df.address.unique()), data_slice={"offset": 0, "length": 0})
     df["executable"] = [bool(accs.get(a_)) and accs[a_]["executable"] and accs[a_]["owner"] == LOADER for a_ in df.address]
     con.execute("create or replace table doc_addresses as select * from df")
-    ok = df[df.executable & df.quote_ok & df.owned & (df.role == "program")]
+    # Lọc trước khi thành nhãn luật:
+    # - program dùng chung (Token, Squads, Jupiter...) hoặc được tài liệu của >= 2 tổ chức nhắc tới: dự án chỉ DÙNG
+    # - câu trích nói devnet/testnet
+    # - không có Ollama: chỉ nhận câu trích có cụm "program id", "deployed", "mainnet"... (luật từ khoá dễ nhầm)
+    # - adapter DefiLlama đã gán program cho tổ chức khác
+    org = {r_[0]: (re.sub(r"^www\.", "", urlparse(r_[1] or "").netloc) or r_[0]) for r_ in
+           con.execute("select slug, url from protocols").fetchall()}
+    df["org"] = df.slug.map(org)
+    n_org = df.groupby("address").org.nunique()
+    adapter_org = {a_: {org.get(s_) for s_ in g_} for a_, g_ in pd.DataFrame(
+        con.execute("select program_id, slug from seed_programs where source <> 'luat_tai_lieu'").fetchall(),
+        columns=["a", "s"]).groupby("a").s}
+    df["ly_do_loai"] = ""
+    df.loc[df.address.isin(SHARED_PROGRAMS) | (df.address.map(n_org) >= 2), "ly_do_loai"] = "program dùng chung"
+    df.loc[df.quote.str.contains(NOT_MAINNET), "ly_do_loai"] = "không phải mainnet"
+    if not use_llm:
+        df.loc[~df.quote.str.contains(OWN_PHRASE) & (df.ly_do_loai == ""), "ly_do_loai"] = "không có cụm sở hữu"
+    df.loc[[bool(adapter_org.get(a_)) and o_ not in adapter_org[a_] for a_, o_ in zip(df.address, df.org)],
+           "ly_do_loai"] = "adapter gán cho tổ chức khác"
+    ok = df[df.executable & df.quote_ok & df.owned & (df.role == "program") & (df.ly_do_loai == "")]
     con.execute("delete from seed_programs where source = 'luat_tai_lieu'")
     con.executemany("insert or ignore into seed_programs values (?, ?, 'luat_tai_lieu')",
                     list(zip(ok.slug, ok.address)))
     adapter = {r_[0] for r_ in con.execute("select program_id from seed_programs where source <> 'luat_tai_lieu'").fetchall()}
-    ok.assign(trung_adapter=ok.address.isin(adapter), solscan="https://solscan.io/account/" + ok.address,
-              dung="", ghi_chu="").to_csv(config.DATA_DIR / "docs_labels.csv", index=False, encoding="utf-8-sig")
+    rv = df[df.executable & (df.role == "program")]
+    rv.assign(nhan_luat=rv.index.isin(ok.index), trung_adapter=rv.address.isin(adapter),
+              solscan="https://solscan.io/account/" + rv.address, dung="", ghi_chu=""
+              ).to_csv(config.DATA_DIR / "docs_labels.csv", index=False, encoding="utf-8-sig")
     print(f"địa chỉ trong tài liệu: {len(df)}; là program: {int(df.executable.sum())}; "
           f"thành nhãn luat_tai_lieu: {len(ok)} ({int(ok.address.isin(adapter).sum())} trùng adapter)")
     print("tra tay 30 dòng ngẫu nhiên trong docs_labels.csv trước khi tin nguồn này")

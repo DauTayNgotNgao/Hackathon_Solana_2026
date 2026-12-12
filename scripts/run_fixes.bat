@@ -4,6 +4,8 @@ rem Chạy các bước đã sửa theo danh sách Phần 1 (A1-A6, B1-B5, C1, C
 rem Ước tính 2.000-5.000 credit Helius. Cần Ollama đang chạy cho step3k (không có thì tự dùng luật từ khoá).
 cd /d "%~dp0.."
 set MAX_PDA_TX=5
+set N_RANDOM=5000
+set MAX_DEEP=8000
 
 .venv\Scripts\python -m unittest discover -s tests
 if errorlevel 1 (

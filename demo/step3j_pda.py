@@ -36,6 +36,22 @@ POWER = {"BPFLoaderUpgradeab1e11111111111111111111111", "TokenkegQfeZyiNwAJbNbGK
          "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy",
          "SP12tWFxD9oJsVWNavTTBZvMbA6gkAmxtVgxdqvyvhY", "SPMBzsVUuoHA4Jm6KunbsotaahvVikZs1JyTW6iJvbn"}
 GOV_TYPES = {3, 4, 9, 10, 18, 19, 20, 21}  # GovernanceV1/V2 và các biến thể Program/Mint/Token
+# Program hạ tầng không bao giờ là program "sinh ra" PDA của một dự án: loại khỏi ứng viên điều khiển
+INFRA = POWER | {SYSTEM, "ComputeBudget111111111111111111111111111111", "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+                 "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr", "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo",
+                 "AddressLookupTab1e1111111111111111111111111", "Stake11111111111111111111111111111111111111"}
+GOKI = "GokivDYuQXPZCWRkwMhdH2h91KpDQXBEmpgBgs55bnpH"
+GOKI_DISC = __import__("hashlib").sha256(b"account:SmartWallet").digest()[:8]
+
+
+def parse_goki(data: bytes):
+    """Goki SmartWallet: disc 8, base 32, bump u8, threshold u64, minimum_delay i64, grace_period i64,
+    owner_set_seqno u32, num_transactions u64, owners Vec<Pubkey>. -> (threshold, n_owners, delay_s)"""
+    if len(data) < 81 or data[:8] != GOKI_DISC:
+        return None
+    th, delay = struct.unpack_from("<Qq", data, 41)
+    n = struct.unpack_from("<I", data, 77)[0]
+    return th, n, max(delay, 0)
 
 
 def tx_keys(tx):
@@ -52,7 +68,8 @@ def callers(tx, pda):
         return Counter(), Counter()
     k = keys.index(pda)
     outer = [keys[ix["programIdIndex"]] for ix in msg["instructions"]]
-    top = Counter(outer[i] for i, ix in enumerate(msg["instructions"]) if k in ix.get("accounts", []))
+    top = Counter(outer[i] for i, ix in enumerate(msg["instructions"])
+                  if k in ix.get("accounts", []) and outer[i] not in INFRA)
     cpi = Counter()
     for inner in meta.get("innerInstructions") or []:
         stack = {1: outer[inner["index"]]}
@@ -62,7 +79,7 @@ def callers(tx, pda):
             stack[h] = prog
             if k in ii.get("accounts", []):
                 parent = stack.get(h - 1)
-                if parent and parent != prog:
+                if parent and parent != prog and parent not in INFRA:
                     cpi[parent] += 3 if prog in POWER else 1
     return cpi, top
 
@@ -98,6 +115,8 @@ def native_treasury(gov_program: str, governance: str) -> str:
 def main():
     con = connect()
     rpc = Helius(con)
+    # kết quả cũ trỏ vào program hạ tầng (loader, system...) là sai: tìm lại
+    con.execute("delete from pda_controllers where controller in (select unnest(?))", [sorted(INFRA)])
     todo = con.execute("""
         select pubkey, owner_program from keys where key_type = 'pda_unknown'
         and pubkey not in (select pda from pda_controllers where controller is not null)""").fetchall()
@@ -105,7 +124,7 @@ def main():
     squads = {r[0] for r in con.execute("select multisig from squads_multisig").fetchall()}
     rows, sq_rows, keys_seen = [], [], {}
     for n, (pda, owner) in enumerate(todo, 1):
-        if owner and owner != SYSTEM:  # A1: 0 credit
+        if owner and owner not in INFRA:  # A1: 0 credit
             rows.append((pda, owner, "owner", 0, "", None))
             continue
         cpi, top, n_tx, ev = Counter(), Counter(), 0, None
@@ -169,7 +188,11 @@ def main():
             if acc:
                 sigs_[pid] = signature(acc["data"][45:].rstrip(b"\x00"))[1]
     base = sigs_.get(GOV_MAIN)
-    gov = {GOV_MAIN} | {p for p, s_ in sigs_.items() if base is not None and similarity(base, s_) >= 0.8}
+    # Mỗi DAO thường deploy một bản SPL Governance riêng, khác phiên bản: giống >= 0,5 là đủ nhận ra cùng mã nguồn.
+    # Thêm program có tên IDL/nhãn là governance hoặc Realms.
+    named = {r_[0] for r_ in con.execute("""select program_id from program_idl where lower(idl_name) like '%governance%'
+        union select program_id from program_labels where project = 'realms'""").fetchall()}
+    gov = {GOV_MAIN} | (named & set(ctrls)) | {p for p, s_ in sigs_.items() if base is not None and similarity(base, s_) >= 0.5}
     print(f"program SPL Governance (gốc + fork): {len(gov)}")
     con.execute("create table if not exists gov_programs (program_id varchar primary key)")
     con.executemany("insert or replace into gov_programs values (?)", [(g,) for g in gov])
@@ -203,6 +226,25 @@ def main():
     if drows:
         con.executemany("insert or replace into dao_config values (?, ?, ?, ?, ?, ?)", drows)
     print(f"DAO đọc được thời gian chờ: {len(drows)} / {len(gov_acc)}")
+
+    # Multisig ngoài Squads: Goki Smart Wallet. PDA do Goki điều khiển -> tìm account SmartWallet (chính PDA
+    # hoặc account trong giao dịch) -> đọc ngưỡng, số thành viên, thời gian chờ tối thiểu.
+    goki_pdas = [r_[0] for r_ in con.execute("select pda from pda_controllers where controller = ?", [GOKI]).fetchall()]
+    cand = {p_: [p_] + sorted(keys_seen.get(p_, set())) for p_ in goki_pdas}
+    accs = get_multiple(rpc, sorted({c for v in cand.values() for c in v})) if cand else {}
+    con.execute("""create table if not exists multisig_other (pda varchar primary key, program varchar, wallet varchar,
+                   threshold integer, n_members integer, time_lock_s bigint)""")
+    grows = []
+    for p_, cs in cand.items():
+        for c in cs:
+            acc = accs.get(c)
+            g_ = parse_goki(acc["data"]) if acc and acc["owner"] == GOKI else None
+            if g_:
+                grows.append((p_, GOKI, c, *g_))
+                break
+    if grows:
+        con.executemany("insert or replace into multisig_other values (?, ?, ?, ?, ?, ?)", grows)
+    print(f"multisig Goki đọc được: {len(grows)} / {len(goki_pdas)}")
 
     # Tên IDL của program điều khiển, để báo cáo ghi "PDA của <tên>"
     known = set(con.execute("select program_id from program_idl").df().program_id)

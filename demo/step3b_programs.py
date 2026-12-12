@@ -18,8 +18,9 @@ from .fetch import get_multiple
 from .guards import check_disk
 from .rpc import Helius
 
-MAX_DEEP = int(os.getenv("MAX_DEEP", "3000"))
-N_RANDOM = int(os.getenv("N_RANDOM", "1000"))
+# Mặc định bằng cỡ lần chạy lớn: chạy lại step3b không được làm tập xử lý sâu nhỏ đi
+MAX_DEEP = int(os.getenv("MAX_DEEP", "8000"))
+N_RANDOM = int(os.getenv("N_RANDOM", "5000"))
 # Program lớn có hàng chục nghìn giao dịch trên ProgramData: dừng sau MAX_SIG_PAGES trang để giữ credit
 MAX_SIG_PAGES = int(os.getenv("MAX_SIG_PAGES", "5"))
 

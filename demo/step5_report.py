@@ -28,8 +28,11 @@ MS, MS_SHORT, MS_TL = "Multisig, không time lock", "Multisig, time lock dưới
 DAO_SHORT, DAO_LONG, DAO_NA = "DAO, chờ dưới 24 giờ", "DAO, chờ từ 24 giờ", "DAO, chưa đọc được thời gian chờ"
 PDA_UNKNOWN, PDA_IMMUTABLE, PDA_INACTIVE = ("PDA chưa tìm được program", "PDA của program bất biến",
                                             "PDA chưa từng hoạt động")
+# Program tự nâng cấp chính nó qua PDA của nó (Wormhole guardian, CCIP MCMS...): ai ký thay do logic trong
+# program quyết định, chưa đọc được -> xếp bảo thủ như khoá đơn
+PDA_SELF = "PDA tự quản (logic program, chưa đọc người ký)"
 # Số nhỏ = yếu hơn. Khi phải chọn giữa hai cấu trúc (vd. multisig và config_authority của nó), lấy số nhỏ hơn.
-STRUCT_ORDER = {SINGLE: 0, MS1: 0, PDA_UNKNOWN: 0, MS: 1, MS_SHORT: 1, DAO_SHORT: 1, DAO_NA: 1,
+STRUCT_ORDER = {SINGLE: 0, MS1: 0, PDA_UNKNOWN: 0, PDA_SELF: 0, MS: 1, MS_SHORT: 1, DAO_SHORT: 1, DAO_NA: 1,
                 MS_TL: 2, DAO_LONG: 2, PDA_IMMUTABLE: 3, PDA_INACTIVE: 4}
 TIER_ORDER = {"Đỏ": 0, "Vàng": 1, "Thấp": 2, "Chưa xác định": 3}
 GOV_MAIN = "GovER5Lthms3bLBqWub97yVrMmEogzX7xNjdXpPPCVZw"
@@ -74,6 +77,7 @@ def make_resolver(con):
     ca = dict(q("select multisig, config_authority from squads_multisig where config_authority is not null"))
     ctrl = {r[0]: r[1:] for r in q("select pda, controller, method from pda_controllers")}
     dao = {r[0]: r[1:] for r in q("select pda, voting_s, hold_up_s, cool_off_s from dao_config")}
+    other_ms = {r[0]: r[1:] for r in q("select pda, threshold, n_members, time_lock_s from multisig_other")}
     gov = {r[0] for r in q("select program_id from gov_programs")} | {GOV_MAIN}
     auth = dict(q("select p.program_id, d.upgrade_authority from programs p join programdata d using (programdata)"))
     label = dict(q("""select l.program_id, coalesce(pr.name, l.project) from program_labels l
@@ -92,9 +96,11 @@ def make_resolver(con):
         return (DAO_LONG if wait >= DAY else DAO_SHORT), (f"DAO chờ {hours(wait)} (biểu quyết {hours(d[0])}, "
                                                            f"hold-up {hours(d[1])})")
 
-    def resolve(key, depth=0):
+    def resolve(key, depth=0, seen=()):
         if key in memo:
             return memo[key]
+        if key in seen:  # vòng: program có upgrade authority là PDA của chính nó
+            return {"structure": PDA_SELF, "detail": "program tự nâng cấp qua PDA của nó", "chain": ""}
         t, owner, msig, th, n, tl = kt.get(key, (None,) * 6)
         if t is None:
             try:
@@ -120,6 +126,10 @@ def make_resolver(con):
         elif t == "spl_governance" or key in dao:
             s_, det = dao_info(key)
             r = {"structure": s_, "detail": det, "chain": ""}
+        elif key in other_ms:
+            th_, n_, tl_ = other_ms[key]
+            r = {"structure": ms_structure(th_, tl_), "detail": f"Goki {th_}/{n_}, chờ tối thiểu {hours(tl_)}",
+                 "chain": "PDA của Goki Smart Wallet"}
         else:
             c, method = ctrl.get(key, (None, None))
             if not c:
@@ -131,12 +141,16 @@ def make_resolver(con):
             elif not auth.get(c) or depth >= 3:
                 r = {"structure": PDA_IMMUTABLE, "detail": "phụ thuộc logic program",
                      "chain": f"PDA của {name(c)}"}
+            elif auth[c] == key or auth[c] in seen:
+                r = {"structure": PDA_SELF, "detail": "program tự nâng cấp qua PDA của nó",
+                     "chain": f"PDA của {name(c)} (tự quản)"}
             else:
-                up = resolve(auth[c], depth + 1)
+                up = resolve(auth[c], depth + 1, seen + (key,))
                 r = {"structure": up["structure"], "detail": up["detail"],
                      "chain": f"PDA của {name(c)} ← upgrade authority {auth[c][:6]}…"
                               + (f" ← {up['chain']}" if up["chain"] else "")}
-        memo[key] = r
+        if not seen:
+            memo[key] = r
         return r
     return resolve
 
@@ -260,10 +274,15 @@ def main():
 
     # --- Thông tin ảnh chụp (B5) ---
     meta = dict(con.execute("select k, v from run_meta").fetchall())
+    for k_ in ("programdata_slot", "programdata_time", "defillama_time"):
+        meta.setdefault(k_, "chưa ghi (chạy lại step1, step2)")
     sol_price = con.execute("select max(value_usd / sol) from stake_pools where sol > 0").fetchone()[0]
     since = meta.get("defillama_time")
-    run_credits = (con.execute("select coalesce(sum(credits), 0) from credit_log where ts >= ?", [since]).fetchone()[0]
-                   if since else None)
+    try:
+        run_credits = con.execute("select coalesce(sum(credits), 0) from credit_log where ts >= ?::timestamp",
+                                  [since]).fetchone()[0]
+    except Exception:
+        run_credits = None
     snap = {"programdata_slot": meta.get("programdata_slot"), "programdata_time": meta.get("programdata_time"),
             "defillama_time": since, "sol_price": sol_price, "git_commit": git_commit(),
             "credits_this_run": run_credits, "credits_month": used_this_month(con),

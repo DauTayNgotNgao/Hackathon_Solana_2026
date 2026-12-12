@@ -61,7 +61,9 @@ def main():
                              now.year, now.month),
     }
     out = config.DATA_DIR / "stats.json"
-    out.write_text(json.dumps(st, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    old = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+    old.update(st)  # giữ "snapshot" và "scores" do step5 ghi
+    out.write_text(json.dumps(old, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(f"đã ghi {out}")
 
 
