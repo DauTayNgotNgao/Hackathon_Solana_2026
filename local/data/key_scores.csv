@@ -2,8 +2,8 @@
 dPpFfahSWhm5M2RB3nVaHsXfnh9ooz5bWtR3WeUguDH,"Multisig, không time lock",Squads v3 6/10,,36,1,36,"Jito Liquid Staking, Binance Staked SOL, pool DYNoyS, Phantom SOL +32",1756340904.6439385,0.0,0.0,1756340904.6439385,0.0,1756340904.6439385,,Đỏ
 47SND7bGKvNXrqfP1bjsLCbwTgZhFBzAgmZ42QSkRScz,"Multisig, không time lock",Squads v3 6/11,,103,14,29,"Jupiter Staked SOL, DFDV Staked SOL, Drift Staked SOL, Sanctum Infinity +25",968924899.6804831,0.0,0.0,968924899.6804831,0.0,968924899.6804831,,Đỏ
 GzFgdRJXmawPhGeBsyRCDLx4jAKPsvbUqoqitzppkzkW,"Multisig, time lock từ 24 giờ","Squads v4 5/10, time lock 24 giờ",,2,2,1,Kamino Lend,914650589.1486427,0.0,0.0,914650589.1486427,0.0,914650589.1486427,,Vàng
-3pAxu6C9ykZvyyzdknZvmz6CbWGZPTjRevjk4PRF5ib7,"Multisig, time lock từ 24 giờ","Squads v4 5/7, time lock 24 giờ",,1,1,1,Kamino Lend,914650589.1486427,0.0,0.0,914650589.1486427,0.0,914650589.1486427,,Vàng
 4R33WT7isNgzALNyvpZKiZQARtZNAXarWB3prUbPkXX7,"Multisig, time lock từ 24 giờ","Squads v4 5/10, time lock 24 giờ",,1,1,1,Kamino Lend,914650589.1486427,0.0,0.0,914650589.1486427,0.0,914650589.1486427,,Vàng
+3pAxu6C9ykZvyyzdknZvmz6CbWGZPTjRevjk4PRF5ib7,"Multisig, time lock từ 24 giờ","Squads v4 5/7, time lock 24 giờ",,1,1,1,Kamino Lend,914650589.1486427,0.0,0.0,914650589.1486427,0.0,914650589.1486427,,Vàng
 A4CcB3kdi3w4fJgAim4sdN8DvadZnN4R4PPbECQqz6j7,"Multisig, time lock dưới 24 giờ","Squads v4 6/10, time lock 12 giờ",,5,5,1,Jupiter Lend,875711460.4848676,0.0,0.0,875711460.4848676,0.0,875711460.4848676,,Đỏ
 FytDrVzDybM1TwFQPGb8qaxZR7dBCzNeqT3vtQsceZQK,"Multisig, không time lock","Squads v4 3/4, time lock 0",,12,12,2,"Raydium AMM, LaunchLab",653576266.6632391,0.0,0.0,653576266.6632391,0.0,653576266.6632391,,Đỏ
 AVzP2GeRmqGphJsMxWoqjpUifPpCret7LqWhD8NWQK49,"Multisig, time lock từ 24 giờ","Squads v4 4/8, time lock 24 giờ",PDA của perpetuals ← upgrade authority 5myNNm…,2,0,0,token 27G8Mt…,0.0,576477911.7992158,0.0,0.0,576477911.7992158,576477911.7992158,,Vàng
@@ -12,10 +12,10 @@ CFyeujXVymxgP2YR9kLbPsaCv2rKrtXMWtJ3EbAN2pdc,"Multisig, không time lock","Squad
 5nmGjA4s7ATzpBQXC5RNceRpaJ7pYw2wKsNBWyuSAZV6,"Multisig, time lock dưới 24 giờ","Squads v4 4/6, time lock 12 giờ",PDA của Jupiter Lend DEX ← upgrade authority 4MsgBB…,1,0,0,token 9BEcn9…,0.0,452196068.86961687,0.0,0.0,452196068.86961687,452196068.86961687,,Đỏ
 9936VFvgRmW1STvdgeyPQaKHDx5DwBtbhZkT3HcdL3QK,"Multisig, không time lock","Squads v4 3/5, time lock 0",PDA của Akashi ← upgrade authority DeCfzK…,1,0,0,token 59obFN…,0.0,421813254.6348168,0.0,0.0,421813254.6348168,421813254.6348168,,Đỏ
 8JS6XsMPo2u3EyeeY3p2jvzHEhdUtCKgarHpJ3PAonyv,"Multisig, không time lock","Squads v4 4/8, time lock 0",,77,0,22,"Jupiter Staked SOL, DFDV Staked SOL, Drift Staked SOL, Sanctum Validator LSTs +18",747056208.4466789,0.0,0.0,373528104.22333944,0.0,373528104.22333944,,Đỏ
-2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk,Khoá đơn,ví thường,,2,0,0,token 2u1tsz…,0.0,0.0,325030421.8623835,0.0,325030421.8623835,325030421.8623835,,Đỏ
 8kC6WyMQvcKynL3oXxJdH1aH6sEpuL4KQHX2tY8nDkwy,Khoá đơn,ví thường,,1,0,0,token 2u1tsz…,0.0,0.0,325030421.8623835,0.0,325030421.8623835,325030421.8623835,,Đỏ
-GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf,PDA của program bất biến,phụ thuộc logic program,PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP,43,43,1,CCIP,293508529.07918894,0.0,0.0,293508529.07918894,0.0,293508529.07918894,,Thấp
-5eosrve6LktMZgVNszYzebgmmC7BjLK8NoWyRQtcmGTF,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 4ivLcn… ← PDA của BPFLoa…,1,0,1,Jito Liquid Staking,572580151.9879392,0.0,0.0,286290075.9939696,0.0,286290075.9939696,,Thấp
+2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk,Khoá đơn,ví thường,,2,0,0,token 2u1tsz…,0.0,0.0,325030421.8623835,0.0,325030421.8623835,325030421.8623835,,Đỏ
+GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của CCIP (tự quản),43,43,1,CCIP,293508529.07918894,0.0,0.0,293508529.07918894,0.0,293508529.07918894,,Đỏ
+5eosrve6LktMZgVNszYzebgmmC7BjLK8NoWyRQtcmGTF,"DAO, chưa đọc được thời gian chờ","DAO, chưa đọc được cấu hình",PDA của governance 4R3gSG…,1,0,1,Jito Liquid Staking,572580151.9879392,0.0,0.0,286290075.9939696,0.0,286290075.9939696,,Đỏ
 AbpE5YLpdpxj2jRczG9P341Jicf67NvZsaZYrATbMnNX,"Multisig, time lock dưới 24 giờ","Squads v4 4/8, time lock 6 giờ",PDA của onreuG… ← upgrade authority Fvmhyd…,1,0,0,token 5Y8NV3…,0.0,274549950.453235,0.0,0.0,274549950.453235,274549950.453235,,Đỏ
 4x3oQtX4MhjTKGBeXDZbtTSLZ9cUWo5waN2UChAuthtS,"Multisig, không time lock","Squads v4 4/10, time lock 0",PDA của oft ← upgrade authority EWZCJs…,1,0,0,token DEkqHy…,0.0,0.0,268367642.5115018,0.0,268367642.5115018,268367642.5115018,,Đỏ
 84ssq8Ud2WRzxVCuEmPa9xLPBUt4odmB8wuE8svZkh71,Khoá đơn,ví thường,,1,0,0,token USD1tt…,0.0,0.0,535060042.04886824,0.0,267530021.02443412,267530021.02443412,,Đỏ
@@ -24,7 +24,7 @@ E225dEh1dSTAXkxAmkD59pjcd8F27Utkn5MjJz3BZ5gt,Khoá đơn,ví thường,,1,0,1,Bi
 D6GEJYVtQGVrLVj1QSZbxWW73NnKJyHEzMBDAtCzraaF,"Multisig, time lock dưới 24 giờ","Squads v4 5/9, time lock 12 giờ",,6,6,1,Huma,241168500.3628858,0.0,0.0,241168500.3628858,0.0,241168500.3628858,,Đỏ
 7gZufwwAo17y5kg8FMyJy2phgpvv9RSdzWtdXiWHjFr8,"Multisig, không time lock","Squads v4 3/4, time lock 0",,3,3,1,PumpSwap,199922577.5257037,0.0,0.0,199922577.5257037,0.0,199922577.5257037,,Đỏ
 23zF9Azpe9CN4iPeTsQndD1mQpcb5Gz1qFREL5gPTZvG,Khoá đơn,ví thường,,2,2,1,Orca DEX,198084064.66733712,0.0,0.0,198084064.66733712,0.0,198084064.66733712,,Đỏ
-BCD75RNBHrJJpW4dXVagL5mPjzRLnVZq4YirJdjEYMV7,PDA của program bất biến,phụ thuộc logic program,PDA của wormDT… ← upgrade authority DHyAcR… ← PDA của wormDT… ← upgrade authority DHyAcR… ← PDA của wormDT… ← upgrade authority DHyAcR… ← PDA của wormDT…,3,0,0,"token 3NZ9JM…, token 7vfCXT…, token HxhWkV…",0.0,198051470.22698647,0.0,0.0,198051470.22698647,198051470.22698647,,Thấp
+BCD75RNBHrJJpW4dXVagL5mPjzRLnVZq4YirJdjEYMV7,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của wormDT… ← upgrade authority DHyAcR… ← PDA của wormDT… (tự quản),3,0,0,"token 3NZ9JM…, token 7vfCXT…, token HxhWkV…",0.0,198051470.22698647,0.0,0.0,198051470.22698647,198051470.22698647,,Đỏ
 Ze3CQhTMi6KMU3nWZQUegA2JpeFd2eMx1Y2Gswqnto4,"Multisig, time lock từ 24 giờ","Squads v4 3/7, time lock 24 giờ",PDA của USXyiS… ← upgrade authority BzMuMb…,2,0,0,token 6FrrzD…,0.0,0.0,185436356.8100189,0.0,185436356.8100189,185436356.8100189,,Vàng
 Dv7TZA3MMEAkmwvnkhq9T6Rg7T2xWBSFDgwndJzCximb,"Multisig, time lock từ 24 giờ","Squads v4 3/7, time lock 24 giờ",,1,1,1,Solstice,185404796.21082893,0.0,0.0,185404796.21082893,0.0,185404796.21082893,,Vàng
 CTQE6PMesbH4szKR9Nk5moj9WWUr9MVGP734wYX9wy3p,Khoá đơn,ví thường,,1,0,0,token cbbtcf…,0.0,167394762.90641615,0.0,0.0,167394762.90641615,167394762.90641615,,Đỏ
@@ -58,16 +58,16 @@ DwBXwJDZ4Av4miT62sEssWJUinkzwkmPPB4Fg3fKEfft,"Multisig, time lock từ 24 giờ"
 Ffxi5TSpFV9NeV5KyNDCC7fWnFoFd2bDcL1eViSAE2M2,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token CASHed…,0.0,0.0,44343399.94231514,0.0,44343399.94231514,44343399.94231514,,Vàng
 2tX7aHkV1r7am6bnTPqQJNBbEkbqDpNWHBYPahSQb9TP,"Multisig, time lock dưới 24 giờ","Squads v4 3/5, time lock 10 giờ",,7,7,1,Exponent Yield Exchange,44167783.4176736,0.0,0.0,44167783.4176736,0.0,44167783.4176736,,Đỏ
 BfzJzFUeE54zv6Q2QdAZR4yx7UXuYRsfkeeirrRcxDvk,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/2, time lock 0; config_authority CUPoiq… (PDA chưa tìm được program)",,1,0,0,token METAwk…,0.0,41170082.138498776,0.0,0.0,41170082.138498776,41170082.138498776,,Đỏ
-BHkk3RTd4Ue6JnqXpa9QHTXbn575ycR8hxVmYx4E254k,"Multisig, không time lock",Squads v3 3/5,PDA của Realms ← upgrade authority AF5dAq…,1,0,0,token METAew…,0.0,41162866.65566696,0.0,0.0,41162866.65566696,41162866.65566696,,Đỏ
+BHkk3RTd4Ue6JnqXpa9QHTXbn575ycR8hxVmYx4E254k,"DAO, chưa đọc được thời gian chờ","DAO, chưa đọc được cấu hình",PDA của governance AEauWR…,1,0,0,token METAew…,0.0,41162866.65566696,0.0,0.0,41162866.65566696,41162866.65566696,,Đỏ
 3X46pk5u5gLfppNRyPF5PcKyuHYrA2pHnyJK5HRLPzfi,PDA của program bất biến,phụ thuộc logic program,PDA của NttMjd… ← upgrade authority 4iUtoz… ← PDA của NGoD1y…,1,0,0,token 98sMhv…,0.0,40358384.030243926,0.0,0.0,40358384.030243926,40358384.030243926,,Thấp
 7LqSTwcwHodtrRmPWkptKWraELTW2DpchzRWhdoS4HH1,"Multisig, time lock từ 24 giờ","Squads v4 3/5, time lock 24 giờ",,6,0,4,"Phase Delegation, Hylo LSTs, Sanctum Validator LSTs, pool sntn1o",75362903.34234464,0.0,0.0,37681451.67117232,0.0,37681451.67117232,,Vàng
 F3yy3FVpwq9MV321AzALFcDWZp9XBBHbMas3t4AtEtCW,"Multisig, không time lock","Squads v4 4/7, time lock 0",,1,0,1,The Vault Liquid Staking,73976489.73147921,0.0,0.0,36988244.86573961,0.0,36988244.86573961,,Đỏ
 BvcR2NhG9KC8aFoDtPTJGHxqaEUhHD8MvMCUSku6NUiN,Khoá đơn,ví thường,,1,0,1,JPool,73191041.77167098,0.0,0.0,36595520.88583549,0.0,36595520.88583549,,Đỏ
 7671j7qpSf9X5KbQDraXReGK8Dxg5xGjr9n913BWhqru,"Multisig, không time lock","Squads v4 3/5, time lock 0",,2,0,0,token LAYER4…,0.0,34816939.27763995,0.0,0.0,34816939.27763995,34816939.27763995,,Đỏ
 DaZecg9hiMSkTCnut5r9taHQCR2LPzH2MXX2ZNCUFQgi,Khoá đơn,ví thường,,1,0,1,Marinade Select,64874359.636669815,0.0,0.0,32437179.818334907,0.0,32437179.818334907,,Đỏ
-JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd,"Multisig, không time lock",Squads v3 4/7,,11,11,2,"Meteora DAMM V1, basedbid",32338691.15929469,0.0,0.0,32338691.15929469,0.0,32338691.15929469,,Đỏ
+JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd,"Multisig, không time lock",Squads v3 4/7,,13,13,2,"Meteora DAMM V1, basedbid",32338691.15929469,0.0,0.0,32338691.15929469,0.0,32338691.15929469,,Đỏ
 76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp,Khoá đơn,ví thường,,1,0,0,token AvZZF1…,0.0,63959387.592323,0.0,0.0,31979693.7961615,31979693.7961615,,Đỏ
-2rCAC1VKz5YP1jZTHcVfWDhHMs2iEruUaATdeZe5Fjk5,PDA của program bất biến,phụ thuộc logic program,PDA của Portal ← upgrade authority 2rCAC1… ← PDA của Portal ← upgrade authority 2rCAC1… ← PDA của Portal ← upgrade authority 2rCAC1… ← PDA của Portal,1,1,1,Portal,31856056.576415755,0.0,0.0,31856056.576415755,0.0,31856056.576415755,,Thấp
+2rCAC1VKz5YP1jZTHcVfWDhHMs2iEruUaATdeZe5Fjk5,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của Portal (tự quản),1,1,1,Portal,31856056.576415755,0.0,0.0,31856056.576415755,0.0,31856056.576415755,,Đỏ
 4MsgBB5VPoTrUSp5XnfbViV386C1UnsTdifLBw33ZMSJ,"Multisig, time lock dưới 24 giờ","Squads v4 4/6, time lock 12 giờ",,7,7,1,Jupiter Lend DEX,28955073.199111197,0.0,0.0,28955073.199111197,0.0,28955073.199111197,,Đỏ
 GnTFrdUzWgdbfXVYZiGQn56e9HXiqYCBbHRZTmxcz6Fs,"Multisig, không time lock","Squads v4 2/3, time lock 0",,1,0,1,Bybit Staked SOL,54943070.13791076,0.0,0.0,27471535.06895538,0.0,27471535.06895538,,Đỏ
 GPgADQrhzGoUgLqxsZMKvSpwcLaJFVTq6gEixKhmcwpm,"Multisig, không time lock","Squads v4 3/9, time lock 0",,7,7,1,Phoenix Perp,26324846.69976403,0.0,0.0,26324846.69976403,0.0,26324846.69976403,,Đỏ
@@ -89,46 +89,49 @@ stker2jR6XibQZ3yT5xgEe4fYS5yHR1ZFVUj5fm7i1G,Khoá đơn,ví thường,,2,0,1,STK
 BwCMZQWHQNVumK33UhYgRV5SQHYzgaBMVHKCEL1MU7fQ,Khoá đơn,ví thường,PDA của BitFiU… ← upgrade authority BitFi3…,1,0,0,token DR5cCd…,0.0,10648864.269946663,0.0,0.0,10648864.269946663,10648864.269946663,,Đỏ
 2C9aTiNL6VyrPhFKspZC8BY9JeL3j4RtkPP2e4PrVAwP,"Multisig, không time lock","Squads v4 4/7, time lock 0",PDA của stkitr… ← upgrade authority 8VE2uJ…,1,0,0,token hy1oXY…,0.0,10616292.194637038,0.0,0.0,10616292.194637038,10616292.194637038,,Đỏ
 4vBB5HyZPUasfC4b7oTmJarE6rxLYNm6E6g9zPnAgKPC,"Multisig, không time lock","Squads v4 2/6, time lock 0",PDA của Access Protocol ← upgrade authority CbxqZd…,1,0,0,token 5MAYDf…,0.0,10277027.811857022,0.0,0.0,10277027.811857022,10277027.811857022,,Đỏ
-BWB53KgBqDZ75rMnEKohR3arDBtPtonppTx2RmjkqQ2r,"Multisig, time lock từ 24 giờ","Squads v4 3/8, time lock 48 giờ",PDA của ChnryP… ← upgrade authority 934mod…,1,0,0,token USDvUS…,0.0,0.0,9649941.712896837,0.0,9649941.712896837,9649941.712896837,,Vàng
 DbFAsRmhTwvY8apxSGjXikrPky4iKMizfFxt4xnxUgzw,PDA chưa từng hoạt động,,,1,0,0,token USDvUS…,0.0,0.0,9649941.712896837,0.0,9649941.712896837,9649941.712896837,,Chưa xác định
+BWB53KgBqDZ75rMnEKohR3arDBtPtonppTx2RmjkqQ2r,"Multisig, time lock từ 24 giờ","Squads v4 3/8, time lock 48 giờ",PDA của ChnryP… ← upgrade authority 934mod…,1,0,0,token USDvUS…,0.0,0.0,9649941.712896837,0.0,9649941.712896837,9649941.712896837,,Vàng
 7QNebA2TGunDiiX8gpSvo2QJKck6nPYLisSMEGTQZv7g,Khoá đơn,ví thường,,1,0,1,Phantom SOL,94947344.58822311,0.0,0.0,9494734.458822312,0.0,9494734.458822312,,Đỏ
 DbDmu9DiAcafPULY6BUG4ehzci9LvrBTGrCa83zCbcyS,Khoá đơn,ví thường,,19,18,2,"Realms, pool XAnDeU",9234040.679608226,0.0,0.0,9102531.756171692,0.0,9102531.756171692,,Đỏ
-6app3BS2rdLvqLFnRKe3WqFMs9UskuVHskWL7c6t7BEQ,Khoá đơn,ví thường,,2,2,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
-7VZTFBDyJK5pdoQWzi8gEHDuqdmHW8xwghbyQKUxjqVt,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 7VZTFB… ← PDA của Realms ← upgrade authority 7VZTFB… ← PDA của Realms ← upgrade authority 7VZTFB… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-DdfuTELZNVoDcy5KriwSFi6t1RkeimT2aqzjHJ7u9Jd,Khoá đơn,ví thường,,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
-A9RPUD5EYVWztXsEpzy6XBaR3wySJYH6sMDZXjBqDr3b,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority A9RPUD… ← PDA của Realms ← upgrade authority A9RPUD… ← PDA của Realms ← upgrade authority A9RPUD… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-9RDUKDYq13zKEFjQby9G5VU1k7CFAAtzdDL1VMK5e1Ka,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 9RDUKD… ← PDA của Realms ← upgrade authority 9RDUKD… ← PDA của Realms ← upgrade authority 9RDUKD… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-A1eC8n2tQBHPodn8sZHsc5XWciunZy9B1VgmcHgK1xhP,"Multisig, không time lock",Squads v3 2/5,PDA của bubblegum ← upgrade authority bfQVv6…,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
-2MBnDMwgXUTH26aoD5fhKcCkH546EaZDuQv4FSqXPm32,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 2MBnDM… ← PDA của Realms ← upgrade authority 2MBnDM… ← PDA của Realms ← upgrade authority 2MBnDM… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-AF5dAqSrZCvscqtcS2aYWA8jABBmUNs1rMLwpsdrH6T3,"Multisig, không time lock",Squads v3 3/5,,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
-8iWnYEaeYqcb5i8rKm7Jav5MvVMFmaG9eYjKEcGFH4D6,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 8iWnYE… ← PDA của Realms ← upgrade authority 8iWnYE… ← PDA của Realms ← upgrade authority 8iWnYE… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-8F2st41o2y5JTJaTZSQexeCLxHEMJ9cdF7p22VzL8Ucy,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 8F2st4… ← PDA của Realms ← upgrade authority 8F2st4… ← PDA của Realms ← upgrade authority 8F2st4… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-89oNwxpAssUhCHcMYd5zNrqGcGtW5kdPTfazTnNnRqst,"Multisig, không time lock",Squads v3 3/6,,2,2,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
-4ivLcnNLhe4cKdpV9b4jyEmxgbYWFgktHcTyyBvYavsD,PDA của program bất biến,phụ thuộc logic program,PDA của BPFLoa…,2,2,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-E4zKMnJC6E7p7izgynpKXubJiXeDNvohjVunbTgxN6jh,PDA của program bất biến,phụ thuộc logic program,PDA của mean_multisig ← upgrade authority 59kVdN… ← PDA của mean_multisig ← upgrade authority 59kVdN… ← PDA của mean_multisig ← upgrade authority 59kVdN… ← PDA của mean_multisig,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-6egAu2HDLcSgeUYmiBvNLgp7Bd4nPk16gX9MvWuJpeX2,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 6egAu2… ← PDA của Realms ← upgrade authority 6egAu2… ← PDA của Realms ← upgrade authority 6egAu2… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-FnzacDK2FZ7ifcMdxTKqugH3Gd7cs5ospnAHa4X7wQmZ,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority FnzacD… ← PDA của Realms ← upgrade authority FnzacD… ← PDA của Realms ← upgrade authority FnzacD… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-6EpduYmguTXpJMtEKjYXvrmuusBFrTy2stPNzbDZrqUT,Khoá đơn,ví thường,,3,3,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
-6A4xHcFSG4PqF1wkyQrZwZmpDwpZx8FmSg2g8HVpKbHK,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 6A4xHc… ← PDA của Realms ← upgrade authority 6A4xHc… ← PDA của Realms ← upgrade authority 6A4xHc… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-7Sn4TN4ZkMghVBAhZ88UkyzXoYkMScaE6qtk9eWV3rJz,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 7Sn4TN… ← PDA của Realms ← upgrade authority 7Sn4TN… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
 Deb5jFtqK6BnTZthit5DAUa3anS8dLimCR71X58Gz5bo,Khoá đơn,ví thường,,2,2,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
-FySQLM9YWiB4WDExBLBtiaGGWSdTx2BphJFu9qTZNUYf,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority FySQLM… ← PDA của Realms ← upgrade authority FySQLM… ← PDA của Realms ← upgrade authority FySQLM… ← PDA của Realms,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-HF7gCq7BMB6cFfhharTGGm31sqDdpmvLTgF4WEoW8y9n,PDA của program bất biến,phụ thuộc logic program,PDA của GoVERL… ← upgrade authority HF7gCq… ← PDA của GoVERL… ← upgrade authority HF7gCq… ← PDA của GoVERL… ← upgrade authority HF7gCq… ← PDA của GoVERL…,11,11,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
-HVx4oW785bu8QDQ8AwSVfD7H4iuH51ttakc2G5f9XTX8,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority HVx4oW… ← PDA của Realms ← upgrade authority HVx4oW… ← PDA của Realms ← upgrade authority HVx4oW… ← PDA của Realms,5,5,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Thấp
+upg8KLALUN7ByDHiBu4wEbMDTC6UnSVFSYfTyGfXuzr,Khoá đơn,ví thường,,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+2w6ny74cU6yRxkD6ZACh5M1JznLQ1KB6AUsB7zo2NBHX,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+FnzacDK2FZ7ifcMdxTKqugH3Gd7cs5ospnAHa4X7wQmZ,"DAO, chờ từ 24 giờ","DAO chờ 336 giờ (biểu quyết 336 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+E4zKMnJC6E7p7izgynpKXubJiXeDNvohjVunbTgxN6jh,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của mean_multisig ← upgrade authority 59kVdN… ← PDA của mean_multisig (tự quản),1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+FySQLM9YWiB4WDExBLBtiaGGWSdTx2BphJFu9qTZNUYf,"DAO, chờ từ 24 giờ","DAO chờ 192 giờ (biểu quyết 168 giờ, hold-up 24 giờ)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+3XjZXcLZXG1FDpseE6TJMzcnNRnaJ8FL2Lh1MH2PUA6c,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của Realms (tự quản),1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+HVx4oW785bu8QDQ8AwSVfD7H4iuH51ttakc2G5f9XTX8,"DAO, chờ từ 24 giờ","DAO chờ 168 giờ (biểu quyết 168 giờ, hold-up 0)",,5,5,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+HF7gCq7BMB6cFfhharTGGm31sqDdpmvLTgF4WEoW8y9n,"DAO, chưa đọc được thời gian chờ","DAO, chưa đọc được cấu hình",PDA của governance GoVERL…,11,11,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+DdfuTELZNVoDcy5KriwSFi6t1RkeimT2aqzjHJ7u9Jd,Khoá đơn,ví thường,,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+AF5dAqSrZCvscqtcS2aYWA8jABBmUNs1rMLwpsdrH6T3,"Multisig, không time lock",Squads v3 3/5,,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+8iWnYEaeYqcb5i8rKm7Jav5MvVMFmaG9eYjKEcGFH4D6,"DAO, chờ từ 24 giờ","DAO chờ 168 giờ (biểu quyết 168 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+9RDUKDYq13zKEFjQby9G5VU1k7CFAAtzdDL1VMK5e1Ka,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+A9RPUD5EYVWztXsEpzy6XBaR3wySJYH6sMDZXjBqDr3b,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+4ivLcnNLhe4cKdpV9b4jyEmxgbYWFgktHcTyyBvYavsD,PDA chưa tìm được program,,,2,2,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+A1eC8n2tQBHPodn8sZHsc5XWciunZy9B1VgmcHgK1xhP,"Multisig, không time lock",Squads v3 2/5,PDA của bubblegum ← upgrade authority bfQVv6…,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+6EpduYmguTXpJMtEKjYXvrmuusBFrTy2stPNzbDZrqUT,Khoá đơn,ví thường,,3,3,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+7Sn4TN4ZkMghVBAhZ88UkyzXoYkMScaE6qtk9eWV3rJz,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+7VZTFBDyJK5pdoQWzi8gEHDuqdmHW8xwghbyQKUxjqVt,"DAO, chờ từ 24 giờ","DAO chờ 120 giờ (biểu quyết 120 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+89oNwxpAssUhCHcMYd5zNrqGcGtW5kdPTfazTnNnRqst,"Multisig, không time lock",Squads v3 3/6,,2,2,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+8F2st41o2y5JTJaTZSQexeCLxHEMJ9cdF7p22VzL8Ucy,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+6A4xHcFSG4PqF1wkyQrZwZmpDwpZx8FmSg2g8HVpKbHK,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+6egAu2HDLcSgeUYmiBvNLgp7Bd4nPk16gX9MvWuJpeX2,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
+6app3BS2rdLvqLFnRKe3WqFMs9UskuVHskWL7c6t7BEQ,Khoá đơn,ví thường,,2,2,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Đỏ
+2MBnDMwgXUTH26aoD5fhKcCkH546EaZDuQv4FSqXPm32,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Realms,8971022.83273516,0.0,0.0,8971022.83273516,0.0,8971022.83273516,,Vàng
 GRwm4EXMyVwtftQeTft7DZT3HBRxx439PrKq4oM6BwoZ,Khoá đơn,ví thường,,5,0,4,"Japan Staked SOL, Lido Liquid Staking, Sanctum Validator LSTs, Meta Pool mpSOL",17878573.26748852,0.0,0.0,8939286.63374426,0.0,8939286.63374426,,Đỏ
 5u7o2WGgHckh18opTfPsqKb8E3nhDKcReBrbzUeXg2n7,"Multisig, không time lock",Squads v3 3/5,,15,15,1,Streamflow,8748172.926418891,0.0,0.0,8748172.926418891,0.0,8748172.926418891,,Đỏ
 EmQMQNNujPUEvtuDXd8BZUsTd6SYUAho2vUcrmDiAoKE,Khoá đơn,ví thường,,1,1,1,Streamflow,8748172.926418891,0.0,0.0,8748172.926418891,0.0,8748172.926418891,,Đỏ
-CDFU8tEWsVU2ZMiek57Sgk3Huha2yBNcSHLAts3V3Cbf,"Multisig, không time lock","Squads v4 4/5, time lock 0",,6,6,1,Manifest Trade,8276497.221082488,0.0,0.0,8276497.221082488,0.0,8276497.221082488,,Đỏ
 B6dmr2UAn2wgjdm3T4N1Vjd8oPYRRTguByW7AEngkeL6,Khoá đơn,ví thường,,2,2,1,Manifest Trade,8276497.221082488,0.0,0.0,8276497.221082488,0.0,8276497.221082488,,Đỏ
+CDFU8tEWsVU2ZMiek57Sgk3Huha2yBNcSHLAts3V3Cbf,"Multisig, không time lock","Squads v4 4/5, time lock 0",,6,6,1,Manifest Trade,8276497.221082488,0.0,0.0,8276497.221082488,0.0,8276497.221082488,,Đỏ
 8EP3VommYzMRSdnSn88GnQpxjRwxg6nroTeUNJoqu9b8,PDA chưa tìm được program,"Squads v4 4/7, time lock 0; config_authority DG76d6… (PDA chưa tìm được program)",,4,4,1,Kyros,8038216.000559663,0.0,0.0,8038216.000559663,0.0,8038216.000559663,,Đỏ
-CQpvXgoaaawDCLh8FwMZEwQqnPakRUZ5BnzhjnEBPJv,PDA của program bất biến,phụ thuộc logic program,PDA của Vau1t6… ← upgrade authority 5eosrv… ← PDA của Realms ← upgrade authority 4ivLcn… ← PDA của BPFLoa…,1,0,0,token kySo1n…,0.0,7734991.645865566,0.0,0.0,7734991.645865566,7734991.645865566,,Thấp
+CQpvXgoaaawDCLh8FwMZEwQqnPakRUZ5BnzhjnEBPJv,"DAO, chưa đọc được thời gian chờ","DAO, chưa đọc được cấu hình",PDA của Vau1t6… ← upgrade authority 5eosrv… ← PDA của governance 4R3gSG…,1,0,0,token kySo1n…,0.0,7734991.645865566,0.0,0.0,7734991.645865566,7734991.645865566,,Đỏ
 8n2uiRUd1A9NN78PKESkJe6k6zMqtKCZh3MrK1j9qkB1,Khoá đơn,ví thường,,1,0,0,token A1KLoB…,0.0,7625509.84284854,0.0,0.0,7625509.84284854,7625509.84284854,,Đỏ
 7TiPpyvDqqdEZtTDZ6QWFVMo5pDx7d6EctJcjTbV6eN7,Khoá đơn,ví thường,,1,0,1,The Vault Liquid Staking,73976489.73147921,0.0,0.0,7397648.973147921,0.0,7397648.973147921,,Đỏ
 Fs7cpbxQp5eCTwmF7y7hEAydpkTMRSiV2bu3z5JpUMi6,Khoá đơn,ví thường,,1,0,1,JPool,73191041.77167098,0.0,0.0,7319104.177167099,0.0,7319104.177167099,,Đỏ
 EmEa9b4yGffixdeFQ9zoyB3V5D9PZAbcE79mfwXb3bhs,"Multisig, không time lock","Squads v4 3/6, time lock 0",,9,9,1,Byreal,6789083.1360177975,0.0,0.0,6789083.1360177975,0.0,6789083.1360177975,,Đỏ
 2B5Qedoo95Pjpv9xVPw82bbmcGDGCNHroKpzQE2CNHRZ,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token C9xqJe…,0.0,0.0,6788361.9374508,0.0,6788361.9374508,6788361.9374508,,Vàng
 CjoV5B96reuCfPh2rRK11G1QptG97jZdyZArTn3EN1Mj,Khoá đơn,ví thường,,1,0,0,token CtzPWv…,0.0,13451892.342556497,0.0,0.0,6725946.171278249,6725946.171278249,,Đỏ
-9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy,"Multisig, không time lock",Squads v3 4/6,PDA của Tokenz… ← upgrade authority AeLmXC…,1,0,0,token 9ckR7p…,0.0,0.0,6725795.448267197,0.0,6725795.448267197,6725795.448267197,,Đỏ
+9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy,"Multisig, time lock từ 24 giờ","Squads v4 5/10, time lock 24 giờ",PDA của Kamino Lend ← upgrade authority 4R33WT…,1,0,0,token 9ckR7p…,0.0,0.0,6725795.448267197,0.0,6725795.448267197,6725795.448267197,,Vàng
 perf1AbQC7pDUAAVSN9G5CEyBS2hEkeMc5cpx25aQiE,Khoá đơn,ví thường,,1,0,1,Marinade Select,64874359.636669815,0.0,0.0,6487435.963666982,0.0,6487435.963666982,,Đỏ
 2eUSMyDivbUy7H1fq6Rz6umm52QRYLcpaocicgy7ggGs,Khoá đơn,ví thường,,1,0,1,Phase Delegation,63244830.39463878,0.0,0.0,6324483.039463878,0.0,6324483.039463878,,Đỏ
 6VsC8PuKkXm5xo54c2vbrAaSfQipkpGHqNuKTxXFySx6,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/2, time lock 0; config_authority BLkBSE… (PDA chưa tìm được program)",,1,0,0,token PRVT6T…,0.0,6193061.010297039,0.0,0.0,6193061.010297039,6193061.010297039,,Đỏ
@@ -144,9 +147,9 @@ Em3wKQYD83ph9LmSt6xBZeB9DpozT55AcGa61EYxHRVh,"Multisig, time lock từ 24 giờ"
 UPgd1zNpfgYRRcudZyubhKPrrYKL7vKRmw25SR6qto5,Khoá đơn,ví thường,,1,1,1,ZeroFi,4227299.930992795,0.0,0.0,4227299.930992795,0.0,4227299.930992795,,Đỏ
 GKKZmEPuhowYTQcAXBUZtRMn6tXN74t2c51RAvK3aYTL,"Multisig, không time lock",Squads v3 3/3,,1,0,0,token 4LLbsb…,0.0,4087923.8372561806,0.0,0.0,4087923.8372561806,4087923.8372561806,,Đỏ
 51QVCuHfL1FeNjd8BDeffCKhCcAYoULnVB3yjNhShiuK,"Multisig, không time lock","Squads v4 3/8, time lock 0",,1,0,0,token A1KLoB…,0.0,7625509.84284854,0.0,0.0,3812754.92142427,3812754.92142427,,Đỏ
-6Jtj2TDynyyZWkwY5MjWqYqhkQztAdvNFra1HW1BZmKR,PDA của program bất biến,phụ thuộc logic program,PDA của smart_wallet ← upgrade authority 8hhpP2… ← PDA của smart_wallet ← upgrade authority 8hhpP2… ← PDA của smart_wallet ← upgrade authority 8hhpP2… ← PDA của smart_wallet,7,7,1,Quarry,3699172.9186184327,0.0,0.0,3699172.9186184327,0.0,3699172.9186184327,,Thấp
+6Jtj2TDynyyZWkwY5MjWqYqhkQztAdvNFra1HW1BZmKR,"Multisig, không time lock","Goki 6/11, chờ tối thiểu 0",PDA của Goki Smart Wallet,7,7,1,Quarry,3699172.9186184327,0.0,0.0,3699172.9186184327,0.0,3699172.9186184327,,Đỏ
 CSjrvxqcMDpW8eZELyHTFkEN7a3HVHuiY9k2SpjiyC2w,Khoá đơn,ví thường,,2,2,1,Bumpin Trade,3582715.1298465063,0.0,0.0,3582715.1298465063,0.0,3582715.1298465063,,Đỏ
-BEvTHkTyXooyaJzP8egDUC7WQK8cyRrq5WvERZNWhuah,PDA của program bất biến,phụ thuộc logic program,PDA của SKYTAi… ← upgrade authority AYPtjx… ← PDA của SKYGRi… ← upgrade authority AYPtjx… ← PDA của SKYGRi… ← upgrade authority AYPtjx… ← PDA của SKYGRi…,1,0,0,token USDSwr…,0.0,0.0,3534661.940518062,0.0,3534661.940518062,3534661.940518062,,Thấp
+BEvTHkTyXooyaJzP8egDUC7WQK8cyRrq5WvERZNWhuah,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của SKYTAi… ← upgrade authority AYPtjx… ← PDA của SKYGRi… (tự quản),1,0,0,token USDSwr…,0.0,0.0,3534661.940518062,0.0,3534661.940518062,3534661.940518062,,Đỏ
 BBvfpKqYovhzEjS4Ch1xZXFdxkaoUiXsujR9kgN1t8iR,"Multisig, không time lock","Squads v4 3/4, time lock 0",,3,3,1,GoonFi,3527095.735679969,0.0,0.0,3527095.735679969,0.0,3527095.735679969,,Đỏ
 5qxZAis4NFW9uMQAhrHBD1Pg8bnbgzi3EVy4wFTv59dG,Khoá đơn,ví thường,,11,11,1,DOOAR V2,3194402.5627157623,0.0,0.0,3194402.5627157623,0.0,3194402.5627157623,,Đỏ
 BwD7a2ZjaJ1gXPyVCpt8N2vHtwssnZPCxRL9QbRjFwZD,Khoá đơn,ví thường,,1,0,1,Bitget SOL,31203778.277315397,0.0,0.0,3120377.82773154,0.0,3120377.82773154,,Đỏ
@@ -164,7 +167,7 @@ Fm8E4fEAiRraWP2EhMfycyYzYdvNgzQiKUwhxCCUB4ho,Khoá đơn,ví thường,PDA của
 2SrdQEtsVEWa3tofTWnUUVKnrqgCX4jXjHxBMrMsw2ma,Khoá đơn,ví thường,,1,0,0,token LBTCgU…,0.0,1870069.1509576407,0.0,0.0,1870069.1509576407,1870069.1509576407,,Đỏ
 4R5j71yLdVa8TQdFuSqCdetSAViiXTHtTPU4ALyaZFoc,Khoá đơn,ví thường,,1,0,1,Definity Staked SOL,18352019.7767739,0.0,0.0,1835201.97767739,0.0,1835201.97767739,,Đỏ
 3F32DrcK3LxH4J7vr2v9t2y5oZm5XsM5nHJ2rCDwXzkC,Khoá đơn,ví thường,,8,8,1,Sunny,1772433.4497483214,0.0,0.0,1772433.4497483214,0.0,1772433.4497483214,,Đỏ
-AYPtjx4Hc8us1ikULUedkmZ3wtiD6tmL7gK3qe4V3oHt,PDA của program bất biến,phụ thuộc logic program,PDA của SKYGRi… ← upgrade authority AYPtjx… ← PDA của SKYGRi… ← upgrade authority AYPtjx… ← PDA của SKYGRi…,1,0,0,token USDSwr…,0.0,0.0,3534661.940518062,0.0,1767330.970259031,1767330.970259031,,Thấp
+AYPtjx4Hc8us1ikULUedkmZ3wtiD6tmL7gK3qe4V3oHt,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của SKYGRi… (tự quản),1,0,0,token USDSwr…,0.0,0.0,3534661.940518062,0.0,1767330.970259031,1767330.970259031,,Đỏ
 CD3rB8zunjh7QEiVdd9vHaHYY5KmKBHDjMXfV5ebDMWp,Khoá đơn,ví thường,,1,1,1,Pascal,1671684.278928605,0.0,0.0,1671684.278928605,0.0,1671684.278928605,,Đỏ
 28sR8pmJxhtZNci3hPervkxu9f93nvHpFikbtzXoxmWA,"Multisig, không time lock",Squads v3 3/5,,3,3,1,Reflect Tranches,1666370.1346775785,0.0,0.0,1666370.1346775785,0.0,1666370.1346775785,,Đỏ
 G2FCNGgQQ7MYyJvkXw1du86YGR6vXXejuQG9LsjX1kEs,"Multisig, time lock dưới 24 giờ","Squads v4 3/6, time lock 12 giờ",,7,7,1,Vectis Finance,1616675.16625806,0.0,0.0,1616675.16625806,0.0,1616675.16625806,,Đỏ
@@ -179,8 +182,8 @@ CZoAmQErbMwhSNA5WtbWLcwGE1mhXEv4hTvyvvHXGkrr,"DAO, chờ từ 24 giờ","DAO ch�
 8s6Jdoh7tgUqmU3D2EmpNJHSvuN5U4NybpLAdsiMitwB,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/2, time lock 0; config_authority s45fTD… (PDA chưa tìm được program)",,1,0,0,token omfgRB…,0.0,1009958.8680096951,0.0,0.0,1009958.8680096951,1009958.8680096951,,Đỏ
 CEhSZ93vgAretDxdDq7UopXCYhHf7ejnp1RTKJsFfdmh,Khoá đơn,ví thường,,1,1,1,Byzanlink RWA Markets,961779.0207362784,0.0,0.0,961779.0207362784,0.0,961779.0207362784,,Vàng
 5rmV2qBzHoJma5Xh75zbW32N9ePpj7ovRKdCRy9HJ6zG,Khoá đơn,ví thường,,1,1,1,Byzanlink RWA Markets,961779.0207362784,0.0,0.0,961779.0207362784,0.0,961779.0207362784,,Vàng
-6HAFLav8Qn2QfeSRVPLwtmPKHMm8f93uWSQMp2n1MyoU,Khoá đơn,ví thường,,1,0,0,token AUSD1j…,0.0,0.0,935331.6158968748,0.0,935331.6158968748,935331.6158968748,,Vàng
 EARe2Bbuv3y8K1tvmGfjxTTjE6cXKSkR96kM4RURLgbP,Khoá đơn,ví thường,,1,0,0,token AUSD1j…,0.0,0.0,935331.6158968748,0.0,935331.6158968748,935331.6158968748,,Vàng
+6HAFLav8Qn2QfeSRVPLwtmPKHMm8f93uWSQMp2n1MyoU,Khoá đơn,ví thường,,1,0,0,token AUSD1j…,0.0,0.0,935331.6158968748,0.0,935331.6158968748,935331.6158968748,,Vàng
 HzCyQqcAoxAHeqHAWH1RQbfw7GNUzinqSWideGj7ZtEE,"Multisig, không time lock","Squads v4 3/5, time lock 0",,1,0,0,token LBTCgU…,0.0,1870069.1509576407,0.0,0.0,935034.5754788204,935034.5754788204,,Vàng
 9BMgyCjMsPmSTedyJtc6B1VaFqHugyHQsbbMADMGSHbF,"Multisig, không time lock","Squads v4 3/4, time lock 0",,1,1,1,StakePoint,916238.4572086834,0.0,0.0,916238.4572086834,0.0,916238.4572086834,,Vàng
 BQoUfnC2UGfzgv9joUhNZ9BoPaXbPifs3WDR7pV5DFXm,"Multisig, không time lock","Squads v4 2/6, time lock 0",,1,1,1,SolFi V2,813289.1071519305,0.0,0.0,813289.1071519305,0.0,813289.1071519305,,Vàng
@@ -198,43 +201,43 @@ CPJo7euWKrEETLmGJsctRnrXxbikFsb6KLN59moNN88K,"Multisig, không time lock","Squad
 8jj7zJgdr5bDndc7evM74FMGwzLPmd4u4QxNzFi1BMai,"Multisig, time lock dưới 24 giờ","Squads v4 4/6, time lock 1 giờ",,1,1,1,Drift Trade,540220.5557561324,0.0,0.0,540220.5557561324,0.0,540220.5557561324,,Vàng
 BYfBnGhT3oBnDAfMojHTQMzYBjrEL9W6hcrdrWMmuY2z,Khoá đơn,ví thường,,1,1,1,HumidiFi,492686.9377759828,0.0,0.0,492686.9377759828,0.0,492686.9377759828,,Vàng
 56p5Ni3kmhE8g6zrfT8GvDtFcV4od7De2Sd6LTy2BDq9,"Multisig, không time lock","Squads v4 2/3, time lock 0",,1,1,1,DiversiFi,480805.2227651985,0.0,0.0,480805.2227651985,0.0,480805.2227651985,,Vàng
-3VLEz5Zhv7MZDWCp9EbpBKvTnW4oryzRrUfLNSsH5Lc4,Khoá đơn,ví thường,,1,1,1,Rise.rich,477633.14559125295,0.0,0.0,477633.14559125295,0.0,477633.14559125295,,Vàng
-SiDxZaBNqVDCDxvVvXoGMLwLhzSbLVtaQing4RtPpDN,Khoá đơn,ví thường,,2,2,1,Rise.rich,477633.14559125295,0.0,0.0,477633.14559125295,0.0,477633.14559125295,,Vàng
 2GhkxUM3hqgG57viUm4PXC8NZMC8PaCejnZczb8PCgyU,Khoá đơn,ví thường,,1,1,1,Rise.rich,477633.14559125295,0.0,0.0,477633.14559125295,0.0,477633.14559125295,,Vàng
+SiDxZaBNqVDCDxvVvXoGMLwLhzSbLVtaQing4RtPpDN,Khoá đơn,ví thường,,2,2,1,Rise.rich,477633.14559125295,0.0,0.0,477633.14559125295,0.0,477633.14559125295,,Vàng
+3VLEz5Zhv7MZDWCp9EbpBKvTnW4oryzRrUfLNSsH5Lc4,Khoá đơn,ví thường,,1,1,1,Rise.rich,477633.14559125295,0.0,0.0,477633.14559125295,0.0,477633.14559125295,,Vàng
 6QZAZqTmvvSCNLsJvwtkvk4FjbxstS7p2TQR9duwPSuH,Khoá đơn,ví thường,,1,0,0,token AUSD1j…,0.0,0.0,935331.6158968748,0.0,467665.8079484374,467665.8079484374,,Vàng
 5DEx6BV1iFUB9RHsC7kp1RoBEWr6dx8DMrhBKwk5wWu1,Khoá đơn,ví thường,,1,0,1,pool sSo1wx,4490925.844553621,0.0,0.0,449092.58445536206,0.0,449092.58445536206,,Vàng
-FnBti3SksN5L7JTFedRnWMjdf69oQsdrLLk11FQP8752,PDA của program bất biến,phụ thuộc logic program,PDA của serum_multisig,1,1,1,PsyOptions,436617.7383000037,0.0,0.0,436617.7383000037,0.0,436617.7383000037,,Thấp
 7ZbaAuUsycuCrXvcS2afxnT5uYMH7oiPfJus1bq9w4zr,"Multisig, không time lock",Squads v3 2/5,PDA của bubblegum ← upgrade authority bfQVv6…,2,2,1,PsyOptions,436617.7383000037,0.0,0.0,436617.7383000037,0.0,436617.7383000037,,Vàng
 5Jtm2UC63R8whQGKj6kV8yukRYoKntmXFQyyKa4QPjXK,PDA của program bất biến,phụ thuộc logic program,PDA của serum_multisig,1,1,1,PsyOptions,436617.7383000037,0.0,0.0,436617.7383000037,0.0,436617.7383000037,,Thấp
-2dtdqtHgW2BNTU8ExjM2Vandcq5jmBgGe5Ymnff1Y5wv,PDA của program bất biến,phụ thuộc logic program,PDA của GovHgf… ← upgrade authority G7wEQh… ← PDA của GovHgf… ← upgrade authority G7wEQh… ← PDA của GovHgf… ← upgrade authority G7wEQh… ← PDA của GovHgf…,1,1,1,PsyOptions,436617.7383000037,0.0,0.0,436617.7383000037,0.0,436617.7383000037,,Thấp
-ABsoYTwRPBJEf55G7N8hVw7tQnDKBA6GkZCKBVrjTTcf,PDA của program bất biến,phụ thuộc logic program,PDA của Vau1t6… ← upgrade authority 5eosrv… ← PDA của Realms ← upgrade authority 4ivLcn… ← PDA của BPFLoa…,1,0,0,token kyJtow…,0.0,434847.10927596333,0.0,0.0,434847.10927596333,434847.10927596333,,Thấp
+2dtdqtHgW2BNTU8ExjM2Vandcq5jmBgGe5Ymnff1Y5wv,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của GovHgf… ← upgrade authority G7wEQh… ← PDA của GovHgf… (tự quản),1,1,1,PsyOptions,436617.7383000037,0.0,0.0,436617.7383000037,0.0,436617.7383000037,,Vàng
+FnBti3SksN5L7JTFedRnWMjdf69oQsdrLLk11FQP8752,PDA của program bất biến,phụ thuộc logic program,PDA của serum_multisig,1,1,1,PsyOptions,436617.7383000037,0.0,0.0,436617.7383000037,0.0,436617.7383000037,,Thấp
+ABsoYTwRPBJEf55G7N8hVw7tQnDKBA6GkZCKBVrjTTcf,"DAO, chưa đọc được thời gian chờ","DAO, chưa đọc được cấu hình",PDA của Vau1t6… ← upgrade authority 5eosrv… ← PDA của governance 4R3gSG…,1,0,0,token kyJtow…,0.0,434847.10927596333,0.0,0.0,434847.10927596333,434847.10927596333,,Vàng
 6wdzUdicUXrBKhAJpZtmYVNq1tvopU3i8zVG383Rw24g,"Multisig, không time lock","Squads v4 2/3, time lock 0",,1,1,1,Deriverse,419244.8446727617,0.0,0.0,419244.8446727617,0.0,419244.8446727617,,Vàng
 2mUtUxT7rKupDXo3fYoaz1WjJ7ELd4bHSw26wfQeYXm5,Khoá đơn,ví thường,,3,3,1,tramplin.io,408606.8474850128,0.0,0.0,408606.8474850128,0.0,408606.8474850128,,Vàng
 CPUv5SWD8SEeZn84h3MFjoMLDiMogdiR64vjMjXKdG9z,Khoá đơn,ví thường,,1,0,1,Save SOL,3766243.9380213027,0.0,0.0,376624.3938021303,0.0,376624.3938021303,,Vàng
-6SBsCCY6BYcSHoNm4jpMcZRKbGfqAtF9KKd7xEYpbaqk,PDA của program bất biến,phụ thuộc logic program,PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP,1,0,0,token uniBKs…,0.0,358022.41973978304,0.0,0.0,358022.41973978304,358022.41973978304,,Thấp
+6SBsCCY6BYcSHoNm4jpMcZRKbGfqAtF9KKd7xEYpbaqk,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của CCIP ← upgrade authority GoFoFf… ← PDA của CCIP (tự quản),1,0,0,token uniBKs…,0.0,358022.41973978304,0.0,0.0,358022.41973978304,358022.41973978304,,Vàng
 fmM4vwDqMyAj5dzgR7AnDtgjSp83GXBbEWC8EEEcfcM,"Multisig, không time lock",Squads v3 3/4,,2,2,1,Bonkswap,349540.82750784344,0.0,0.0,349540.82750784344,0.0,349540.82750784344,,Vàng
 8gwwKtfu7Z6aa8tKDvw2NrWKrGvzyJBuey2ucSwxB1Vy,Khoá đơn,ví thường,,2,0,1,Laine SOL,680573.7726763857,0.0,0.0,340286.88633819285,0.0,340286.88633819285,,Vàng
 3tbJcXAWQkFVN26rZPtwkFNvC24sPT35fDxG4M7irLQW,"DAO, chờ từ 24 giờ","DAO chờ 60 giờ (biểu quyết 60 giờ, hold-up 0)",PDA của uxd ← upgrade authority 9sPyx1…,1,0,0,token 7kbnvu…,0.0,0.0,297544.9306472116,0.0,297544.9306472116,297544.9306472116,,Thấp
 3qE9X2RwUsauS39gjD7Ago7q5y1iwkHBDwMyihaGzxyy,Khoá đơn,ví thường,,7,7,1,Lavarage,293210.01469637995,0.0,0.0,293210.01469637995,0.0,293210.01469637995,,Vàng
-9uo2iJKJkmiYwy5MrkrbGQXbPqwHXqvQaUqxhCkowgsh,"Multisig, không time lock","Squads v4 2/2, time lock 0",,3,3,1,world,278331.2628886598,0.0,0.0,278331.2628886598,0.0,278331.2628886598,,Vàng
 6YrRV52Eq3qmWYyMsq9Wn3kCTokk1xYQJgpKQTWrKj7b,"Multisig, không time lock","Squads v4 2/2, time lock 0",,4,4,1,world,278331.2628886598,0.0,0.0,278331.2628886598,0.0,278331.2628886598,,Vàng
+9uo2iJKJkmiYwy5MrkrbGQXbPqwHXqvQaUqxhCkowgsh,"Multisig, không time lock","Squads v4 2/2, time lock 0",,3,3,1,world,278331.2628886598,0.0,0.0,278331.2628886598,0.0,278331.2628886598,,Vàng
 FWFrrwQ3kd91FEBD17paLUNmWwCYwpxg9bQCXGAcq7jx,"Multisig, không time lock","Squads v4 2/5, time lock 0",,3,3,1,DefiTuna AMM,271132.68964041676,0.0,0.0,271132.68964041676,0.0,271132.68964041676,,Vàng
 dzfeL3J2rUsPiuW6GNFNS5gx4VEzjrREhhrnyrx1NeQ,Khoá đơn,ví thường,,1,0,1,DoubleZero Staked SOL,540245.0348253051,0.0,0.0,270122.51741265255,0.0,270122.51741265255,,Vàng
 4JpPs9Mi11qoj6GthQPiTjUc4gXq8BAoSs3AD6NVjQUZ,"Multisig, không time lock","Squads v4 4/10, time lock 0",,1,1,1,Omnipair,268161.57278413285,0.0,0.0,268161.57278413285,0.0,268161.57278413285,,Vàng
 wYPqKV6XuRBSBU1zYiYB1ZTPhkR8PsDRz5kKgmSyum1,"Multisig, không time lock","Squads v4 2/3, time lock 0",PDA của Lrt1aE… ← upgrade authority 9T1qYH…,2,0,0,token 4tARAT…,0.0,264621.7750772442,0.0,0.0,264621.7750772442,264621.7750772442,,Vàng
 AVdi7j9bCSWDYivBbeXr183gTNXeGFZrAjrY4xB9gFGY,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/2, time lock 0; config_authority GE4TQS… (PDA chưa tìm được program)",,1,0,0,token kyrosJ…,0.0,259899.01769634077,0.0,0.0,259899.01769634077,259899.01769634077,,Vàng
 AoaDwKL5j8NL59JbLxagPZKuyzY7MTcgwFEcHB9LzqJp,Khoá đơn,ví thường,,1,1,1,Ribbon,259734.88288675967,0.0,0.0,259734.88288675967,0.0,259734.88288675967,,Vàng
-Fa8RNztZiKS1u17N5vtZ4goMBH6jHkRWVEC7ifP7aN6Y,Khoá đơn,ví thường,,1,1,1,UNCX Network Solana,233554.8222849146,0.0,0.0,233554.8222849146,0.0,233554.8222849146,,Vàng
 4rt5fPjMeENDQVAXMX21Z2MUYJi7iJzUGeuGHrtgiX2u,"Multisig, không time lock","Squads v4 3/4, time lock 0",,6,6,1,UNCX Network Solana,233554.8222849146,0.0,0.0,233554.8222849146,0.0,233554.8222849146,,Vàng
+Fa8RNztZiKS1u17N5vtZ4goMBH6jHkRWVEC7ifP7aN6Y,Khoá đơn,ví thường,,1,1,1,UNCX Network Solana,233554.8222849146,0.0,0.0,233554.8222849146,0.0,233554.8222849146,,Vàng
 AZtt8LUScEAG74iKnPNRuYgQhwmGJhAf6yUkAXjAd8sp,"Multisig, không time lock","Squads v4 3/6, time lock 0",PDA của 4FqThZ… ← upgrade authority 8CaTuo…,1,0,0,token HeLp6N…,0.0,230075.989092627,0.0,0.0,230075.989092627,230075.989092627,,Vàng
 8FzAESKaw5yFZjDNNX7SU98gTEKZF6n57W94ehw38KRN,Khoá đơn,ví thường,,8,8,1,Whales Market,198031.5877471161,0.0,0.0,198031.5877471161,0.0,198031.5877471161,,Vàng
-BsumKVhbu2uDUtabgUKPcA9apw2NAyyZuu52Z3aJRHkv,"Multisig, không time lock",Squads v3 4/7,,7,7,1,Tensor,176010.989655982,0.0,0.0,176010.989655982,0.0,176010.989655982,,Vàng
+BsumKVhbu2uDUtabgUKPcA9apw2NAyyZuu52Z3aJRHkv,"Multisig, không time lock",Squads v3 4/7,,10,10,1,Tensor,176010.989655982,0.0,0.0,176010.989655982,0.0,176010.989655982,,Vàng
 AwuSYAxBjWaFuHsxC9DQzQwJyvrBQvXK5uJ8P4858sqT,"Multisig, không time lock","Squads v4 3/4, time lock 0",,2,2,1,JPOW AI,168790.39050607884,0.0,0.0,168790.39050607884,0.0,168790.39050607884,,Vàng
 5d8d3PSxKDb6knunoweZ8jZYoDmgEEGMVJdqJBTgjvRx,"Multisig, không time lock",Squads v3 2/3,,1,1,1,Cega V1,168596.35564405267,0.0,0.0,168596.35564405267,0.0,168596.35564405267,,Vàng
 5myNNmEmPm3UAnJ2ggLEpnTFb9t9Gk8369wKw6n3uAKx,"Multisig, time lock từ 24 giờ","Squads v4 4/8, time lock 24 giờ",,1,1,1,Jupiter Prediction,164234.94804431268,0.0,0.0,164234.94804431268,0.0,164234.94804431268,,Thấp
-BPGdsHgYdRoUske5gD2yfkRPQk7XzndsgDpb11AhyCLr,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Dual Finance,163782.15686273194,0.0,0.0,163782.15686273194,0.0,163782.15686273194,,Thấp
-9fXh1McfxcSC4y2zQCDxSNBek5Bu9YdnZRyXPYM9jebo,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Dual Finance,163782.15686273194,0.0,0.0,163782.15686273194,0.0,163782.15686273194,,Thấp
 6LDNWpnWkWUiKnaW9s1MbAu2HEiU26SJwvnBfX8cEf3b,Khoá đơn,ví thường,,8,8,1,Dual Finance,163782.15686273194,0.0,0.0,163782.15686273194,0.0,163782.15686273194,,Vàng
+9fXh1McfxcSC4y2zQCDxSNBek5Bu9YdnZRyXPYM9jebo,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Dual Finance,163782.15686273194,0.0,0.0,163782.15686273194,0.0,163782.15686273194,,Thấp
+BPGdsHgYdRoUske5gD2yfkRPQk7XzndsgDpb11AhyCLr,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,1,1,Dual Finance,163782.15686273194,0.0,0.0,163782.15686273194,0.0,163782.15686273194,,Thấp
 9rHUPE2ng7stBuaeAM7heiVHLLGPAqGjYKQ3BBUWxKSP,"Multisig, time lock từ 24 giờ","Squads v4 2/3, time lock 24 giờ",,6,6,1,stabble Stableswap,154003.97801926406,0.0,0.0,154003.97801926406,0.0,154003.97801926406,,Thấp
 9jaTrGVAUTKM2pabqvV1Vkfx3Udd8MtLXxzC44bp4ZLf,Khoá đơn,ví thường,,1,0,1,aSOL,1480553.3233166682,0.0,0.0,148055.3323316668,0.0,148055.3323316668,,Vàng
 Az3gN26inxNYGJ1PMLyxT342iiMGrnY5McZVCN9sYrx3,Khoá đơn,ví thường,,1,0,1,pool Ra1so1,1452275.2954732329,0.0,0.0,145227.5295473233,0.0,145227.5295473233,,Vàng
@@ -252,10 +255,10 @@ GrirXyrJu1GkZondttTryTUaD4UZYB7QLmHdkDruNog4,Khoá đơn,ví thường,,2,0,0,to
 BjfQpbfb4u9bVMHaBQAbfcTkkTT4zQvAF2a68dQqhcyD,Khoá đơn,ví thường,,5,5,1,Cropper AMM,84332.06461192845,0.0,0.0,84332.06461192845,0.0,84332.06461192845,,Vàng
 FNX9SaL31v3nLxp9Jr6Bt4w62VyzMeKRPiAFjL9jALwo,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/2, time lock 0; config_authority Gxvt2w… (PDA chưa tìm được program)",,1,0,0,token FAFxVx…,0.0,84081.06976265318,0.0,0.0,84081.06976265318,84081.06976265318,,Vàng
 G4gRGymKo7MGzGZup12JS39YVCvy8YMM6KY9AmcKi5iw,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token 88881H…,0.0,0.0,83940.2694986035,0.0,83940.2694986035,83940.2694986035,,Thấp
-8FEFHdogTeag4BoiAWBWcWKWnQKQpMLGYrd4zAgAst1g,Khoá đơn,ví thường,,1,1,1,Umbra Privacy V1,81406.88955160195,0.0,0.0,81406.88955160195,0.0,81406.88955160195,,Vàng
 74VMwc2iEtaoyZ5Sbyi9y5VTCT7wKpQunNXNx1B3ajjz,"Multisig, không time lock","Squads v4 2/4, time lock 0",,11,11,1,Umbra Privacy V1,81406.88955160195,0.0,0.0,81406.88955160195,0.0,81406.88955160195,,Vàng
+8FEFHdogTeag4BoiAWBWcWKWnQKQpMLGYrd4zAgAst1g,Khoá đơn,ví thường,,2,2,1,Umbra Privacy V1,81406.88955160195,0.0,0.0,81406.88955160195,0.0,81406.88955160195,,Vàng
 7GtegpQrUkVAXXheBQka6HKRR9K4NhwtxB74bsXsHHua,Khoá đơn,ví thường,,1,0,0,token Lrxqnh…,0.0,161242.98832825478,0.0,0.0,80621.49416412739,80621.49416412739,,Vàng
-9zyPU1mjgzaVyQsYwKJJ7AhVz5bgx5uc1NPABvAcUXsT,PDA của program bất biến,phụ thuộc logic program,PDA của WormT3… ← upgrade authority 9zyPU1… ← PDA của WormT3… ← upgrade authority 9zyPU1… ← PDA của WormT3… ← upgrade authority 9zyPU1… ← PDA của WormT3…,1,0,0,token FeGn77…,0.0,77987.94533648188,0.0,0.0,77987.94533648188,77987.94533648188,,Thấp
+9zyPU1mjgzaVyQsYwKJJ7AhVz5bgx5uc1NPABvAcUXsT,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của WormT3… (tự quản),1,0,0,token FeGn77…,0.0,77987.94533648188,0.0,0.0,77987.94533648188,77987.94533648188,,Vàng
 9XuzmXiPydjjvBNcSabfF8HC8hgzjTW3wdMNSfXPSTdf,"Multisig, không time lock","Squads v4 2/4, time lock 0",,2,2,1,Cardboard Trade,76436.42671052324,0.0,0.0,76436.42671052324,0.0,76436.42671052324,,Vàng
 WALiPN4ui5nhPqjBrD4sYvBeVnLVkGKycrqhVJEULtp,Khoá đơn,ví thường,,1,1,1,Sharky,71153.28538574254,0.0,0.0,71153.28538574254,0.0,71153.28538574254,,Vàng
 9pvNV785eDovZgEsnrmjaUBFtr2xEbuTxbbrmpJWMmdC,Khoá đơn,ví thường,PDA của synatf… ← upgrade authority syna9p…,1,0,0,token yZECSz…,0.0,69017.97358497491,0.0,0.0,69017.97358497491,69017.97358497491,,Vàng
@@ -263,11 +266,11 @@ GyktbGXbH9kvxP8RGfWsnFtuRgC7QCQo2WBqpo3ryk7L,"DAO, chờ từ 24 giờ","DAO ch�
 AnKLLfpMcceM6YXtJ9nGxYekVXqfWy8WNsMZXoQTCVQk,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token JEFFSQ…,0.0,0.0,67211.50797533963,0.0,67211.50797533963,67211.50797533963,,Thấp
 BFMk4prcaqyUcFxdQgu2iYQ4FVxVxU1v3Bjp6w2mVNoH,"Multisig, time lock dưới 24 giờ","Squads v4 3/5, time lock 10 giờ",PDA của Exponent Yield Exchange ← upgrade authority 2tX7aH…,1,0,0,token 8adRVi…,0.0,65404.46985136665,0.0,0.0,65404.46985136665,65404.46985136665,,Vàng
 ACbrp1iqAZQZDZa666gwCs8uZjUU4itTKg1g5UcLuWE6,Khoá đơn,ví thường,,4,4,1,1INTRO,64556.62275970049,0.0,0.0,64556.62275970049,0.0,64556.62275970049,,Vàng
-CbYf9QNrkVgNRCMTDiVdvzMqSzXh8AAgnrKAoTfEACdh,Khoá đơn,ví thường,,3,3,1,Lifinity V1,64197.921429895054,0.0,0.0,64197.921429895054,0.0,64197.921429895054,,Vàng
+CbYf9QNrkVgNRCMTDiVdvzMqSzXh8AAgnrKAoTfEACdh,Khoá đơn,ví thường,,4,4,1,Lifinity V1,64197.921429895054,0.0,0.0,64197.921429895054,0.0,64197.921429895054,,Vàng
 42EjcTzoCvXh25hDMAiAsEe6FYG5rbPe1jmtsNxPmgE6,Khoá đơn,ví thường,,1,0,1,Hylo LSTs,631689.3074245636,0.0,0.0,63168.93074245636,0.0,63168.93074245636,,Vàng
 3eUEKYy7bPqtZ3KyUvCgpXV55v8TfN4xE85NickX6SUM,"Multisig, không time lock","Squads v4 2/3, time lock 0",,3,3,1,Carrot Lend,62679.52379099667,0.0,0.0,62679.52379099667,0.0,62679.52379099667,,Vàng
 CgntvaunN8uNPiwT2bCsYeoZuesGfGL3mcLEuHLKcfiM,Khoá đơn,ví thường,,2,0,1,pool CgnTSo,116841.60648434702,0.0,0.0,58420.80324217351,0.0,58420.80324217351,,Vàng
-B4gyhrqLzX36VEu54ShqgTkb4TpXooTdxtcmvER3d3Bg,PDA của program bất biến,phụ thuộc logic program,PDA của Coffer ← upgrade authority B4gyhr… ← PDA của Coffer ← upgrade authority B4gyhr… ← PDA của Coffer ← upgrade authority B4gyhr… ← PDA của Coffer,3,3,1,Coffer,54303.6622879283,0.0,0.0,54303.6622879283,0.0,54303.6622879283,,Thấp
+B4gyhrqLzX36VEu54ShqgTkb4TpXooTdxtcmvER3d3Bg,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của Coffer (tự quản),3,3,1,Coffer,54303.6622879283,0.0,0.0,54303.6622879283,0.0,54303.6622879283,,Vàng
 4kJq6MpbqrNkatatuwCauyhkGYpPY3wnn6hGbV7kvbhv,"Multisig, không time lock","Squads v4 2/3, time lock 0",,1,1,1,GuacSwap,54030.48694375835,0.0,0.0,54030.48694375835,0.0,54030.48694375835,,Vàng
 dzfHSMcd7Egu1uFnyKZqRNAC3odS4hm92n8osxiKg1Y,Khoá đơn,ví thường,,1,0,1,DoubleZero Staked SOL,540245.0348253051,0.0,0.0,54024.50348253051,0.0,54024.50348253051,,Vàng
 X7QFVsDQ4oeutsqgDwVy6VGqyFGiSbKTKiJLcWQUp4N,Khoá đơn,ví thường,,6,6,1,basedbid,50882.32308240919,0.0,0.0,50882.32308240919,0.0,50882.32308240919,,Vàng
@@ -280,35 +283,36 @@ doGv3q5G9GaWR2mGwR2poRNkuzoCMabac6scwVsgW2H,"Multisig, không time lock","Squads
 D35Jn6QntBbRzWqGkceJLj4yu7Uk7wXquYJrgK8CNMGp,Khoá đơn,ví thường,,1,1,1,Sendit,31409.720094747285,0.0,0.0,31409.720094747285,0.0,31409.720094747285,,Vàng
 6C616cLqkzTYm2GYZWmKES3RErXa5X8GLKWLiMP4mj4B,Khoá đơn,ví thường,PDA của synatf… ← upgrade authority syna9p…,1,0,0,token yBTC6X…,0.0,30473.65139678893,0.0,0.0,30473.65139678893,30473.65139678893,,Vàng
 DpWjxjJE2SCsraeZqKqLtvdPjiaABmcmNAZSP9iUaGrn,Khoá đơn,ví thường,,1,1,1,Serum Swap,29525.050056610122,0.0,0.0,29525.050056610122,0.0,29525.050056610122,,Vàng
-93KT94uivk9egZVPReW27pmUpiBsHhSV11AmUuSExUVU,Khoá đơn,ví thường,,1,1,1,Mooncake,26438.9007142587,0.0,0.0,26438.9007142587,0.0,26438.9007142587,,Vàng
 AbkPd7MssyeQmEfF4fDusoJTn2um4LArZHvk4wms4pig,"Multisig, không time lock","Squads v4 3/5, time lock 0",,18,18,1,Mooncake,26438.9007142587,0.0,0.0,26438.9007142587,0.0,26438.9007142587,,Vàng
-6WUhUqePeW728kWM3YgKgUKBo2x3f787Coi2hYju7F7c,Khoá đơn,ví thường,PDA của Realms ← upgrade authority DbDmu9…,1,0,1,pool XAnDeU,263017.8468730646,0.0,0.0,26301.78468730646,0.0,26301.78468730646,,Vàng
-FP1AgtaWxArMHtJqDZkxqMSUCCTwGLC3xgt85by9a1zs,"Multisig, không time lock","Squads v4 3/5, time lock 0",,2,2,1,Overpass,25742.28694513602,0.0,0.0,25742.28694513602,0.0,25742.28694513602,,Vàng
+93KT94uivk9egZVPReW27pmUpiBsHhSV11AmUuSExUVU,Khoá đơn,ví thường,,1,1,1,Mooncake,26438.9007142587,0.0,0.0,26438.9007142587,0.0,26438.9007142587,,Vàng
+6WUhUqePeW728kWM3YgKgUKBo2x3f787Coi2hYju7F7c,"DAO, chưa đọc được thời gian chờ","DAO, chưa đọc được cấu hình",,1,0,1,pool XAnDeU,263017.8468730646,0.0,0.0,26301.78468730646,0.0,26301.78468730646,,Vàng
 8DtGcSxfQMX15p6jKXYX5fv76fHqFghVHHt5ZsWTonLc,"Multisig, không time lock","Squads v4 2/3, time lock 0",,1,1,1,Overpass,25742.28694513602,0.0,0.0,25742.28694513602,0.0,25742.28694513602,,Vàng
+FP1AgtaWxArMHtJqDZkxqMSUCCTwGLC3xgt85by9a1zs,"Multisig, không time lock","Squads v4 3/5, time lock 0",,2,2,1,Overpass,25742.28694513602,0.0,0.0,25742.28694513602,0.0,25742.28694513602,,Vàng
 Ecbjk59na7XyvvgdEdMDcog1kX1gPXS2MmkXL6khVJG8,Khoá đơn,ví thường,,2,0,1,pool GEJpt3,50668.66069696851,0.0,0.0,25334.330348484255,0.0,25334.330348484255,,Vàng
 EyNSXFGdWcCh6ABHHr4kMErjGgWonXh32dWvoDRmsyhp,"Multisig, không time lock","Squads v4 2/3, time lock 0",,1,1,1,Ample,24966.17116183378,0.0,0.0,24966.17116183378,0.0,24966.17116183378,,Vàng
 DeCfzKLkoEnnwWeHAwyipp6AQ1gnDcXHG4c8GApEYQ5R,"Multisig, không time lock","Squads v4 3/5, time lock 0",,8,8,1,Akashi,24078.889904931722,0.0,0.0,24078.889904931722,0.0,24078.889904931722,,Vàng
+23n8WAAc2yWpodbSs1nf733c1o3CEZbzjTNCfw1AoXNw,Khoá đơn,ví thường,,1,1,1,Akashi,24078.889904931722,0.0,0.0,24078.889904931722,0.0,24078.889904931722,,Vàng
 D9suEJ5FB9pmsk67tdx1iBkn5KEwWynRMdq3qPf6mbd4,Khoá đơn,ví thường,,1,0,1,pool 2cWVRi,200902.59905879543,0.0,0.0,20090.259905879546,0.0,20090.259905879546,,Vàng
 4QBijC1kCkPaiwk5HtFtnaRPxHcYWwH7WkRbQGNwdg9Z,Khoá đơn,ví thường,,1,0,1,pool sntn1o,200065.9502698933,0.0,0.0,20006.595026989333,0.0,20006.595026989333,,Vàng
 4Ucw8BNkLWBu6gxkQsw3BRG2qRtw5WrG1UxiKpQjScH5,Khoá đơn,ví thường,PDA của ZINC ← upgrade authority cmMupp…,1,0,0,token zinc15…,0.0,19390.217134147933,0.0,0.0,19390.217134147933,19390.217134147933,,Vàng
 3pWygYMy67eX2goU3CBxRTPYD8mxr9g5EvyoZC1Z74qt,"Multisig, không time lock","Squads v4 2/4, time lock 0",,2,2,1,Token Mill,19213.174974905814,0.0,0.0,19213.174974905814,0.0,19213.174974905814,,Vàng
 PmmPGJnGKLRTaGpDXVEXhfgDDkc4DJbApA1eKUWJPMM,Khoá đơn,ví thường,PDA của BUTLna… ← upgrade authority FRnCC8…,9,9,1,Parrot Protocol,18970.215592352597,0.0,0.0,18970.215592352597,0.0,18970.215592352597,,Vàng
 9uBeCe45UJ957FNfgJ35WH4tyQs59Y5RCr78qUGCT635,Khoá đơn,ví thường,,1,0,1,pool TopsoL,34946.0526533865,0.0,0.0,17473.02632669325,0.0,17473.02632669325,,Vàng
-8gXLUDHme93x8Ypiv8vyRVAtVXHNvXssbJs2nV7Np2J7,PDA của program bất biến,phụ thuộc logic program,PDA của serum_multisig,2,2,1,Aldrin,17106.25409504523,0.0,0.0,17106.25409504523,0.0,17106.25409504523,,Thấp
 vSKUeRdjawKaEBZTD7tg6DzgD4agwfyPqEtRxBdfApb,Khoá đơn,ví thường,,3,3,1,Aldrin,17106.25409504523,0.0,0.0,17106.25409504523,0.0,17106.25409504523,,Vàng
-5wni4K2qdSfTr6JspbLXDStfbq1XSmzMpF75RSpwsjBH,"Multisig, time lock từ 24 giờ","Squads v4 2/2, time lock 168 giờ",,1,1,1,Bordrless Bridge,16647.25067217893,0.0,0.0,16647.25067217893,0.0,16647.25067217893,,Thấp
+8gXLUDHme93x8Ypiv8vyRVAtVXHNvXssbJs2nV7Np2J7,PDA của program bất biến,phụ thuộc logic program,PDA của serum_multisig,2,2,1,Aldrin,17106.25409504523,0.0,0.0,17106.25409504523,0.0,17106.25409504523,,Thấp
 5xsibKwtiN6ruxsYrEyWVpV3KcwuzSPbQd1n28a7spEd,Khoá đơn,ví thường,,14,14,1,Bordrless Bridge,16647.25067217893,0.0,0.0,16647.25067217893,0.0,16647.25067217893,,Vàng
+5wni4K2qdSfTr6JspbLXDStfbq1XSmzMpF75RSpwsjBH,"Multisig, time lock từ 24 giờ","Squads v4 2/2, time lock 168 giờ",,1,1,1,Bordrless Bridge,16647.25067217893,0.0,0.0,16647.25067217893,0.0,16647.25067217893,,Thấp
 FTDXQvQggstE7ryNKYtxKsTyAJVmCJv1wbeU1cbHHgqx,Khoá đơn,ví thường,,18,18,1,GoblinGold,16089.45432216674,0.0,0.0,16089.45432216674,0.0,16089.45432216674,,Vàng
 BWAwRtGmxS4QxNSTonD2RNuuGQFBuPjcaHBSReEJRDnY,Khoá đơn,ví thường,,2,2,1,Krystal Auto-Farm Vault,16040.058524150474,0.0,0.0,16040.058524150474,0.0,16040.058524150474,,Vàng
 4JgaZxMG5zZrgk6Z3iaqd41Mn1ykE21cMk6P9PWHFF6k,"Multisig, không time lock","Squads v4 2/5, time lock 0",,1,1,1,Cytonic Airdrop Campaign,15784.590718991716,0.0,0.0,15784.590718991716,0.0,15784.590718991716,,Vàng
 9D7zH8TVs8Ua53L5fjDM6Q3GszfYd7rms79Dz8A6opXD,Khoá đơn,ví thường,,2,0,1,Edgevana,30691.97760342735,0.0,0.0,15345.988801713675,0.0,15345.988801713675,,Vàng
 aaaDerwdMyzNkoX1aSoTi3UtFe2W45vh5wCgQNhsjF8,Khoá đơn,ví thường,,1,0,1,pool 7Sjost,30623.118973544584,0.0,0.0,15311.559486772292,0.0,15311.559486772292,,Vàng
-FP4PxqHTVzeG2c6eZd7974F9WvKUSdBeduUK3rjYyvBw,PDA của program bất biến,phụ thuộc logic program,PDA của Realms ← upgrade authority 7Sn4TN… ← PDA của Realms ← upgrade authority 7Sn4TN… ← PDA của Realms ← upgrade authority 7Sn4TN… ← PDA của Realms,1,1,1,Mango Markets V4 Perps,14908.212392945621,0.0,0.0,14908.212392945621,0.0,14908.212392945621,,Thấp
+FP4PxqHTVzeG2c6eZd7974F9WvKUSdBeduUK3rjYyvBw,"DAO, chờ từ 24 giờ","DAO chờ 48 giờ (biểu quyết 48 giờ, hold-up 0)",,1,1,1,Mango Markets V4 Perps,14908.212392945621,0.0,0.0,14908.212392945621,0.0,14908.212392945621,,Thấp
 GCxpKpwJ5fCzpBgyyTBHT5fyEAdTrzrv24nuXbz9PWdZ,"Multisig, time lock dưới 24 giờ","Squads v4 3/5, time lock 10 giờ",PDA của Exponent Yield Exchange ← upgrade authority 2tX7aH…,1,0,0,token FxT7bP…,0.0,14216.484061392257,0.0,0.0,14216.484061392257,14216.484061392257,,Vàng
-3M1gJoNCxuw6GBMRatHzCvxwbQMiUZ6VoG22UCjubQZq,PDA của program bất biến,phụ thuộc logic program,PDA của Helius Staked SOL,1,1,1,Penguin,13824.769583302148,0.0,0.0,13824.769583302148,0.0,13824.769583302148,,Thấp
+3M1gJoNCxuw6GBMRatHzCvxwbQMiUZ6VoG22UCjubQZq,"Multisig, không time lock",Squads v3 2/5,PDA của bubblegum ← upgrade authority bfQVv6…,1,1,1,Penguin,13824.769583302148,0.0,0.0,13824.769583302148,0.0,13824.769583302148,,Vàng
 GRMtSxgseKdesExU1BQ22abEspTXV55UPcLaHCd18osd,"Multisig, time lock từ 24 giờ","Squads v4 2/2, time lock 48 giờ",,4,4,1,Memetics Finance,13173.184209705008,0.0,0.0,13173.184209705008,0.0,13173.184209705008,,Thấp
 SCALPdAoXbySRYQ9dyAv2k1aYo2uf2DLK3EyirDYmXh,Khoá đơn,ví thường,,1,1,1,Scallop Pool,12319.298934766384,0.0,0.0,12319.298934766384,0.0,12319.298934766384,,Vàng
-7XTsZ2bz6YdKWJ2ZAhaHSP5TwpzQbgrFQPbLshKWkEWJ,"Multisig, không time lock","Squads v4 2/4, time lock 0",,3,3,2,"TruCore, TruVault",11674.851217300655,0.0,0.0,11674.851217300655,0.0,11674.851217300655,,Vàng
+7XTsZ2bz6YdKWJ2ZAhaHSP5TwpzQbgrFQPbLshKWkEWJ,"Multisig, không time lock","Squads v4 2/4, time lock 0",,2,2,2,"TruCore, TruVault",11674.851217300655,0.0,0.0,11674.851217300655,0.0,11674.851217300655,,Vàng
 ETbNmGejjPc1dswSZTdLDe8eUBeWvWokYPcFNgzYX9jj,"Multisig, không time lock","Squads v4 2/5, time lock 0",PDA của restaking ← upgrade authority XEhpR3…,2,0,0,"token WFRGJn…, token FRAGJ1…",0.0,10620.514400368229,0.0,0.0,10620.514400368229,10620.514400368229,,Vàng
 FQ9X5cF6oWmGcH6XAsdkPwBj2mKWRoTXU2zGS1gCgBaJ,PDA của program bất biến,phụ thuộc logic program,PDA của GtraRX…,3,0,0,token 9DRPPW…,0.0,10618.551688572039,0.0,0.0,10618.551688572039,10618.551688572039,,Thấp
 6koKmSFURn4GqbjLS81ttzzMXDBzx1shM86oqg4M4s8K,Khoá đơn,ví thường,,1,0,1,Exceed Finance exSOL,97497.98287240122,0.0,0.0,9749.798287240123,0.0,9749.798287240123,,Thấp
@@ -360,7 +364,7 @@ B3Fy94DsXhQ3SWVLWBmt2Jy91FUVhKxTehZiwXxYrePd,Khoá đơn,ví thường,,1,1,1,Se
 cmMuppkrJeK9uGxW7vRFYSCnWuRZpc7qefwZAgKGWCY,Khoá đơn,ví thường,,2,2,1,ZINC,756.6787882059566,0.0,0.0,756.6787882059566,0.0,756.6787882059566,,Thấp
 9GAzircDfnJLdk1KNN7EV2Y3SmqxsWNFwewBZQFzfd78,"Multisig, không time lock","Squads v4 2/2, time lock 0",,1,1,1,Veil,742.3564337550264,0.0,0.0,742.3564337550264,0.0,742.3564337550264,,Thấp
 BHDnN6j69oxrTnMDNihf8DvUr6aAsN44CENEs13qQPV1,Khoá đơn,ví thường,,3,3,1,DeltaTrade,676.1067860361941,0.0,0.0,676.1067860361941,0.0,676.1067860361941,,Thấp
-BUX7s2ef2htTGb2KKoPHWkmzxPj4nTWMWRgs5CSbQxf9,PDA của program bất biến,phụ thuộc logic program,PDA của smart_wallet ← upgrade authority 8hhpP2… ← PDA của smart_wallet ← upgrade authority 8hhpP2… ← PDA của smart_wallet ← upgrade authority 8hhpP2… ← PDA của smart_wallet,1,1,1,Goat Swap,642.2465585976737,0.0,0.0,642.2465585976737,0.0,642.2465585976737,,Thấp
+BUX7s2ef2htTGb2KKoPHWkmzxPj4nTWMWRgs5CSbQxf9,"Multisig, không time lock","Goki 2/3, chờ tối thiểu 0",PDA của Goki Smart Wallet,1,1,1,Goat Swap,642.2465585976737,0.0,0.0,642.2465585976737,0.0,642.2465585976737,,Thấp
 GoM5L9qSQyFqVY7pVUbQ5uGEs5prtUyYrdHJMfdjqn46,Khoá đơn,ví thường,,1,0,1,pool RUNx21,6226.70508181524,0.0,0.0,622.670508181524,0.0,622.670508181524,,Thấp
 SteAkPWvZ8NqU9ejmAt8tnFmSvjbJFxzT8vdm5ZnzFa,Khoá đơn,ví thường,,1,0,1,pool J1toso,6126.65534450379,0.0,0.0,612.665534450379,0.0,612.665534450379,,Thấp
 G21pxbwEAabAz32nchRGACkecM13WTUWmLmxN2CQCRwZ,Khoá đơn,ví thường,,1,1,1,Follows,593.034039138461,0.0,0.0,593.034039138461,0.0,593.034039138461,,Thấp
@@ -389,71 +393,71 @@ BUQUKDJjsraVRsvE48cZaZabj1cexxegWeD4qnQ4Kb6K,"Multisig, không time lock","Squad
 8pJhHxPQRiUGdtVSCNPyP9AH994zeyYEBGb5yZRzheSA,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/3, time lock 0",,3,3,1,Aquifer,2.1265822819983122,0.0,0.0,2.1265822819983122,0.0,2.1265822819983122,,Thấp
 DjgkYdd3QiCZs4ud2okMcuu1pUwubfvPLWweirL8Y77b,Khoá đơn,ví thường,,3,3,1,Credix,0.9998573401947312,0.0,0.0,0.9998573401947312,0.0,0.9998573401947312,,Thấp
 5wGfu8HVor53kJ47kirVw7pJoc6ZKeSZAmRRPVoMn6au,Khoá đơn,ví thường,,1,1,1,ALPHA Launchpad,0.18013902363691503,0.0,0.0,0.18013902363691503,0.0,0.18013902363691503,,Thấp
-2i4PUSybSF8V7KuYd9EUvj2BKAXMq2LNEax8M6Y9snoj,Khoá đơn,ví thường,,3,3,1,Lifinity V2,2.010515373686597e-05,0.0,0.0,2.010515373686597e-05,0.0,2.010515373686597e-05,,Thấp
+2i4PUSybSF8V7KuYd9EUvj2BKAXMq2LNEax8M6Y9snoj,Khoá đơn,ví thường,,4,4,1,Lifinity V2,2.010515373686597e-05,0.0,0.0,2.010515373686597e-05,0.0,2.010515373686597e-05,,Thấp
 5XH19SVEvTQj1eBhpBcctBi4y4rkuaNco9J6MMvtfEdW,Khoá đơn,ví thường,,1,1,1,Arrow,1.9407961278304064e-05,0.0,0.0,1.9407961278304064e-05,0.0,1.9407961278304064e-05,,Thấp
-2zdUCf89KtwUHaJK7QY5X4A1hixe4EZxaGVYPyZF3EMD,"Multisig, time lock dưới 24 giờ","Squads v4 3/5, time lock 10 giờ",PDA của Exponent Yield Exchange ← upgrade authority 2tX7aH…,1,0,0,token 8H3tZ7…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-4f1XgkC1dSvvovZ9EU85pY8pwNdJRhqy7jjq188b1DjJ,PDA của program bất biến,phụ thuộc logic program,PDA của 5TeGDB…,1,0,0,token BdUJuc…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-CBrYRFyEwyn9gMPVFbRBwfcoU6JnViTEBaYyvFZGgZnc,Khoá đơn,ví thường,PDA của HEvunK… ← upgrade authority rjzXRi…,1,0,0,token Ez2zVj…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-C7fTwGuR5udyhJ5VudyLgqPUE5C1xJPpqN5RVEQXvozK,"Multisig, time lock dưới 24 giờ","Squads v4 6/10, time lock 12 giờ",PDA của Jupiter Lend ← upgrade authority A4CcB3…,1,0,0,token 7T1qPZ…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-81xGAvJ27ZeRThU2JEfKAUeT4Fx6qCCd8WHZpujZbiiG,"Multisig, không time lock","Squads v4 3/7, time lock 0",PDA của perpetuals ← upgrade authority dhfZwJ…,2,0,0,token NUZ3FD…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-7soLRvyi4khrbaCyLoBH3QGMVnGEuetTVME7B96Qz5re,"Multisig, không time lock","Squads v4 3/5, time lock 0",PDA của Mooncake ← upgrade authority AbkPd7…,1,0,0,token J1wnHd…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-FEjDoejip6exx1xaW38594PGjoEQCRn1vPuqCoEwPG4q,Khoá đơn,ví thường,,1,0,0,token BELA4U…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-7rXYtcws1sHW5Hhgx79AeMQYGfTtREzyvWq63FVpSyUY,Khoá đơn,ví thường,,1,1,1,DevFridge,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-FDGtFWVhEb1zxnaW2FzogeGDxLoAV7Cu9XdNYPEVwqt,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token KUANeD…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-EwWpia5t9Twiwdi8ghK8e8JHaf6ShNU9jmoYpvdZhBwC,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token UST8SC…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-DqzgtWxMbJfbm3kTyNQkBWtzoGskzzh2u9oeaJDwExUg,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/16, time lock 0",,2,0,0,token opbrKS…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-ErhVBareJbH4EzhB3iepa6nEPWMCvPW6ASq1ZnMgjpPA,"Multisig, không time lock",Squads v3 3/6,PDA của AFX6h6… ← upgrade authority FMAU2H…,1,0,0,token SoLW9m…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-En7WfkbmCeQGBd8ANkzg7BewKXuQFNRGs6i5cbJ3tNbJ,Khoá đơn,ví thường,,10,0,0,"token 93qLFc…, token 562Cd8…, token 4VXQrt…, token 2hzQ4s… +1",0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-EYvYDfkYTSwDVRGRF26vZZE6At3ZT8yqYuNCiz4kPMZM,Khoá đơn,ví thường,,1,1,1,Investin,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-E7AxNdStGFka5JQvpbYZEitr83idsy135ccHHiH5E7Bk,Khoá đơn,ví thường,,1,0,0,token 9hX59x…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-CxuuSEv67PzNkMxqCvHeDUr6HKaadoz8NhTfxbQSJnaG,Khoá đơn,ví thường,PDA của nirkXS… ← upgrade authority Acghq3…,1,0,0,token ANAxBy…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-DdGHYzBoTGJJZ4Npy1AHVuyZsfX89ShauiukqMt8sPRw,"Multisig, không time lock",Squads v3 2/6,,2,2,1,Zeta,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-DGrj885gy1PR7nfniJEQXz5t5Q3sB4Ww751ZZiZ71N4V,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,0,0,token CvB1zt…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-DroPw9ktneDps3dywJCBRVuWYQbVci7zDejnGajwZjmz,Khoá đơn,ví thường,,1,0,0,token DropTp…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-55VUchVexE3ujeCu8zB6qPhmyo1Lhg9ahAdHqn32P7W,"Multisig, không time lock","Squads v4 2/7, time lock 0",,1,0,0,token SW1TCH…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-E5EYqQy1uLA6NazC3RESmBAgXim4tEstnPgZoGEWEdn4,PDA của program bất biến,phụ thuộc logic program,PDA của BidUuh…,1,0,0,token 8UiPof…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-DEADSnUjTXBtYisWvBNGLuuBTxJKmQLLXFikREM5JZ9Y,Khoá đơn,ví thường,,6,6,1,GraveStake,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-6qfyGvoUqGB6AQ7xLc4pVwFNdgJSbAMkTtKkBXhLRiV1,"Multisig, không time lock",Squads v3 2/5,PDA của bubblegum ← upgrade authority bfQVv6…,1,0,0,token inL8PM…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-6dr28rRbccUZjHE5Y2b2NefRcVdj4zypymLTmcmJyN7B,Khoá đơn,ví thường,,5,0,0,"token D637bg…, token 89dkr9…, token 4LJni8…, token 2Rxduz… +1",0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-2wPvSjUGpWPGSodWVtAJYwnsEELiNjucCpcs7Mv3iCpr,Khoá đơn,ví thường,,1,0,0,token LiLyT8…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-2eiusJRgWkTrNUBau6wCFYLUYXWHhCYhUsofPVFJ6EWj,"Multisig, time lock dưới 24 giờ","Squads v4 2/3, time lock 2 giờ",,1,1,1,MINER,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 2nGwwzMPEaTPEaRHVFjVojHJeB8uaWnTMRCN22zrQWSL,"Multisig, không time lock","Squads v4 2/4, time lock 0",PDA của mp_sol_restaking ← upgrade authority 8MkoyT…,1,0,0,token mPsoLV…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-LJo29CutprQJVzLwfmVSJZCD4RaswBGNywJAL6V3Vbg,"Multisig, không time lock","Squads v4 3/5, time lock 0",,1,1,1,Armada Staking,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-JosCLY7dMXJFxjwj1sGArmDSKosAVzhKDHmwdsZBe2K,Khoá đơn,ví thường,PDA của SANDsy… ← upgrade authority 2i4PUS…,1,0,0,token 4LJni8…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-2vDGN8umGQ6ULFqYPmCnb5mjkwkCa7phSTAXyJFtUNpt,"Multisig, không time lock",Squads v3 2/5,,1,0,0,token AMUwxP…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-J77Nq48nbq4Etf1voss38R3dTdR3yD7y5F6W6TaVHvmb,Khoá đơn,ví thường,PDA của CRATwL… ← upgrade authority ArX1vr…,2,0,0,token CASHVD…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-CwaUu6mzhTtv8T3777akAQEw57eCrHWcFShsKHq4xUod,Khoá đơn,ví thường,PDA của SANDsy… ← upgrade authority 2i4PUS…,1,0,0,token 89dkr9…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-Bos63vL4ve8v4Tm3kgNY3c4txDUrrv9kGNDDsSAqqxaJ,Khoá đơn,ví thường,PDA của 9N3yqa… ← upgrade authority 8d36iv…,1,0,0,token 59CwZq…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-BcAoCEdkzV2J21gAjCCEokBw5iMnAe96SbYo9F6QmKWV,Khoá đơn,ví thường,PDA của NirvHu… ← upgrade authority NNNiWp…,1,0,0,token 5DkzT6…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+2eiusJRgWkTrNUBau6wCFYLUYXWHhCYhUsofPVFJ6EWj,"Multisig, time lock dưới 24 giờ","Squads v4 2/3, time lock 2 giờ",,1,1,1,MINER,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+FfCRL34rkJiMiX5emNDrYp3MdWH2mES3FvDQyFppqgpJ,"Multisig, không time lock","Squads v4 2/3, time lock 0",PDA của Carrot Lend ← upgrade authority 3eUEKY…,1,0,0,token CRTx1J…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 AqboyxYWrAxb5jqULDqEdSETWVqVaE1tobs3KcfT62WR,Khoá đơn,ví thường,,1,0,0,token 8twuNz…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-AkbZvKxUAxMKz92FF7g5k2YLCJftg8SnYEPWdmZTt3mp,"Multisig, không time lock","Squads v4 2/5, time lock 0",PDA của restaking ← upgrade authority XEhpR3…,1,0,0,token nSoLnk…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-Aefrfa3ffaznptazDaDnAPK624UwvkujhJTWBCcCSofv,Khoá đơn,ví thường,,1,0,0,token CdqUsA…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-4cpnpiwgBfUgELVwNYiecwGti45YHSH3R72CPkFTiwJt,"Multisig, không time lock",Squads v3 6/10,PDA của The Vault Unstake Pool ← upgrade authority dPpFfa…,1,0,0,token Gekfj7…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-GeXibGhHiCPvtJKCGEKWHnHvGnk1tT3VfzYz8s5G3v4y,Khoá đơn,ví thường,PDA của SANDsy… ← upgrade authority 2i4PUS…,1,0,0,token EAsRTT…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-8VDnu7z7AFxbba3W9x5J6HCv1qXfnejSPJ2i8m4tUrGz,Khoá đơn,ví thường,,1,0,0,token BRLsMc…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-BMBazb5g4wVcNMcaPuxjVgMA8GmV65mY29ZxFRALEhdS,Khoá đơn,ví thường,,2,2,1,Beamable Network,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-8DggVrnn8RuNGj8GrUh7HqCx1sj7bA3rdUycumC4i5FY,Khoá đơn,ví thường,,1,0,0,token GNuooA…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-7cz5g4tv9PjQZpkWYZqUeEG2NuMo6MJwuoLKFfH6djA7,Khoá đơn,ví thường,PDA của Sunny ← upgrade authority 3F32Dr…,2,0,0,token SUNNYW…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-7eJiuqfoRMNx2T83jzjEMBFNY6gx7mS5MHJ5e44f3DGC,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/3, time lock 0",,2,2,1,Sablier Lockup,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-FKXrRSwG2ugEt1waao9P6UbnCZyNiBwHDj8m4nLfdteq,Khoá đơn,ví thường,PDA của SANDsy… ← upgrade authority 2i4PUS…,1,0,0,token D637bg…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-7gpj9cpzBBW9Ci1yMwWz7iGbQYpm5fZmadNQyrYsqch8,PDA của program bất biến,phụ thuộc logic program,PDA của jet ← upgrade authority 7R6FjP… ← PDA của JPGov2… ← upgrade authority 7R6FjP… ← PDA của JPGov2… ← upgrade authority 7R6FjP… ← PDA của JPGov2…,8,0,0,"token 5v8QVt…, token A9S9XV…, token G17Yu6…, token 7SXpzV…",0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-FPuYMuodknZuQKHA8Wp4PBbp52Qu8nK2oAuwedp2WfM3,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token UST98b…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 FRnCC8dBCcRabRv8xNbR5WHiGPGxdphjiRhE2qJZvwpm,Khoá đơn,ví thường,,1,0,0,token PRT88R…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 Fd2dn7G6Xk3Qg8h4tsjbKPPVHvQt6CVhNpfg1yeV692a,Khoá đơn,ví thường,,1,0,0,token DubwWZ…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-FfCRL34rkJiMiX5emNDrYp3MdWH2mES3FvDQyFppqgpJ,"Multisig, không time lock","Squads v4 2/3, time lock 0",PDA của Carrot Lend ← upgrade authority 3eUEKY…,1,0,0,token CRTx1J…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+FPuYMuodknZuQKHA8Wp4PBbp52Qu8nK2oAuwedp2WfM3,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token UST98b…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+CBrYRFyEwyn9gMPVFbRBwfcoU6JnViTEBaYyvFZGgZnc,Khoá đơn,ví thường,PDA của HEvunK… ← upgrade authority rjzXRi…,1,0,0,token Ez2zVj…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+FEjDoejip6exx1xaW38594PGjoEQCRn1vPuqCoEwPG4q,Khoá đơn,ví thường,,1,0,0,token BELA4U…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+FKXrRSwG2ugEt1waao9P6UbnCZyNiBwHDj8m4nLfdteq,Khoá đơn,ví thường,PDA của Lifinity V2 ← upgrade authority 2i4PUS…,1,0,0,token D637bg…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+Bos63vL4ve8v4Tm3kgNY3c4txDUrrv9kGNDDsSAqqxaJ,Khoá đơn,ví thường,PDA của 9N3yqa… ← upgrade authority 8d36iv…,1,0,0,token 59CwZq…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+BcAoCEdkzV2J21gAjCCEokBw5iMnAe96SbYo9F6QmKWV,Khoá đơn,ví thường,PDA của NirvHu… ← upgrade authority NNNiWp…,1,0,0,token 5DkzT6…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 CbxqZdi1EQneomjjkCkZBmsQenHxEEfs5nDiZxveYoGB,"Multisig, không time lock","Squads v4 2/6, time lock 0",,3,3,1,Access Protocol,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-Hajji6C5ME8qqf8bpLHeuChsYBtxgBH2Zp4JZYZzHbB5,Khoá đơn,ví thường,PDA của BgpEgX… ← upgrade authority 6dr28r…,1,0,0,token 2Rxduz…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-HNL7DHnNgC84j95fpUJ3W1WmiPrbKRT6M1YBQs74cYN3,"Multisig, không time lock","Squads v4 2/3, time lock 0",PDA của DEbrdG… ← upgrade authority BCTmaw… ← PDA của BRTbgH… ← upgrade authority 6EhmrJ…,1,0,0,token 3JgFwo…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-HUKERDCuCkF6ucPrbouLpHYWvZp1rcDW5PgaUisXooFn,Khoá đơn,ví thường,,2,0,0,token 6jAHVB…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-Gq5an4FHyTght92zUF1RjNoZ8Pms7md7hRfGVHeswZku,"Multisig, không time lock",Squads v3 6/10,PDA của The Vault Unstake Pool ← upgrade authority dPpFfa…,1,0,0,token 6umRHt…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-AYr7KpiwZN3Za38TMtsXhbdv52UGdVCTgGA8cWk9vCKW,PDA của program bất biến,phụ thuộc logic program,PDA của BfkWpq…,1,0,0,token Bk8DCF…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-AEgVGZorfAt2yG3WkWDjDDqBPYZxU6hr2KoNynXWaqDh,PDA của program bất biến,phụ thuộc logic program,PDA của JPEngB… ← upgrade authority 7R6FjP… ← PDA của JPGov2… ← upgrade authority 7R6FjP… ← PDA của JPGov2… ← upgrade authority 7R6FjP… ← PDA của JPGov2…,2,0,0,token JET6zM…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-H5rmot8ejBUWzMPt6E44h27xj5obbSz3jVuK4AsJpHmv,"Multisig, không time lock",Squads v3 6/10,PDA của The Vault Unstake Pool ← upgrade authority dPpFfa…,1,0,0,token sSo1wx…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+C7fTwGuR5udyhJ5VudyLgqPUE5C1xJPpqN5RVEQXvozK,"Multisig, time lock dưới 24 giờ","Squads v4 6/10, time lock 12 giờ",PDA của Jupiter Lend ← upgrade authority A4CcB3…,1,0,0,token 7T1qPZ…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+5MogdgJwD5EHmVCXHHa4TFoj8p1PoCaK9PQ9qgfrRsPC,Khoá đơn,ví thường,,1,0,0,token E5ndSk…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+55VUchVexE3ujeCu8zB6qPhmyo1Lhg9ahAdHqn32P7W,"Multisig, không time lock","Squads v4 2/7, time lock 0",,1,0,0,token SW1TCH…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+CxuuSEv67PzNkMxqCvHeDUr6HKaadoz8NhTfxbQSJnaG,Khoá đơn,ví thường,PDA của nirkXS… ← upgrade authority Acghq3…,1,0,0,token ANAxBy…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+CwaUu6mzhTtv8T3777akAQEw57eCrHWcFShsKHq4xUod,Khoá đơn,ví thường,PDA của Lifinity V2 ← upgrade authority 2i4PUS…,1,0,0,token 89dkr9…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+EYvYDfkYTSwDVRGRF26vZZE6At3ZT8yqYuNCiz4kPMZM,Khoá đơn,ví thường,,1,1,1,Investin,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+En7WfkbmCeQGBd8ANkzg7BewKXuQFNRGs6i5cbJ3tNbJ,Khoá đơn,ví thường,,10,0,0,"token 93qLFc…, token 562Cd8…, token 4VXQrt…, token 2hzQ4s… +1",0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+EwWpia5t9Twiwdi8ghK8e8JHaf6ShNU9jmoYpvdZhBwC,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token UST8SC…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+FDGtFWVhEb1zxnaW2FzogeGDxLoAV7Cu9XdNYPEVwqt,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",PDA của add_decimals ← upgrade authority EVmbDJ…,2,0,0,token KUANeD…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+ErhVBareJbH4EzhB3iepa6nEPWMCvPW6ASq1ZnMgjpPA,"Multisig, không time lock",Squads v3 3/6,PDA của AFX6h6… ← upgrade authority FMAU2H…,1,0,0,token SoLW9m…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+4cpnpiwgBfUgELVwNYiecwGti45YHSH3R72CPkFTiwJt,"Multisig, không time lock","Squads v4 4/7, time lock 0",PDA của stkitr… ← upgrade authority 8VE2uJ…,1,0,0,token Gekfj7…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 prodFQ6LXjfZ2Whm45ocY6c8QfH8kSybW1wFPfb7XHf,Khoá đơn,ví thường,,1,1,1,Allstake,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+snDvRgVnaNG4mVJ4AFzhUUU7kgNtfQMkJiv4v66DDqx,Khoá đơn,ví thường,,1,0,0,token 4dmKkX…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+E7AxNdStGFka5JQvpbYZEitr83idsy135ccHHiH5E7Bk,Khoá đơn,ví thường,,1,0,0,token 9hX59x…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+E5EYqQy1uLA6NazC3RESmBAgXim4tEstnPgZoGEWEdn4,PDA của program bất biến,phụ thuộc logic program,PDA của BidUuh…,1,0,0,token 8UiPof…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+4f1XgkC1dSvvovZ9EU85pY8pwNdJRhqy7jjq188b1DjJ,PDA của program bất biến,phụ thuộc logic program,PDA của 5TeGDB…,1,0,0,token BdUJuc…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+DEADSnUjTXBtYisWvBNGLuuBTxJKmQLLXFikREM5JZ9Y,Khoá đơn,ví thường,,6,6,1,GraveStake,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+DdGHYzBoTGJJZ4Npy1AHVuyZsfX89ShauiukqMt8sPRw,"Multisig, không time lock",Squads v3 2/6,,2,2,1,Zeta,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+DGrj885gy1PR7nfniJEQXz5t5Q3sB4Ww751ZZiZ71N4V,"DAO, chờ từ 24 giờ","DAO chờ 72 giờ (biểu quyết 72 giờ, hold-up 0)",,1,0,0,token CvB1zt…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+DqzgtWxMbJfbm3kTyNQkBWtzoGskzzh2u9oeaJDwExUg,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/16, time lock 0",,2,0,0,token opbrKS…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+DroPw9ktneDps3dywJCBRVuWYQbVci7zDejnGajwZjmz,Khoá đơn,ví thường,,1,0,0,token DropTp…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+GeXibGhHiCPvtJKCGEKWHnHvGnk1tT3VfzYz8s5G3v4y,Khoá đơn,ví thường,PDA của Lifinity V2 ← upgrade authority 2i4PUS…,1,0,0,token EAsRTT…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+Gq5an4FHyTght92zUF1RjNoZ8Pms7md7hRfGVHeswZku,PDA chưa tìm được program,,,1,0,0,token 6umRHt…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 9y1kUCucGkxPKPtCCdYNWCBoj6v7LKfGGXE8Ri4iaNHN,Khoá đơn,ví thường,,1,0,0,token z3dn17…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 A6goKEuLkwp4WAsA3zUREczWRWAWRDPpcFFunkEvhwgD,PDA của program bất biến,phụ thuộc logic program,PDA của chopmf…,1,0,0,token 1ogCso…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-snDvRgVnaNG4mVJ4AFzhUUU7kgNtfQMkJiv4v66DDqx,Khoá đơn,ví thường,,1,0,0,token 4dmKkX…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-5PmpMzWjraf3kSsGEKtqdUsCoLhptg4yriZ17LKKdBBy,PDA của program bất biến,phụ thuộc logic program,PDA của Helius Staked SOL,2,0,0,token 5PmpMz…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-5MogdgJwD5EHmVCXHHa4TFoj8p1PoCaK9PQ9qgfrRsPC,Khoá đơn,ví thường,,1,0,0,token E5ndSk…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
-9LcmMfufi8YUcx83RALwF9Y9BPWZ7SqGy4D9VLe2nhhA,"Multisig, không time lock","Squads v4 4/7, time lock 0",PDA của stkitr… ← upgrade authority 8VE2uJ…,1,0,0,token BonK1Y…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
 5bdTBFsokyZKet8DZ1fRf9rG61vBHN3wVaQARSxHX7QK,Khoá đơn,ví thường,,1,0,0,token APTtJy…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+AEgVGZorfAt2yG3WkWDjDDqBPYZxU6hr2KoNynXWaqDh,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của JPEngB… ← upgrade authority 7R6FjP… ← PDA của JPGov2… (tự quản),2,0,0,token JET6zM…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+AYr7KpiwZN3Za38TMtsXhbdv52UGdVCTgGA8cWk9vCKW,PDA của program bất biến,phụ thuộc logic program,PDA của BfkWpq…,1,0,0,token Bk8DCF…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+5PmpMzWjraf3kSsGEKtqdUsCoLhptg4yriZ17LKKdBBy,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/2, time lock 0",PDA của G2E4eo… ← upgrade authority 7w4s9k…,2,0,0,token 5PmpMz…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+AkbZvKxUAxMKz92FF7g5k2YLCJftg8SnYEPWdmZTt3mp,"Multisig, không time lock","Squads v4 2/5, time lock 0",PDA của restaking ← upgrade authority XEhpR3…,1,0,0,token nSoLnk…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+Aefrfa3ffaznptazDaDnAPK624UwvkujhJTWBCcCSofv,Khoá đơn,ví thường,,1,0,0,token CdqUsA…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+BMBazb5g4wVcNMcaPuxjVgMA8GmV65mY29ZxFRALEhdS,Khoá đơn,ví thường,,2,2,1,Beamable Network,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+HUKERDCuCkF6ucPrbouLpHYWvZp1rcDW5PgaUisXooFn,Khoá đơn,ví thường,,2,0,0,token 6jAHVB…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+H5rmot8ejBUWzMPt6E44h27xj5obbSz3jVuK4AsJpHmv,Khoá đơn,ví thường,PDA của 992xQL… ← upgrade authority boxTQY…,1,0,0,token sSo1wx…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+8VDnu7z7AFxbba3W9x5J6HCv1qXfnejSPJ2i8m4tUrGz,Khoá đơn,ví thường,,1,0,0,token BRLsMc…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+HNL7DHnNgC84j95fpUJ3W1WmiPrbKRT6M1YBQs74cYN3,"Multisig, không time lock","Squads v4 2/3, time lock 0",PDA của DEbrdG… ← upgrade authority BCTmaw… ← PDA của BRTbgH… ← upgrade authority 6EhmrJ…,1,0,0,token 3JgFwo…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+9LcmMfufi8YUcx83RALwF9Y9BPWZ7SqGy4D9VLe2nhhA,"Multisig, không time lock","Squads v4 4/7, time lock 0",PDA của stkitr… ← upgrade authority 8VE2uJ…,1,0,0,token BonK1Y…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+8DggVrnn8RuNGj8GrUh7HqCx1sj7bA3rdUycumC4i5FY,Khoá đơn,ví thường,,1,0,0,token GNuooA…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+81xGAvJ27ZeRThU2JEfKAUeT4Fx6qCCd8WHZpujZbiiG,"Multisig, không time lock","Squads v4 3/7, time lock 0",PDA của perpetuals ← upgrade authority dhfZwJ…,2,0,0,token NUZ3FD…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+7soLRvyi4khrbaCyLoBH3QGMVnGEuetTVME7B96Qz5re,"Multisig, không time lock","Squads v4 3/5, time lock 0",PDA của Mooncake ← upgrade authority AbkPd7…,1,0,0,token J1wnHd…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+7rXYtcws1sHW5Hhgx79AeMQYGfTtREzyvWq63FVpSyUY,Khoá đơn,ví thường,,1,1,1,DevFridge,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+7eJiuqfoRMNx2T83jzjEMBFNY6gx7mS5MHJ5e44f3DGC,Multisig 1 chữ ký (như khoá đơn),"Squads v4 1/3, time lock 0",,2,2,1,Sablier Lockup,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+7gpj9cpzBBW9Ci1yMwWz7iGbQYpm5fZmadNQyrYsqch8,"PDA tự quản (logic program, chưa đọc người ký)",program tự nâng cấp qua PDA của nó,PDA của jet ← upgrade authority 7R6FjP… ← PDA của JPGov2… (tự quản),8,0,0,"token 5v8QVt…, token A9S9XV…, token G17Yu6…, token 7SXpzV…",0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+Hajji6C5ME8qqf8bpLHeuChsYBtxgBH2Zp4JZYZzHbB5,Khoá đơn,ví thường,PDA của BgpEgX… ← upgrade authority 6dr28r…,1,0,0,token 2Rxduz…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+6qfyGvoUqGB6AQ7xLc4pVwFNdgJSbAMkTtKkBXhLRiV1,"Multisig, không time lock",Squads v3 2/5,PDA của bubblegum ← upgrade authority bfQVv6…,1,0,0,token inL8PM…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+2vDGN8umGQ6ULFqYPmCnb5mjkwkCa7phSTAXyJFtUNpt,"Multisig, không time lock",Squads v3 2/5,,1,0,0,token AMUwxP…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+7cz5g4tv9PjQZpkWYZqUeEG2NuMo6MJwuoLKFfH6djA7,Khoá đơn,ví thường,PDA của Sunny ← upgrade authority 3F32Dr…,2,0,0,token SUNNYW…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+6dr28rRbccUZjHE5Y2b2NefRcVdj4zypymLTmcmJyN7B,Khoá đơn,ví thường,,5,0,0,"token D637bg…, token 89dkr9…, token 4LJni8…, token 2Rxduz… +1",0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+2wPvSjUGpWPGSodWVtAJYwnsEELiNjucCpcs7Mv3iCpr,Khoá đơn,ví thường,,1,0,0,token LiLyT8…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+JosCLY7dMXJFxjwj1sGArmDSKosAVzhKDHmwdsZBe2K,Khoá đơn,ví thường,PDA của Lifinity V2 ← upgrade authority 2i4PUS…,1,0,0,token 4LJni8…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+J77Nq48nbq4Etf1voss38R3dTdR3yD7y5F6W6TaVHvmb,Khoá đơn,ví thường,PDA của CRATwL… ← upgrade authority ArX1vr…,2,0,0,token CASHVD…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+2zdUCf89KtwUHaJK7QY5X4A1hixe4EZxaGVYPyZF3EMD,"Multisig, time lock dưới 24 giờ","Squads v4 3/5, time lock 10 giờ",PDA của Exponent Yield Exchange ← upgrade authority 2tX7aH…,1,0,0,token 8H3tZ7…,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp
+LJo29CutprQJVzLwfmVSJZCD4RaswBGNywJAL6V3Vbg,"Multisig, không time lock","Squads v4 3/5, time lock 0",,1,1,1,Armada Staking,0.0,0.0,0.0,0.0,0.0,0.0,,Thấp

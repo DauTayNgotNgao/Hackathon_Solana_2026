@@ -20,19 +20,15 @@
    316
   ],
   [
-   "luat_tai_lieu",
-   16
-  ],
-  [
    "osec_verify",
    82
+  ],
+  [
+   "luat_tai_lieu",
+   16
   ]
  ],
  "deep_by_reason": [
-  [
-   "random",
-   1933
-  ],
   [
    "seed",
    407
@@ -40,14 +36,18 @@
   [
    "shares_authority",
    593
+  ],
+  [
+   "random",
+   4808
   ]
  ],
  "deployer_found": [
-  2925,
-  2933
+  5797,
+  5808
  ],
  "idl": [
-  508
+  777
  ],
  "bytecode": [
   5729,
@@ -92,7 +92,7 @@
   ],
   [
    "pda_unknown",
-   194
+   178
   ],
   [
    "squads_v3",
@@ -100,7 +100,7 @@
   ],
   [
    "spl_governance",
-   9
+   25
   ]
  ],
  "pools": [
@@ -248,31 +248,25 @@
   [
    "cao_mo_hinh",
    "mo_hinh",
-   444
+   455
   ],
   [
    "unknown",
    "khong_ung_vien",
-   1610
+   4012
   ],
   [
    "unknown",
    "mo_hinh",
-   449
+   900
   ],
   [
    "vua",
    "mo_hinh",
-   128
+   139
   ]
  ],
  "coverage_groups": [
-  [
-   "program",
-   5134288300.751542,
-   4244115869.3991346,
-   355
-  ],
   [
    "staking",
    3384094895.515467,
@@ -284,9 +278,84 @@
    604211604.4154444,
    null,
    31
+  ],
+  [
+   "program",
+   5134288300.751542,
+   4244115869.3991346,
+   355
   ]
  ],
  "credits_month": [
-  45879
- ]
+  46671
+ ],
+ "snapshot": {
+  "programdata_slot": "chưa ghi (chạy lại step1, step2)",
+  "programdata_time": "chưa ghi (chạy lại step1, step2)",
+  "defillama_time": "chưa ghi (chạy lại step1, step2)",
+  "sol_price": 57.03000000000001,
+  "git_commit": null,
+  "credits_this_run": null,
+  "credits_month": 46671,
+  "report_time": "2026-12-12T14:11:12"
+ },
+ "scores": {
+  "tvl_behind_keys": 6954148984.518148,
+  "token_behind_keys": 3945093816.298011,
+  "stablecoin_behind_keys": 1598396914.3382964,
+  "coverage_rule": 7466008549.486897,
+  "coverage_rule_model": 7466008549.486897,
+  "tvl_all": 9122594800.682465,
+  "eco_tvl_by_structure": {
+   "DAO, chờ từ 24 giờ": 1657080.2184266362,
+   "Khoá đơn": 279313843.3351652,
+   "Multisig 1 chữ ký (như khoá đơn)": 4028.0799269630747,
+   "Multisig, không time lock": 3807330642.02428,
+   "Multisig, time lock dưới 24 giờ": 1253075608.9235938,
+   "Multisig, time lock từ 24 giờ": 1152265430.069379,
+   "PDA chưa tìm được program": 8038216.000559663,
+   "PDA của program bất biến": 126608628.81062424,
+   "PDA tự quản (logic program, chưa đọc người ký)": 325855507.05619264
+  },
+  "eco_token_by_structure": {
+   "DAO, chưa đọc được thời gian chờ": 49332705.41080849,
+   "DAO, chờ từ 24 giờ": 1437238.9167068773,
+   "Khoá đơn": 572987222.5604548,
+   "Multisig 1 chữ ký (như khoá đơn)": 63639479.06644905,
+   "Multisig, không time lock": 1474535514.359381,
+   "Multisig, time lock dưới 24 giờ": 729712581.6954956,
+   "Multisig, time lock từ 24 giờ": 687748019.8585286,
+   "PDA chưa tìm được program": 0.0,
+   "PDA của program bất biến": 167213573.83812386,
+   "PDA tự quản (logic program, chưa đọc người ký)": 198487480.5920627
+  },
+  "n_keys": 462,
+  "key_tiers": {
+   "Thấp": 167,
+   "Vàng": 149,
+   "Đỏ": 144,
+   "Chưa xác định": 2
+  },
+  "authority_tiers": {
+   "Vàng": 486,
+   "Đỏ": 454,
+   "Thấp": 404,
+   "Chưa xác định": 2
+  },
+  "n_authorities": 1346,
+  "keys_by_structure": {
+   "Khoá đơn": 217,
+   "Multisig, không time lock": 113,
+   "DAO, chờ từ 24 giờ": 43,
+   "Multisig, time lock dưới 24 giờ": 20,
+   "Multisig, time lock từ 24 giờ": 19,
+   "Multisig 1 chữ ký (như khoá đơn)": 15,
+   "PDA tự quản (logic program, chưa đọc người ký)": 13,
+   "PDA của program bất biến": 11,
+   "DAO, chưa đọc được thời gian chờ": 6,
+   "PDA chưa tìm được program": 4,
+   "PDA chưa từng hoạt động": 2
+  },
+  "model_red": 203
+ }
 }

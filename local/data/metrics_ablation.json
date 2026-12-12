@@ -29,30 +29,30 @@
   },
   "luat_tailieu_lan": {
     "ten": "Luật + tài liệu + lan nhãn",
-    "n_cao": 629,
-    "n_cao_mo_hinh": 352,
+    "n_cao": 770,
+    "n_cao_mo_hinh": 493,
     "do_phu_tvl": 0.8184084367014057,
-    "gold_n_high": 60,
-    "gold_precision_high": 0.9166666666666666,
+    "gold_n_high": 68,
+    "gold_precision_high": 0.9117647058823529,
     "gold_ci_high": [
-      0.819,
-      0.964
+      0.821,
+      0.959
     ],
-    "gold_recall_high": 0.7160493827160493,
+    "gold_recall_high": 0.8024691358024691,
     "gold_source": "gold_labels.csv"
   },
   "day_du": {
     "ten": "Đầy đủ, có LightGBM",
-    "n_cao": 721,
-    "n_cao_mo_hinh": 444,
+    "n_cao": 732,
+    "n_cao_mo_hinh": 455,
     "do_phu_tvl": 0.8184084367014057,
-    "gold_n_high": 67,
-    "gold_precision_high": 0.9104477611940298,
+    "gold_n_high": 69,
+    "gold_precision_high": 0.9130434782608695,
     "gold_ci_high": [
-      0.818,
-      0.958
+      0.823,
+      0.96
     ],
-    "gold_recall_high": 0.8024691358024691,
+    "gold_recall_high": 0.8271604938271605,
     "gold_source": "gold_labels.csv"
   }
 }
