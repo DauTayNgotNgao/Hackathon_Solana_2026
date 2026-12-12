@@ -1,0 +1,58 @@
+{
+  "luat": {
+    "ten": "Chỉ luật (adapter, OtterSec)",
+    "n_cao": 265,
+    "n_cao_mo_hinh": 0,
+    "do_phu_tvl": 0.8172166930974616,
+    "gold_n_high": 37,
+    "gold_precision_high": 0.918918918918919,
+    "gold_ci_high": [
+      0.787,
+      0.972
+    ],
+    "gold_recall_high": 0.4567901234567901,
+    "gold_source": "gold_labels.csv"
+  },
+  "luat_tailieu": {
+    "ten": "Luật + tài liệu",
+    "n_cao": 277,
+    "n_cao_mo_hinh": 0,
+    "do_phu_tvl": 0.8184084367014057,
+    "gold_n_high": 37,
+    "gold_precision_high": 0.918918918918919,
+    "gold_ci_high": [
+      0.787,
+      0.972
+    ],
+    "gold_recall_high": 0.4567901234567901,
+    "gold_source": "gold_labels.csv"
+  },
+  "luat_tailieu_lan": {
+    "ten": "Luật + tài liệu + lan nhãn",
+    "n_cao": 629,
+    "n_cao_mo_hinh": 352,
+    "do_phu_tvl": 0.8184084367014057,
+    "gold_n_high": 60,
+    "gold_precision_high": 0.9166666666666666,
+    "gold_ci_high": [
+      0.819,
+      0.964
+    ],
+    "gold_recall_high": 0.7160493827160493,
+    "gold_source": "gold_labels.csv"
+  },
+  "day_du": {
+    "ten": "Đầy đủ, có LightGBM",
+    "n_cao": 721,
+    "n_cao_mo_hinh": 444,
+    "do_phu_tvl": 0.8184084367014057,
+    "gold_n_high": 67,
+    "gold_precision_high": 0.9104477611940298,
+    "gold_ci_high": [
+      0.818,
+      0.958
+    ],
+    "gold_recall_high": 0.8024691358024691,
+    "gold_source": "gold_labels.csv"
+  }
+}
