@@ -43,3 +43,30 @@ __pycache__/
 *.dump
 .DS_Store
 Thumbs.db
+
+# ===== Thêm khi tái cấu trúc monorepo =====
+# Phòng khi có thư mục local/ lọt vào trong một phần
+scanner/local/
+mcp/local/
+watcher/local/
+web/console/local/
+
+# Next.js / Node
+out/
+coverage/
+*.tsbuildinfo
+
+# Python
+.pytest_cache/
+
+# Rust / Anchor / Solana
+target/
+.anchor/
+test-ledger/
+*.so
+**/*-keypair.json
+**/id.json
+
+# Watcher
+*.sqlite
+*.sqlite3

@@ -1,3 +1,0 @@
-# Tuỳ chọn: mô hình ngôn ngữ nhỏ cho ngữ nghĩa IDL (all-MiniLM-L6-v2, ~90 MB, chạy CPU).
-# Không cài thì step4 tự dùng TF-IDF của scikit-learn.
-sentence-transformers==3.3.1
