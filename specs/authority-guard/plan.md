@@ -56,10 +56,17 @@ Seeds: `["proposal", guard, index: u64 LE]`.
 | `created_at`, `eta` | i64 | |
 | `approvals` | u8 | Bitmap theo vị trí guardian |
 | `status` | u8 | 0 Pending, 1 Executed, 2 Cancelled |
+| `fast_track` | bool | true nếu đã thực thi theo đường nhanh |
+| `executed_at` | i64 | 0 nếu chưa thực thi |
 
-Quy tắc ở `execute`: `status == Pending`, `now ≥ eta`, `proposal.mode_epoch == guard.mode_epoch`;
-nếu `by_guardian` thì số bit trong `approvals` phải ≥ threshold; nếu không phải guardian thì
-`guard.mode == Normal`. Nhờ `mode_epoch`, lockdown vô hiệu hoá mọi đề xuất cũ mà không phải duyệt từng cái.
+Quy tắc ở `execute`: `status == Pending`, `proposal.mode_epoch == guard.mode_epoch`, và một trong hai:
+- **Đường thường:** `now ≥ eta`; nếu `by_guardian` thì số bit trong `approvals` phải ≥ threshold;
+  nếu không phải guardian thì `guard.mode == Normal`.
+- **Đường nhanh:** `!by_guardian`, `guard.mode == Normal`, `guardian_count ≥ 2`,
+  `popcount(approvals) == guardian_count`. Khi đó ghi `fast_track = true`.
+
+Khi `UpdateConfig` thay danh sách guardian, Guard cũng tăng `mode_epoch`. Mọi đề xuất đang chờ mất hiệu lực
+và phải tạo lại, để phiếu cũ của một guardian đã bị gỡ không còn được tính. Nhờ `mode_epoch`, lockdown vô hiệu hoá mọi đề xuất cũ mà không phải duyệt từng cái.
 
 ## 3. CPI cho từng hành động
 

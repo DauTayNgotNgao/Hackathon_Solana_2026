@@ -18,6 +18,7 @@ Không deploy và không push (theo `CLAUDE.md`).
 - [ ] T1.2 `init_guard` và kiểm tra tham số. Test cho các giới hạn ở spec mục 5.4.
 - [ ] T1.3 `propose`, `approve`, `cancel`, `execute` với một hành động giả (`Noop`). Test AC1, AC2, AC9, AC10.
 - [ ] T1.4 `lockdown`, `mode_epoch`. Test AC3, AC4.
+- [ ] T1.5 Đường nhanh trong `execute`, trường `fast_track` và `executed_at`. Test AC12, AC13.
 
 ## Đợt 2: hành động thật
 

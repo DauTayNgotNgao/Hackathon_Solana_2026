@@ -67,7 +67,7 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 | `cancel` | Guardian bất kỳ; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
 | `lockdown` | Guardian bất kỳ (một người là đủ) | Đang ở Normal | Chuyển sang Lockdown; mọi đề xuất của operator đều không thực thi được nữa |
 | `unlock` | Qua một proposal của guardian | Đủ threshold, quá `guardian_delay` | Về Normal, có thể kèm operator mới |
-| `execute` | Bất kỳ ai | `now ≥ eta`, đủ phiếu, chế độ vẫn hợp lệ | Thực hiện CPI |
+| `execute` | Bất kỳ ai | `now ≥ eta`, đủ phiếu, chế độ vẫn hợp lệ; hoặc đủ điều kiện đường nhanh (5.5) | Thực hiện CPI |
 
 Lý do một guardian là đủ để bật lockdown: lockdown chỉ đóng băng, không chuyển được tài sản.
 Nếu khoá guardian bị trộm kiểu thông thường, kẻ trộm chỉ làm dự án tạm dừng chứ không lấy được quyền.
@@ -85,6 +85,22 @@ Nếu khoá guardian bị trộm kiểu thông thường, kẻ trộm chỉ làm
 - `guardian_delay`: từ 0 đến 7 ngày. Mặc định 24 giờ.
 - Tối đa 5 guardian; `1 ≤ guardian_threshold ≤ số guardian`.
 
+### 5.5 Đường nhanh (fast track)
+
+Đề xuất của operator được thực thi ngay, không chờ `operator_delay`, khi **đủ tất cả** điều kiện sau:
+
+1. Guard đang ở Normal.
+2. Guard có **từ 2 guardian trở lên**.
+3. Đề xuất do operator tạo (`by_guardian = false`).
+4. **Toàn bộ** guardian đã `approve` (số bit trong `approvals` bằng `guardian_count`).
+
+Lý do an toàn: thời gian chờ chỉ để chống trường hợp khoá Ed25519 bị phá. Khi mọi khoá Falcon đã cùng ký,
+kẻ tấn công phải chiếm được hết các khoá Falcon thì mới đi đường nhanh được.
+Khi thực thi theo đường này, Proposal ghi `fast_track = true` để Scanner và Guard Watcher hiển thị.
+
+Khuyến nghị (spec không kiểm tra được): mỗi guardian do một người khác nhau giữ, khoá cất ở chỗ khác nhau.
+Đường nhanh dùng cho vá lỗi khẩn cấp, không dùng thay cho nâng cấp hằng ngày.
+
 ## 6. Tiêu chí chấp nhận
 
 Mỗi tiêu chí là một test bắt buộc.
@@ -100,7 +116,11 @@ Mỗi tiêu chí là một test bắt buộc.
    và lệnh `lockdown` nhận guardian là người ký.
 9. Không ai ngoài guardian và operator gọi được `propose`, `cancel` hay `lockdown`.
 10. `execute` gọi lại lần hai thì thất bại (không thực thi lặp).
-11. Thay operator hoặc guardian chỉ có hiệu lực sau delay.
+11. Thay operator hoặc guardian chỉ có hiệu lực sau delay, trừ khi đi đường nhanh.
+12. Đề xuất của operator có đủ phiếu của toàn bộ guardian (từ 2 trở lên) thì thực thi được ngay và ghi `fast_track = true`.
+13. Đường nhanh bị từ chối khi: Guard chỉ có 1 guardian, thiếu dù chỉ một phiếu, hoặc Guard đang Lockdown.
+
+Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đảm nhiệm (xem `specs/guard-watcher/`).
 
 ## 7. Phụ thuộc và rủi ro đã biết
 
