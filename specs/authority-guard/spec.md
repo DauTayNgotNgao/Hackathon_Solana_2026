@@ -1,0 +1,122 @@
+# Authority Guard: đặc tả (spec)
+
+Trạng thái: bản nháp v0.1, ngày 13/12/2026. Người phụ trách: Hưng.
+Quy tắc nền: `CLAUDE.md` ở gốc repo (chi phí 0 USD, không deploy, mỗi việc có test).
+
+## 1. Vấn đề
+
+Scanner (Phần 1) cho thấy phần lớn quyền nguy hiểm trên Solana (quyền nâng cấp program,
+quyền mint, quyền freeze, permanent delegate) đang nằm trong một ví Ed25519 hoặc trong
+multisig mà thành viên đều là ví Ed25519. Khi máy tính lượng tử suy ra được khoá riêng từ
+khoá công khai Ed25519 (Q-Day), kẻ tấn công ký được thay chủ và chiếm quyền ngay lập tức.
+
+Dự án không thể đổi sang chữ ký hậu lượng tử ở tầng giao thức vì Solana chưa hỗ trợ.
+Anza và Firedancer đã chọn Falcon, nhưng việc kích hoạt ở tầng mạng chưa có lịch.
+
+## 2. Mục tiêu
+
+Authority Guard là một program on-chain giữ hộ các quyền trên, sao cho:
+
+1. **Không ai chiếm quyền tức thì được, kể cả khi khoá Ed25519 đã lộ.** Mọi hành động của
+   khoá Ed25519 phải chờ một khoảng trễ (time lock).
+2. **Có lối thoát hậu lượng tử.** Một hoặc nhiều guardian dùng chữ ký Falcon-512 (qua Blueshift
+   Vector) có thể huỷ hành động đang chờ và khoá chế độ thường (lockdown) trong thời gian trễ đó.
+3. **Vận hành bình thường gần như không đổi.** Đội dự án vẫn dùng ví hoặc multisig hiện tại
+   làm operator, chỉ thêm thời gian chờ.
+4. **Tiếp nhận quyền an toàn.** Không thể chuyển quyền nhầm địa chỉ.
+
+## 3. Ngoài phạm vi (v0.1)
+
+- Ký hậu lượng tử ở tầng giao thức Solana.
+- Mint token hằng ngày qua Guard (mỗi lần mint đều phải chờ time lock nên không thực tế).
+  v0.1 chỉ giữ quyền và đổi quyền.
+- Quyền của stake pool, SPL Governance, Squads config authority. Ghi nhận để làm sau.
+- Tự động phát hiện Q-Day.
+- Đảm bảo an toàn cho mainnet: program và verifier Falcon đều **chưa được audit**.
+
+## 4. Vai trò
+
+| Vai trò | Là ai | Khoá | Bị lượng tử phá? |
+| --- | --- | --- | --- |
+| Operator | Ví hoặc vault Squads hiện tại của dự án | Ed25519 | Có |
+| Guardian | Tài khoản Vector của khoá Falcon-512 (một PDA) | Falcon-512 | Không (theo hiểu biết hiện nay) |
+| Authority PDA | PDA của Guard, là địa chỉ được ghi làm upgrade/mint authority | Không có khoá riêng | Không |
+| Bất kỳ ai | Gọi `execute` khi đủ điều kiện, trả phí giao dịch | Ed25519 | Không quan trọng: chỉ mất phí |
+
+Điểm then chốt: authority PDA không có khoá riêng, nên chỉ có logic của Guard mới ký thay được.
+Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc guardian (hậu lượng tử).
+
+## 5. Hành vi
+
+### 5.1 Chế độ
+
+- **Normal:** operator đề xuất, chờ `operator_delay`, rồi thực thi. Guardian có thể huỷ bất kỳ đề
+  xuất nào hoặc bật lockdown.
+- **Lockdown:** operator mất toàn bộ quyền. Chỉ guardian đề xuất được, cần đủ `guardian_threshold`
+  chữ ký và chờ `guardian_delay`. Muốn thoát lockdown cũng phải có đủ threshold guardian.
+
+### 5.2 Danh sách lệnh
+
+| Lệnh | Ai ký | Điều kiện | Kết quả |
+| --- | --- | --- | --- |
+| `init_guard` | Người tạo | Có từ 1 đến 5 guardian; threshold hợp lệ; delay nằm trong giới hạn | Tạo Guard và authority PDA |
+| `adopt_program` | Upgrade authority hiện tại | Program đúng loại upgradeable | Authority PDA thành upgrade authority (dùng `SetAuthorityChecked`) |
+| `adopt_mint` | Authority hiện tại của mint | Đúng token program | Authority PDA nhận quyền (MintTokens / FreezeAccount / PermanentDelegate) |
+| `propose` | Operator (Normal) hoặc guardian (Lockdown) | Hành động thuộc danh sách cho phép | Tạo Proposal, `eta = now + delay` |
+| `approve` | Guardian | Proposal đang chờ; chưa duyệt trước đó | Thêm phiếu |
+| `cancel` | Guardian bất kỳ; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
+| `lockdown` | Guardian bất kỳ (một người là đủ) | Đang ở Normal | Chuyển sang Lockdown; mọi đề xuất của operator đều không thực thi được nữa |
+| `unlock` | Qua một proposal của guardian | Đủ threshold, quá `guardian_delay` | Về Normal, có thể kèm operator mới |
+| `execute` | Bất kỳ ai | `now ≥ eta`, đủ phiếu, chế độ vẫn hợp lệ | Thực hiện CPI |
+
+Lý do một guardian là đủ để bật lockdown: lockdown chỉ đóng băng, không chuyển được tài sản.
+Nếu khoá guardian bị trộm kiểu thông thường, kẻ trộm chỉ làm dự án tạm dừng chứ không lấy được quyền.
+
+### 5.3 Hành động được phép (v0.1)
+
+- `UpgradeProgram { program, buffer, spill }`
+- `SetProgramAuthority { program, new_authority }`: chuyển quyền ra khỏi Guard (ví dụ khi Solana đã hỗ trợ Falcon gốc)
+- `SetTokenAuthority { mint, authority_type, new_authority }`
+- `UpdateConfig { operator?, guardians?, threshold?, operator_delay?, guardian_delay? }`
+
+### 5.4 Giới hạn tham số
+
+- `operator_delay`: từ 24 giờ đến 30 ngày. Mặc định 48 giờ. Với devnet và test cho phép tối thiểu 60 giây, bật bằng feature flag `devnet`.
+- `guardian_delay`: từ 0 đến 7 ngày. Mặc định 24 giờ.
+- Tối đa 5 guardian; `1 ≤ guardian_threshold ≤ số guardian`.
+
+## 6. Tiêu chí chấp nhận
+
+Mỗi tiêu chí là một test bắt buộc.
+
+1. Operator không thể thực thi đề xuất trước `eta`.
+2. Guardian huỷ đề xuất của operator trước `eta`, sau đó `execute` thất bại.
+3. Sau lockdown, mọi lệnh có chữ ký operator đều thất bại, kể cả `execute` đề xuất đã tạo trước đó.
+4. Ở Lockdown, đề xuất của guardian thiếu threshold thì không thực thi được.
+5. `adopt_program` thất bại nếu thiếu chữ ký của authority hiện tại.
+6. Sau `adopt_program`, upgrade authority đọc từ ProgramData đúng bằng authority PDA.
+7. `UpgradeProgram` qua Guard thay được bytecode trên local validator.
+8. Một guardian là tài khoản Vector Falcon-512: chuỗi `Advance` → `Passthrough(lockdown)` thành công
+   và lệnh `lockdown` nhận guardian là người ký.
+9. Không ai ngoài guardian và operator gọi được `propose`, `cancel` hay `lockdown`.
+10. `execute` gọi lại lần hai thì thất bại (không thực thi lặp).
+11. Thay operator hoặc guardian chỉ có hiệu lực sau delay.
+
+## 7. Phụ thuộc và rủi ro đã biết
+
+| Rủi ro | Mức | Cách xử lý |
+| --- | --- | --- |
+| Verifier Falcon-512 của Vector ghi "Unaudited, and not deployed" | Cao | Chỉ dùng trên localnet/devnet, tự deploy bản build của mình; ghi rõ trong demo |
+| Mỗi lần kiểm Falcon tốn khoảng 174K CU | Trung bình | Thêm lệnh tăng compute budget; đo thực tế |
+| Giao dịch giới hạn 1.232 byte; chữ ký Falcon dài 666 byte | Trung bình | Dùng address lookup table; giữ ít account trong lệnh của guardian |
+| Độ sâu CPI: Vector → Guard → loader | Trung bình | Có test riêng; nếu vượt giới hạn thì đổi thiết kế |
+| Squads Altitude (công bố 7/12/2026) làm việc gần tương tự cho multisig | Sản phẩm | Khác biệt: Guard giữ trực tiếp từng quyền, dùng được với cả ví đơn lẻ, có time lock và lockdown, nối với kết quả Scanner |
+| Bản thân upgrade authority của Guard | Cao | Trên devnet do multisig của đội giữ; về lâu dài phải bất biến sau audit |
+| Khoá guardian bị trộm kiểu thông thường | Trung bình | Lockdown chỉ đóng băng; rút quyền cần đủ threshold |
+
+## 8. Câu hỏi còn mở (cần đội chốt)
+
+1. Có cần cho operator tự thoát lockdown sau một thời gian rất dài (ví dụ 90 ngày) để phòng mất hết khoá guardian không?
+   Bản nháp hiện trả lời là không.
+2. Có làm v0.1 cho Token-2022 permanent delegate không, hay chỉ làm upgrade, mint và freeze?
+3. Dùng Anchor hay Pinocchio? Bản nháp dùng Anchor cho nhanh.
