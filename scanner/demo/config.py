@@ -1,12 +1,11 @@
 """Đọc cấu hình từ <LOCAL_DIR>/secrets/.env. Không in giá trị bí mật ra màn hình."""
 import os
-from pathlib import Path
 
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[2]  # scanner/demo/config.py -> goc repo
-_local = Path(os.getenv("LOCAL_DIR", "local"))
-LOCAL_DIR = _local if _local.is_absolute() else (ROOT / _local).resolve()
+from .paths import ROOT, local_dir
+
+LOCAL_DIR = local_dir()
 load_dotenv(LOCAL_DIR / "secrets" / ".env")
 
 DATA_DIR = LOCAL_DIR / "data"

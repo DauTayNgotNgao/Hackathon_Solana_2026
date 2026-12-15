@@ -13,18 +13,28 @@ Mỗi dòng là một quyền trên một đối tượng (program hoặc mint).
 | `target` | Địa chỉ program, mint hoặc pool chịu quyền đó |
 | `project` | Slug dự án (theo DefiLlama) |
 | `confidence` | Mức tin cậy của nhãn dự án: `cao`, `cao_mo_hinh`, `vua`… |
-| `key` | Khoá thực sự nắm quyền sau khi lần qua multisig, PDA (cần xác nhận) |
-| `v` | Giá trị bị đe doạ (USD), là giới hạn trên |
-| `pubkey` | Địa chỉ được ghi làm authority on-chain (cần xác nhận) |
-| `key_type` | `wallet`, `squads_v3`, `squads_v4`, `spl_governance`, `pda_unknown`… |
-| `owner_program` | Program sở hữu account của `pubkey` |
-| `multisig` | Địa chỉ multisig, nếu có |
-| `threshold`, `n_members` | Ngưỡng ký và số thành viên multisig |
-| `time_lock_s` | Time lock tính bằng giây |
+| `key` | Địa chỉ authority ghi nhận trên chain |
+| `v` | Cận trên theo USD. Ô trống là chưa biết, số 0 là giá trị đã biết |
+| `source`, `listed_by` | Nguồn nhãn và dự án liệt kê mint (nếu có) |
+| `bucket`, `price` | Nhóm giá trị và giá token khi có dữ liệu |
+| `m`, `n`, `time_lock_seconds` | Ngưỡng ký, số thành viên và thời gian chờ khi xác định được |
+| `detail`, `chain`, `note` | Bằng chứng về cấu trúc, chuỗi controller và ghi chú cần xác minh |
 | `structure` | Mô tả cấu trúc khoá bằng lời |
 | `k_pq`, `k_active`, `k_power` | Các hệ số trong công thức rủi ro |
 | `risk` | Điểm rủi ro |
-| `tier` | Hạng: `Đỏ`, `Vàng`, `Thấp` |
+| `tier` | Đỏ, Vàng, Thấp hoặc Chưa xác định |
+| `pq_status` | `unverified` khi chưa có chứng thực PQ và đang giả định k_pq = 1 |
+| `has_missing`, `missing_reasons` | Cờ thiếu dữ liệu và các mã lý do phân cách bằng dấu chấm phẩy |
+
+Khi thiếu V, ô `risk` để trống. Nếu thiếu bằng chứng về controller, điểm tính được vẫn có thể đi kèm hạng Chưa xác định.
+Trong `key_scores.csv`, cột `known_*` chỉ cộng phần đã biết. Tổng của nhóm giá trị chưa đủ dữ liệu để trống.
+
+### Tra cứu upgrade authority
+
+Bước 5 ghi `local/data/program_risk.json` phiên bản 1. Trường `snapshot` lưu nguồn, slot và thời điểm.
+Trường `programs` ánh xạ program ID sang kết quả kèm `evidence` và `missing_reasons`.
+CLI, MCP và x402 cùng đọc file này. Trạng thái `revoked` đòi hỏi bản ghi ProgramData khớp có authority null.
+Thiếu bản ghi trả về `insufficient_data`. Program ngoài snapshot trả về `not_found`.
 
 ## 2. JSON cho Console và MCP (chưa có; Scanner sẽ tạo)
 
