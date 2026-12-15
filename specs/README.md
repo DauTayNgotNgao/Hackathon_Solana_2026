@@ -13,5 +13,5 @@ Mỗi phần có một thư mục, gồm ba file theo kiểu spec-driven develop
 | `authority-guard/` | Program giữ quyền, time lock, guardian Falcon, đường nhanh |
 | `migration-console/` | Web tra rủi ro và chuyển quyền vào Guard |
 | `guard-watcher/` | Bot theo dõi Guard và báo động |
-| `scanner/` | (chưa có) |
+| [scanner/](scanner/spec.md) | Báo cáo Risk và tra cứu snapshot qua CLI, MCP, x402 · [Thiết kế](scanner/plan.md) · [Kiểm thử](scanner/tasks.md) |
 | `mcp/` | (chưa có) |
