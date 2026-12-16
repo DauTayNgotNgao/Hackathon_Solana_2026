@@ -1,0 +1,149 @@
+import Database from "better-sqlite3";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+import { watcherDirectory } from "./config.js";
+
+export interface Intent {
+  subject: `proposal:${bigint}` | `epoch:${number}` | `transition:${string}`;
+  event: string;
+  reminder: string;
+  channel: "telegram" | "discord";
+  destination: string;
+  message: string;
+  expiresAt?: bigint;
+}
+
+export type Delivery = Intent & { id: number; guard: string; claim: string };
+export interface Outbox {
+  claim(now: number, after: number): Delivery | undefined;
+  finish(item: Delivery, sentAt: number | null): void;
+}
+export type Sender = (destination: string, message: string) => Promise<void>;
+
+export async function dispatch(store: Outbox, senders: Record<Intent["channel"], Sender>, now = Date.now) {
+  let after = 0;
+  let failed = 0;
+  for (;;) {
+    const item = store.claim(now(), after);
+    if (!item) return failed;
+    after = item.id;
+    try {
+      await senders[item.channel](item.destination, item.message);
+    } catch {
+      store.finish(item, null);
+      failed++;
+      continue;
+    }
+    store.finish(item, now());
+  }
+}
+
+export class WatcherStore {
+  private readonly db: Database.Database;
+
+  constructor(directory = watcherDirectory()) {
+    mkdirSync(directory, { recursive: true });
+    this.db = new Database(resolve(directory, "watcher.sqlite"));
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS snapshot (
+        guard TEXT, subject TEXT, data TEXT NOT NULL, PRIMARY KEY(guard, subject)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS ack (
+        guard TEXT, proposal TEXT, actor TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(guard, proposal)
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS credit (
+        month TEXT PRIMARY KEY, local INTEGER NOT NULL, others INTEGER NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS outbox (
+        id INTEGER PRIMARY KEY, guard TEXT NOT NULL, subject TEXT NOT NULL CHECK(length(subject)>0),
+        event TEXT NOT NULL, reminder TEXT NOT NULL, channel TEXT NOT NULL, destination TEXT NOT NULL,
+        message TEXT NOT NULL, claim TEXT, lease_until INTEGER, sent_at INTEGER,
+        UNIQUE(guard, subject, event, reminder, channel, destination)
+      ) STRICT;
+    `);
+    if (!this.db.prepare("SELECT 1 FROM pragma_table_info('outbox') WHERE name='expires_at'").get()) {
+      this.db.exec("ALTER TABLE outbox ADD COLUMN expires_at INTEGER");
+    }
+  }
+
+  close() { this.db.close(); }
+
+  usage(month: string) {
+    const row = this.db.prepare("SELECT local, others FROM credit WHERE month=?").get(month);
+    return (row as { local: number; others: number } | undefined) ?? { local: 0, others: 0 };
+  }
+
+  reserve(month: string, others: number, cost: number, budget: number) {
+    if (![others, cost, budget].every(Number.isSafeInteger) || others < 0 || cost < 1 || budget < 1 || budget > 1_000_000) {
+      throw new Error("Invalid credit values");
+    }
+    const allowed = this.db.transaction(() => {
+      this.db.prepare(`INSERT INTO credit VALUES (?,0,?)
+        ON CONFLICT(month) DO UPDATE SET others=max(others, excluded.others)`).run(month, others);
+      return this.db.prepare(`UPDATE credit SET local=local+?
+        WHERE month=? AND local+others+? <= ?`).run(cost, month, cost, Math.floor(budget * 4 / 5)).changes;
+    }).immediate();
+    if (!allowed) throw new Error("Credit limit reached");
+  }
+
+  firstSent(guard: string, index: bigint) {
+    return this.db.prepare(`SELECT min(sent_at) FROM outbox
+      WHERE guard=? AND subject=? AND event IN ('E1','E2') AND reminder='initial'`)
+      .pluck().get(guard, `proposal:${index}`) as number | null;
+  }
+
+  private cancelReminders(guard: string, index: string) {
+    this.db.prepare(`DELETE FROM outbox WHERE guard=? AND subject=? AND sent_at IS NULL
+      AND (event='E10' OR (event IN ('E1','E2') AND reminder!='initial'))`)
+      .run(guard, `proposal:${index}`);
+  }
+
+  save(guard: string, subject: string, data: string, intents: readonly Intent[], stopped: bigint[] = []) {
+    this.db.transaction(() => {
+      this.db.prepare(`INSERT INTO snapshot VALUES (?,?,?)
+        ON CONFLICT(guard,subject) DO UPDATE SET data=excluded.data`).run(guard, subject, data);
+      for (const index of stopped) this.cancelReminders(guard, String(index));
+      const insert = this.db.prepare(`INSERT INTO outbox (guard,subject,event,reminder,channel,destination,message,expires_at)
+        VALUES (@guard,@subject,@event,@reminder,@channel,@destination,@message,@expiresAt)
+        ON CONFLICT(guard,subject,event,reminder,channel,destination) DO NOTHING`);
+      for (const intent of intents) {
+        if (intent.event === "E7" && !/^epoch:\d+$/.test(intent.subject)) throw new Error("Missing lockdown epoch");
+        const repeat = intent.event === "E10" || (["E1", "E2"].includes(intent.event) && intent.reminder !== "initial");
+        if (repeat && this.acknowledged(guard, intent.subject.slice("proposal:".length))) continue;
+        insert.run({ ...intent, guard, expiresAt: intent.expiresAt ?? null });
+      }
+    }).immediate();
+  }
+
+  snapshot(guard: string, subject: string) {
+    return this.db.prepare("SELECT data FROM snapshot WHERE guard=? AND subject=?").pluck().get(guard, subject);
+  }
+
+  acknowledge(guard: string, proposal: string, actor: string, at: number) {
+    return this.db.transaction(() => {
+      const inserted = this.db.prepare("INSERT INTO ack VALUES (?,?,?,?) ON CONFLICT DO NOTHING")
+        .run(guard, proposal, actor, at).changes;
+      this.cancelReminders(guard, proposal);
+      return inserted === 1;
+    }).immediate();
+  }
+
+  acknowledged(guard: string, proposal: string) {
+    return Boolean(this.db.prepare("SELECT 1 FROM ack WHERE guard=? AND proposal=?").get(guard, proposal));
+  }
+
+  claim(now: number, after: number) {
+    return this.db.prepare(`UPDATE outbox SET claim=?, lease_until=? WHERE id=(
+      SELECT id FROM outbox WHERE id>? AND sent_at IS NULL AND (lease_until IS NULL OR lease_until<=?)
+        AND (expires_at IS NULL OR expires_at > ?)
+      ORDER BY id LIMIT 1
+    ) RETURNING id, guard, subject, event, reminder, channel, destination, message, claim`)
+      .get(randomUUID(), now + 60_000, after, now, Math.floor(now / 1000)) as Delivery | undefined;
+  }
+
+  finish(item: Delivery, sentAt: number | null) {
+    this.db.prepare("UPDATE outbox SET sent_at=?, claim=NULL, lease_until=NULL WHERE id=? AND claim=?")
+      .run(sentAt, item.id, item.claim);
+  }
+}

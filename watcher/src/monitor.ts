@@ -1,0 +1,124 @@
+import { formatAlert, type AlertConfig } from "./alerts.js";
+import { type Address } from "@solana/kit";
+import { decodeMint, decodeProgramData, type Account } from "./decode.js";
+import { RpcUnavailable, type Clock, type MeteredRpc } from "./rpc.js";
+import type { Intent, WatcherStore } from "./store.js";
+
+type Contact = Pick<Intent, "channel" | "destination">;
+export type Watch = {
+  guard: Address;
+  target: Address;
+  expected: Address;
+  contacts: Contact[];
+  config?: AlertConfig;
+} & (
+  | { role: "upgrade"; programData: Address }
+  | { role: "mint" | "freeze" | "permanent_delegate" }
+);
+
+export interface Execution {
+  event: "E5" | "E6";
+  guard: Address;
+  target: Address;
+  action: string;
+  slot?: bigint;
+  verified: boolean;
+}
+
+interface State {
+  expected: Address;
+  authority: Address | null;
+  slot?: string;
+  revision: number;
+}
+
+type Storage = Pick<WatcherStore, "snapshot" | "save">;
+
+function evaluate(store: Storage, watch: Watch, account: Account, executions?: readonly Execution[]) {
+  const { guard, target, expected, role } = watch;
+  const subject = `${role}:${target}`;
+  const raw = store.snapshot(guard, subject);
+  const previous: State | undefined = typeof raw === "string" ? JSON.parse(raw) : undefined;
+  const observed = role === "upgrade" ? decodeProgramData(account) : { authority: decodeMint(account)[role] };
+  const slot = "slot" in observed ? observed.slot : undefined;
+  const priorSlot = previous?.slot === undefined ? undefined : BigInt(previous.slot);
+  if (slot !== undefined && priorSlot !== undefined && slot < priorSlot) return "stale";
+
+  const events: Intent[] = [];
+  const revision = (previous?.revision ?? 0) + 1;
+  function alert(event: string, detail: string) {
+    for (const contact of watch.contacts) {
+      events.push({
+        ...contact, subject: `transition:${subject}:${revision}`, event, reminder: "initial",
+        message: formatAlert(guard, event, "Khẩn cấp", "initial", watch.config, undefined, undefined, `${subject} ${detail}`),
+      });
+    }
+  }
+  if (observed.authority !== expected && (observed.authority !== previous?.authority || previous?.expected !== expected)) {
+    alert("E11", `PDA dự kiến ${expected}, authority quan sát ${observed.authority ?? "None"}`);
+  }
+
+  let correlation = "unchanged";
+  if (priorSlot === undefined) correlation = "baseline";
+  else if (slot !== undefined && slot > priorSlot) {
+    const matching = executions?.some((execution) =>
+      (execution.event === "E5" || execution.event === "E6") && execution.verified &&
+      execution.guard === guard && execution.target === target &&
+      execution.action === "UpgradeProgram" && execution.slot === slot);
+    correlation = matching ? "matched" : "unverified";
+    if (!matching) alert("E12", `slot ${priorSlot} → ${slot}, chưa xác minh thực thi tương ứng`);
+  }
+  const state: State = { expected, authority: observed.authority, slot: slot?.toString(), revision };
+  store.save(guard, subject, JSON.stringify(state), events);
+  return correlation;
+}
+
+export class AccountMonitor {
+  constructor(
+    private readonly rpc: Pick<MeteredRpc<Account | null>, "getMultipleAccounts">,
+    private readonly store: Storage,
+    private readonly clock: Pick<Clock, "now">,
+    private readonly operator: Contact,
+  ) {}
+
+  async poll(watch: Watch, executions?: readonly Execution[]) {
+    let account: Account | null;
+    try {
+      const program = watch.role === "upgrade";
+      const key = program ? watch.programData : watch.target;
+      [account] = await this.rpc.getMultipleAccounts([key], program ? { offset: 0, length: 45 } : undefined);
+    } catch (error) {
+      if (!(error instanceof RpcUnavailable)) {
+        this.resetOutage();
+        throw error;
+      }
+      this.recordOutage(watch);
+      return "rpc_failure";
+    }
+    this.resetOutage();
+    if (!account) return "account_missing";
+    return evaluate(this.store, watch, account, executions);
+  }
+
+  private resetOutage() {
+    const raw = this.store.snapshot("rpc", "outage");
+    if (raw !== undefined && raw !== "null") {
+      this.store.save("rpc", "outage", "null", []);
+    }
+  }
+
+  private recordOutage(watch: Watch) {
+    const now = this.clock.now();
+    const raw = this.store.snapshot("rpc", "outage");
+    const since: number = typeof raw === "string" ? JSON.parse(raw) ?? now : now;
+    const alerts: Intent[] = [];
+    if (now - since > 15 * 60_000) {
+      alerts.push({
+        ...this.operator, subject: `transition:outage:${since}`, event: "E13", reminder: "initial",
+        message: formatAlert(watch.guard, "E13", "Cảnh báo", "initial", watch.config, undefined, undefined,
+          "RPC lỗi liên tục quá 15 phút"),
+      });
+    }
+    this.store.save("rpc", "outage", JSON.stringify(since), alerts);
+  }
+}

@@ -1,25 +1,77 @@
 # Guard Watcher: danh sách việc (tasks)
 
 Mỗi việc: viết code kèm test, chạy test, báo lại đã đổi gì, đã chạy lệnh gì, kết quả, credit đã dùng.
-Không deploy, không push. Làm trên branch riêng, ví dụ `feat/guard-watcher`.
+Không deploy, không push. Làm trên `dev/mcp-watcher`.
+
+## Kiểm toán bàn giao ngoại tuyến
+
+Node 24.20.0, npm 11.19.0, SAMPLE_LIMIT=100. [Lệnh tái hiện](../../watcher/README.md). Lint, typecheck, build và 47/47 test đạt. Chưa chạy dịch vụ thật. Không có credit thật.
+
+| AC | Bằng chứng | Trạng thái |
+| --- | --- | --- |
+| AC1 | W3.2 chưa có program và đề xuất devnet để đo 5 phút | Chưa chạy |
+| AC2–AC3 | [proposals.test.ts](../../watcher/test/proposals.test.ts) kiểm tra E1, E2 và hash sai hoặc thiếu | Đạt fixture |
+| AC4–AC5 | Cùng file, kiểm tra ETA, ack, dừng nhắc, E7 tới mọi đích và kịch bản HTTP loopback | Đạt với clock và sender giả |
+| AC6 | [accounts.test.ts](../../watcher/test/accounts.test.ts) kiểm tra đổi hoặc mất authority | Đạt tổng hợp |
+| AC7 | [watcher.test.ts](../../watcher/test/watcher.test.ts) và vòng poll trong proposals.test.ts mở lại SQLite sau gửi, lỗi một kênh và lockdown | Đạt local sau khi ghi thành công |
+| AC8 | accounts.test.ts kiểm tra E13, mốc 15 phút, phục hồi và quota | Đạt HTTP giả |
+| AC9 | [budget.test.ts](../../watcher/test/budget.test.ts) kiểm tra 30 ngày, watcher.test.ts kiểm tra dừng tại 80% qua restart | Đạt mô phỏng theo giả định §5 |
+| AC10 | Rà source, config example và AC14 trong watcher.test.ts, inject biến theo tên | Đạt kiểm tra tĩnh và fetch giả |
+| AC11 | Rà mã watcher/src và các import, không phát hiện thao tác ký hoặc tạo giao dịch | Kiểm tra tĩnh |
+| AC12–AC14 | watcher.test.ts kiểm tra budget, timeout, UTC, SQLite, lease, ack, config và adapter | Đạt local |
+| AC15–AC16 | accounts.test.ts kiểm tra decoder, SHA-256, E11–E13, đối chiếu E5/E6 | Đạt fixture. W1.3, W1.4, W1.7 còn mở |
+| AC17 | proposals.test.ts kiểm tra bigint, seed và bitmap. Chưa có IDL hoặc fixture thật để đối chiếu | Một phần, W2.1 mở |
+| AC18–AC20 | proposals.test.ts kiểm tra E1–E10, YAML đã ghim digest, nội dung và định tuyến | Đạt fixture. Chờ lệnh qua kênh thật và route Console |
+
+Mô hình AC9 đo 21.600 lô Guard + 21.600 lô Pending + 2.160 lô ProgramData + 2.160 lô mint + 30 Proposal mới + 30 buffer + 30 retry = 47.610 credit giả với giá 1 mỗi lần thử. Vòng demo riêng dùng 4 credit giả. Ngưỡng 80% có kiểm tra từ chối vượt trần và chặn gọi tiếp sau khi chạm trần. Tích hợp thật cần nguồn gom lô và số dùng chung đã loại phần local. Nếu tiến trình chết sau khi đích nhận tin và trước khi SQLite ghi thành công, worker có thể gửi lại sau khi lease hết hạn.
 
 ## Đợt 1: làm được ngay, chưa cần Authority Guard
 
-- [ ] W1.1 Khung `watcher/` (TypeScript, Vitest, ESLint), `watcher.config.example.yaml`, `README.md`.
-- [ ] W1.2 `rpc.ts`: bọc RPC, đếm credit theo bảng cấu hình, dừng ở 80%, thử lại khi lỗi. Test với RPC giả.
+- [x] W1.1 Khung `watcher/` (TypeScript, Vitest, ESLint), `watcher.config.example.yaml`, `README.md`.
+- [x] W1.2 `rpc.ts`: bọc RPC, đếm credit theo bảng cấu hình, dừng ở 80%, thử lại khi lỗi. Test với RPC giả.
 - [ ] W1.3 `decode.ts` cho ProgramData, buffer và mint (SPL Token, Token-2022). Test bằng account mainnet thật đã lưu làm fixture.
 - [ ] W1.4 `hash.ts`. Test so với kết quả `solana-verify get-executable-hash` trên một file `.so` mẫu.
-- [ ] W1.5 `store.ts` (SQLite trong `LOCAL_DIR`) và cơ chế không gửi trùng khi khởi động lại (AC7).
-- [ ] W1.6 `channels/telegram.ts`, `channels/discord.ts`, bộ gửi giả cho test.
+- [x] W1.5 `store.ts` (SQLite trong `LOCAL_DIR`) và cơ chế không gửi trùng khi khởi động lại (AC7).
+- [x] W1.6 `channels/telegram.ts`, `channels/discord.ts`, bộ gửi giả cho test.
 - [ ] W1.7 Sự kiện E11, E12, E13 (không phụ thuộc Guard): theo dõi một program devnet bất kỳ.
+
+- [x] AC12 kiểm tra ngưỡng 80%, giá, timeout, retry, phân lô và tháng UTC bằng RPC giả.
+- [x] AC13 kiểm tra snapshot, ack, outbox, lease và restart trên SQLite thật tạm.
+- [x] AC14 kiểm tra config và adapter bằng transport giả.
+
+**Bằng chứng Đợt 1**. Node 24.20.0, npm ci từ lockfile module. ESLint, typecheck và build đạt. Với SAMPLE_LIMIT=100, Vitest chạy một file [watcher.test.ts](../../watcher/test/watcher.test.ts) và đạt 13/13 test. AC7 kiểm tra mở lại DB SQLite thật sau thành công một kênh và lỗi một kênh. AC12 kiểm tra ngưỡng, chặn lần gọi vượt ngân sách, phân lô 100/100/1, backoff, timeout, hai kết nối SQLite, restart và đổi tháng UTC khi retry. AC13 bao gồm rollback snapshot và outbox, khóa riêng theo Guard, epoch, mốc nhắc và đích, cùng phục hồi lease. AC14 dùng cấu hình tạm và transport giả. Chi phí thực 0 credit. Mọi giá và số sử dụng đều là dữ liệu mô phỏng.
+
+AC9 đạt trong mô hình gom lô 30 ngày ở bảng kiểm toán. Tải thực tế chưa xác minh. Chưa có nguồn chi tiêu chung đáng tin cậy để chạy live. Bằng chứng AC4 và AC5 nằm ở Đợt 2.
+
+- [x] AC15 fixture tổng hợp cho loader v3, hai loại mint, dữ liệu hỏng và SHA-256 có padding.
+- [x] AC6/AC16 kiểm tra E11, baseline, đổi slot và tương quan E5/E6 theo Guard, program và slot.
+- [x] AC8 giả lập HTTP và clock, kiểm tra đúng 15 phút, quá 15 phút, phục hồi và quota.
+
+**Bằng chứng bổ sung W1.3, W1.4, W1.7**. Sau npm ci, lint, typecheck và build đạt. Với SAMPLE_LIMIT=100, Vitest đạt 22/22 test gồm 9 ca [accounts.test.ts](../../watcher/test/accounts.test.ts). AC15 dùng byte tổng hợp và vector SHA-256 của abc có padding. AC6, AC8, AC16 dùng HTTP loopback, đồng hồ giả, SQLite tạm và sender giả. Dữ liệu từ lệnh RPC giả đi qua MeteredRpc. Chi phí thực 0 USD và 0 credit.
+
+- W1.3 còn thiếu fixture mainnet đã lưu kèm nguồn, owner, địa chỉ account, slot và kết quả dự kiến.
+- W1.4 chưa xác minh với solana-verify get-executable-hash vì thiếu CLI trên PATH và file .so mẫu hợp lệ.
+- W1.7 chưa có bằng chứng theo dõi devnet. Cần program, địa chỉ ProgramData, PDA dự kiến và nguồn đối chiếu execution theo slot từ nhóm.
 
 ## Đợt 2: theo dõi Guard (dùng bộ giải mã viết tay theo plan của Authority Guard)
 
 - [ ] W2.1 Bộ giải mã Guard và Proposal viết tay + fixture tự tạo theo `specs/authority-guard/plan.md`.
-- [ ] W2.2 `diff.ts`: sinh E1–E10 từ hai ảnh chụp. Test bảng ca.
-- [ ] W2.3 `expectations.ts`: nạp YAML, khớp đủ tham số, quy tắc "chỉ hạ mức, không tắt". Test AC2, AC3.
-- [ ] W2.4 `alerts.ts`: định dạng tin, lịch báo lặp, `/ack`. Test AC4, AC5 với đồng hồ giả.
-- [ ] W2.5 Test tích hợp với RPC giả cho cả kịch bản tấn công.
+- [x] W2.2 `diff.ts`: sinh E1–E10 từ hai ảnh chụp. Test bảng ca.
+- [x] W2.3 `expectations.ts`: nạp YAML, khớp đủ tham số, quy tắc "chỉ hạ mức, không tắt". Test AC2, AC3.
+- [ ] AC17 kiểm tra giới hạn số, seed LE và cổng live. Chờ IDL để đối chiếu decoder thật.
+- [x] AC18 kiểm tra E1–E10, khoảng tăng, Pending thiếu, epoch và clock.
+- [x] AC19 kiểm tra digest, danh tính, thời hạn và tham số bằng YAML giả.
+**Bằng chứng W2.2 và W2.3**. Với SAMPLE_LIMIT=100, Vitest đạt 35/35 test trên ba file. ESLint, typecheck và build đạt. 13 ca [proposals.test.ts](../../watcher/test/proposals.test.ts) bao gồm AC2/AC3, AC18/AC19, E1–E10, fixture u64/i64, seed index LE, hai lô 100 và 1, thiếu account, restart, digest và phân phối qua outbox giả. AC17 đã kiểm tra phần fixture. 0 credit thật.
+
+**W2.1 và AC17 còn mở**. Chưa thấy IDL trong worktree. Cần owner Guard bàn giao layout đã xác nhận gồm discriminator, enum Action và payload, index đầu, program ID, cùng account có kết quả chuẩn. Khi có IDL, giải mã cùng mẫu, so từng trường với fixture dev, đối chiếu PDA và bitmap trước khi bật live. Đường nhận lệnh từ kênh thật còn chờ tích hợp.
+
+- [x] W2.4 `alerts.ts`: định dạng tin, lịch báo lặp, `/ack`. Test AC4, AC5 với đồng hồ giả.
+- [x] AC20 kiểm tra nội dung tin, giờ Việt Nam và UTC, hash và liên kết demo hoặc cấu hình.
+- [x] W2.5 Test tích hợp với RPC giả cho cả kịch bản tấn công.
+
+**Bằng chứng W2.4–W2.5**. Với SAMPLE_LIMIT=100, lint, typecheck, build và 46/46 test đạt. [Test proposal](../../watcher/test/proposals.test.ts) dùng SQLite tạm, clock giả và sender giả. AC4 kiểm tra mốc đúng biên, bỏ qua mốc, trùng E10, hạn ETA, ack theo kênh và Guard, hủy và thực thi. AC5 kiểm tra E7 qua tất cả đích, kể cả sau ack. AC7 kiểm tra restart giữa hai mốc và retry lỗi, AC20 kiểm tra giờ, hash và link demo. Vòng lặp gọi HTTP giả qua MeteredRpc bốn lần, ghi 4 credit mô phỏng trong riêng ca đó. Kiểm tra E1 → nhắc → E7 → restart → dừng nhắc. Chi phí thực 0 credit.
+
+Handler /ack chỉ nhận đầu vào local đã xác thực giả lập. Chưa có luồng nhận lệnh từ mạng hoặc route Console thật được chủ module xác nhận.
 
 ## Đợt 3: khi Authority Guard đã có IDL và chạy trên devnet
 

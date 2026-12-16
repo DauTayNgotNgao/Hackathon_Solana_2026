@@ -1,0 +1,24 @@
+rpc_url_env: WATCHER_RPC_URL
+telegram_token_env: TELEGRAM_BOT_TOKEN
+discord_webhook_env: DISCORD_WEBHOOK_URL
+credit_budget_monthly: <monthly_limit>
+prices:
+  getMultipleAccounts: <cost_per_attempt>
+timeout_ms: <timeout_ms>
+retries: <retry_count>
+backoff_ms: <initial_delay_ms>
+allowed_expecters: ["<authenticated_identity>"]
+expectation_approval:
+  actor: "<authenticated_identity>"
+  approved_at: "<trusted_unix_seconds>"
+  sha256: "<approved_file_sha256>"
+guards:
+  - address: "<guard_address>"
+    name: "<project_name>"
+    explorer_url: "<https_template_with_{guard}>"
+    console_url: "<https_template_with_{guard}_and_{index}>"
+    guardians:
+      - address: "<guardian_address>"
+        primary: { channel: telegram, destination: "<chat_id>" }
+        additional: [{ channel: discord, destination: "<webhook_alias>" }]
+        identities: [{ channel: telegram, userId: "<authenticated_user_id>" }]
