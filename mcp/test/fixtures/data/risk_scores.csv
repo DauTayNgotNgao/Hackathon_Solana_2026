@@ -1,0 +1,7 @@
+﻿tier,target,risk,pq_status,authority_type,project,key,m,n,time_lock_seconds,key_type,source,detail,v,chain,missing_reasons
+Thấp,US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx,0,unverified,upgrade,Cùng dự án,gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5,2,3,0,squads_v4,fixture,"Kiểm tra, ""tại chỗ""
+dòng tiếp",0,controller,
+
+Vàng,US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx,30,unverified,freeze,Cùng dự án,gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5,2,3,0,squads_v4,fixture,,30,,
+Chưa xác định,US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx,,,upgrade,,gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5,,,,,fixture,,50,,needs_verification
+Thấp,YMN9Qj5jPNp7j14VPcML1B6xGgcPWVZUGLFU3Mnyfaf,1,unverified,upgrade,Cùng dự án,gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5,2,3,5,squads_v4,fixture,,100,,
