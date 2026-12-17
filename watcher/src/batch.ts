@@ -47,6 +47,7 @@ export async function pollJobs({ jobs, clock, store, senders }: LoopOptions) {
     failed.add(job);
   }
 
+  store.suspendGuardDeliveries();
   for (const group of groups(jobs)) {
     const ready: Task[] = [];
     tasks.push(ready);
@@ -54,7 +55,6 @@ export async function pollJobs({ jobs, clock, store, senders }: LoopOptions) {
       const chunk = group.slice(start, start + 100);
       const first = chunk[0];
       const batch = first.batch;
-      for (const job of chunk) store.suspend(job.guard);
       let rows: readonly (Guard | null)[];
       try {
         rows = await observed(store, clock, first.health, first, async () =>

@@ -19,6 +19,7 @@ export interface Context {
 interface Tracked extends Schedule {
   index: bigint;
   proposal?: Proposal;
+  missing?: boolean;
 }
 interface Snapshot {
   guard: Guard;
@@ -148,7 +149,7 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
       if (due === "1h" || due === "12h") emit("E10", "Khẩn cấp", proposal, due);
       else if (due) emit(proposal.by_guardian ? "E2" : "E1", "Cảnh báo", proposal, due);
     }
-    pending.push({ ...tracked, proposal });
+    pending.push({ ...tracked, proposal, missing: incoming == null });
   }
 
   const known = previous?.pending ?? [];

@@ -345,3 +345,33 @@ it("AC4 rejects malformed, overflow, unknown and terminal ACKs", async () => {
   expect(f.ack("u0", "/ack 0")).toContain("Không có đề xuất");
   expect(f.counts()[1]).toBe(0);
 });
+
+it("AC4 denies ACK while the Pending row is missing and accepts after it returns", async () => {
+  const f = fixture(1);
+  await f.cycle();
+  const row = f.add(0);
+  await f.cycle();
+  const key = f.batch.proposalAddress(row.guard, row.index);
+  f.proposals.delete(key);
+  await f.cycle();
+  f.restart();
+  expect(f.ack("u0", "/ack 0")).not.toBe("Đã xem");
+  f.proposals.set(key, row);
+  await f.cycle();
+  expect(f.ack("u0", "/ack 0")).toBe("Đã xem");
+});
+
+it("AC5 AC13 does not retry to an absent Guard before checking current routes", async () => {
+  const f = fixture(2);
+  await f.cycle();
+  f.add(0);
+  f.state.failed = "t0";
+  await f.cycle();
+  f.restart();
+  f.state.failed = "";
+  f.add(1);
+  await f.cycle([f.jobs[1]]);
+  expect(f.messages.map(m => m.to)).toEqual(["t1"]);
+  await f.cycle();
+  expect(f.messages.map(m => m.to)).toEqual(["t1", "t0"]);
+});

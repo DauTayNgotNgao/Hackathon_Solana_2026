@@ -42,7 +42,7 @@ export function handleAck(
   }
   if (candidates.length > 1) return `Có nhiều Guard. Dùng /ack ${index} <Guard>`;
   const selection = candidates[0];
-  if (!selection?.pending.proposal) return "Không có đề xuất đang chờ";
+  if (!selection?.pending.proposal || selection.pending.missing) return "Không có đề xuất đang chờ";
   const { job, snapshot } = selection;
   const permitted = snapshot.guard.guardians.some((guardian: Address) =>
     job.routes.get(guardian)?.identities?.some((identity) =>

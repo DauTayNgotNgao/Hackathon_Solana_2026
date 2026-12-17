@@ -125,8 +125,10 @@ export class WatcherStore {
       .run(guard, `proposal:${index}`);
   }
 
-  suspend(guard: string) {
-    this.db.prepare("INSERT OR REPLACE INTO snapshot VALUES (?, 'polling', '1')").run(guard);
+  suspendGuardDeliveries() {
+    // A removed job cannot authorize delivery just because an older process queued it.
+    this.db.prepare(`INSERT OR IGNORE INTO snapshot (guard,subject,data)
+      SELECT guard,'polling','1' FROM snapshot WHERE subject='guard-fixture'`).run();
   }
 
   save(guard: string, subject: string, data: string, intents: readonly Intent[], stopped: bigint[] = [],
