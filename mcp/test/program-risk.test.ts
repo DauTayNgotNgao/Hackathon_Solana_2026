@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parseSnapshot } from "../src/risk-snapshot.js";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryProgramRisk } from "../src/program-risk.js";
@@ -35,5 +37,43 @@ describe("M1 program risk", () => {
       assessment_status: "assessed", missing_reasons: [],
       records: [{ risk: 0, tier: "Thấp", m: 2, n: 3, time_lock_seconds: 0, pq_status: "unverified" }],
     });
+  });
+});
+
+describe("AC2–AC4 Scanner JSON v1", () => {
+  const fixture = readFileSync(new URL("./fixtures/data/program_risk.json", import.meta.url), "utf8");
+  function parseRow(changes: Record<string, unknown>) {
+    const data = JSON.parse(fixture);
+    Object.assign(data.programs[first], changes);
+    return parseSnapshot(Buffer.from(JSON.stringify(data)));
+  }
+
+  it.each([
+    { authority_type: "mint" },
+    { assessment_status: "unknown" },
+    { missing_reasons: "missing_value" },
+    { risk: "0" },
+    { risk: null },
+    { tier: "invalid" },
+    { assessment_status: "revoked" },
+    { assessment_status: "insufficient_data", missing_reasons: [] },
+  ])("rejects an invalid upgrade assessment %j", (changes) => {
+    expect(parseRow(changes)).toEqual({ status: "invalid_snapshot", reason: "invalid_schema" });
+  });
+
+  it("keeps a known score with incomplete controller evidence", () => {
+    const row = {
+      assessment_status: "insufficient_data", risk: 5_000_000, tier: "Chưa xác định",
+      missing_reasons: ["missing_controller_programdata", "needs_verification"],
+    };
+    expect(parseRow(row)).toMatchObject({ status: "ready", data: { programs: { [first]: row } } });
+  });
+
+  it("rejects invalid UTF-8 and invalid program maps", () => {
+    expect(parseSnapshot(Buffer.from([255]))).toMatchObject({ reason: "invalid_json" });
+    for (const programs of [[], null, { invalid: JSON.parse(fixture).programs[first] }]) {
+      const input = { ...JSON.parse(fixture), programs };
+      expect(parseSnapshot(Buffer.from(JSON.stringify(input)))).toMatchObject({ reason: "invalid_schema" });
+    }
   });
 });

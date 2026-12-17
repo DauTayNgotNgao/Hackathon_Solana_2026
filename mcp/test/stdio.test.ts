@@ -46,9 +46,18 @@ it("ac5_discovers_and_calls_the_stdio_tool", async () => {
     expect(result.structuredContent).toMatchObject({
       snapshot: { source: "fixture", slot: 424242, snapshot_id: "offline-v1" },
       assessment_status: "assessed",
-      records: [{ target: programId, authority_type: "upgrade", evidence: { source: "fixture" } }],
+      missing_reasons: [],
+      records: [{
+        target: programId, authority_type: "upgrade", evidence: { source: "fixture" },
+        structure: "Khoá đơn", risk: 5_000_000, tier: "Đỏ", m: null, n: null,
+        time_lock_seconds: null, pq_status: null,
+      }],
     });
     expect(result.content).toEqual([{ type: "text", text: JSON.stringify(result.structuredContent) }]);
+    const changedCase = await client.callTool({
+      name: tool, arguments: { program_id: programId.replace("a", "A") },
+    });
+    expect(changedCase).toMatchObject({ isError: false, structuredContent: { assessment_status: "not_found" } });
     const absent = await client.callTool({ name: tool, arguments: { program_id: "1".repeat(32) } });
     expect(absent).toMatchObject({
       isError: false, structuredContent: { assessment_status: "not_found", records: [] },
@@ -66,12 +75,35 @@ it("ac6_rejects_extra_input_and_keeps_query_read_only", async () => {
   });
 });
 
-it.each([["broken", "invalid_snapshot"], ["missing", "missing_snapshot"]])(
+it("ac5 returns Scanner status and reasons through the same session", async () => {
+  await withServer(fixture, async (client) => {
+    for (const [program_id, status, reasons, tier] of [
+      ["YMN9Qj5jPNp7j14VPcML1B6xGgcPWVZUGLFU3Mnyfaf", "assessed", [], "Thấp"],
+      ["4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi", "insufficient_data", ["missing_value"], "Chưa xác định"],
+      ["8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR", "revoked", [], null],
+    ] as const) {
+      const result = await client.callTool({ name: tool, arguments: { program_id } });
+      expect(result).toMatchObject({
+        isError: false,
+        structuredContent: {
+          program_id, assessment_status: status, missing_reasons: reasons,
+          records: [{ tier, risk: status === "assessed" ? 0 : null }],
+        },
+      });
+    }
+  });
+});
+
+it.each([
+  ["broken", "invalid_snapshot", "invalid_json"],
+  ["schema", "invalid_snapshot", "invalid_schema"],
+  ["missing", "missing_snapshot", "missing_snapshot"],
+])(
   "ac5_safe_error_for_%s_snapshot",
-  async (directory, status) => {
+  async (directory, status, reason) => {
     await withServer(path(`./fixtures/${directory}/`), async (client) => {
       const response = await client.callTool({ name: tool, arguments: { program_id: "1".repeat(32) } });
-      expect(response).toMatchObject({ isError: true, structuredContent: { assessment_status: status, records: [] } });
+      expect(response).toMatchObject({ isError: true, structuredContent: { assessment_status: status, missing_reasons: [reason], records: [] } });
       expect(JSON.stringify(response)).not.toMatch(/program_risk|fixtures|ENOENT|stack/i);
     });
   },
