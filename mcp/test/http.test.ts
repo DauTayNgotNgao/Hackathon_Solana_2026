@@ -1,5 +1,6 @@
+import { facilitator, payer, receiptFor, transactionFor } from "./fake-facilitator.js";
 import { decodePaymentRequiredHeader, decodePaymentResponseHeader, encodePaymentSignatureHeader } from "@x402/core/http";
-import type { PaymentPayload, PaymentRequirements, SettleResponse } from "@x402/core/types";
+import type { PaymentPayload, SettleResponse } from "@x402/core/types";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -13,24 +14,20 @@ const asset = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
 let server: Awaited<ReturnType<typeof startMockHttp>>;
 let programId: string;
 const feePayer = "1".repeat(32);
-const transaction = Buffer.from("synthetic transaction only").toString("base64");
 let now: number;
-const verify = vi.fn(async (payment: PaymentPayload, terms: PaymentRequirements) => ({
-  isValid: payment.payload.transaction === transaction && terms.extra.memo === "risk:" + programId && now < 60_000,
-}));
-const settle = vi.fn(async (): Promise<SettleResponse> => ({
-  success: true, network, transaction: "mock-only",
-}));
+let mock: ReturnType<typeof facilitator>;
+let verify: typeof mock.verify;
+let settle: typeof mock.settle;
 
 beforeEach(async () => {
   vi.stubEnv("LOCAL_DIR", "mcp/test/fixtures");
   const snapshot = await readSnapshot();
   if (snapshot.status !== "ready") throw new Error("Fixture unavailable");
   programId = Object.keys(snapshot.data.programs)[0];
-  verify.mockClear();
-  settle.mockClear();
+  mock = facilitator();
+  ({ verify, settle } = mock);
   now = 0;
-  server = await startMockHttp({ verify, settle, payTo, feePayer, amount: "1000", timeoutMs: 100 });
+  server = await startMockHttp({ ...mock, now: () => now });
 });
 
 afterEach(async () => {
@@ -50,6 +47,16 @@ function post(payment?: PaymentPayload, id = programId, batch = false, overrides
   return fetch(server.url, { method: "POST", headers, body: JSON.stringify(batch ? [body] : body) });
 }
 
+async function denied(response: Response, status = 409) {
+  expect(response.status).toBe(status);
+  expect(response.headers.has("payment-required")).toBe(false);
+  expect(response.headers.has("payment-response")).toBe(false);
+  expect(await response.json()).toEqual({ error: status === 409 ? "purchase_conflict" :
+    status === 403 ? "verification_failed" : "invalid_proof" });
+}
+
+const order = (payment: PaymentPayload) => server.orders.find(String(payment.accepted.extra.memo).slice(5));
+
 async function challenge(response: Response) {
   expect(response.status).toBe(402);
   expect(await response.json()).toEqual({ error: "payment_required" });
@@ -58,9 +65,9 @@ async function challenge(response: Response) {
   expect(required).toMatchObject({
     x402Version: 2,
     resource: { url: server.url.href },
-    accepts: [{ scheme: "exact", network, asset, payTo, amount: "1000", extra: { feePayer, memo: "risk:" + programId } }],
+    accepts: [{ scheme: "exact", network, asset, payTo, amount: "1000", extra: { feePayer, memo: expect.stringMatching(/^risk:[a-f0-9-]{36}$/) } }],
   });
-  return { x402Version: 2, resource: required.resource, accepted: required.accepts[0], payload: { transaction } };
+  return { x402Version: 2, resource: required.resource, accepted: required.accepts[0], payload: { transaction: transactionFor(required.accepts[0].extra.memo) } };
 }
 
 it("ac7_advertises_devnet_usdc_payment_over_mcp_http and ac8_releases_result_only_after_payment_verification", async () => {
@@ -73,7 +80,7 @@ it("ac7_advertises_devnet_usdc_payment_over_mcp_http and ac8_releases_result_onl
       const headers = new Headers(init?.headers);
       headers.set("PAYMENT-SIGNATURE", encodePaymentSignatureHeader(proof));
       const paid = await fetch(input, { ...init, headers });
-      expect(decodePaymentResponseHeader(paid.headers.get("PAYMENT-RESPONSE")!)).toEqual({ success: true, network, transaction: "mock-only" });
+      expect(decodePaymentResponseHeader(paid.headers.get("PAYMENT-RESPONSE")!)).toEqual(receiptFor(proof));
       return paid;
     },
   });
@@ -93,24 +100,24 @@ it("ac7_advertises_devnet_usdc_payment_over_mcp_http and ac8_releases_result_onl
 it("ac8 rejects changed terms, resource, invalid proof, verifier failure and replay", async () => {
   const payment = await challenge(await post());
   for (const field of ["amount", "payTo", "asset", "network", "scheme"]) {
-    await challenge(await post({ ...payment, accepted: { ...payment.accepted, [field]: "wrong" } }));
+    await denied(await post({ ...payment, accepted: { ...payment.accepted, [field]: "wrong" } }), 400);
   }
-  await challenge(await post({ ...payment, resource: { url: "http://127.0.0.1/wrong" } }));
+  await denied(await post({ ...payment, resource: { url: "http://127.0.0.1/wrong" } }), 400);
   const otherProgram = await post(payment, "1".repeat(32));
   expect(otherProgram.status).toBe(200);
   expect((await otherProgram.json()).result.structuredContent.assessment_status).toBe("not_found");
-  await challenge(await post({ ...payment, x402Version: 1 }));
+  await denied(await post({ ...payment, x402Version: 1 }), 400);
   expect(verify).not.toHaveBeenCalled();
-  await challenge(await post({ ...payment, payload: { transaction: "d3Jvbmc=" } }));
+  await denied(await post({ ...payment, payload: { transaction: "d3Jvbmc=" } }), 403);
   verify.mockRejectedValueOnce(new Error("private verifier detail"));
   const failure = await post(payment);
   expect(failure.status).toBe(503);
   expect(await failure.json()).toEqual({ error: "service_unavailable" });
   expect(settle).not.toHaveBeenCalled();
   const attempts = await Promise.all([post(payment), post(payment)]);
-  expect(attempts.map(({ status }) => status).sort()).toEqual([200, 402]);
-  await challenge(attempts.find(({ status }) => status === 402)!);
-  await challenge(await post(payment));
+  expect(attempts.map(({ status }) => status).sort()).toEqual([200, 409]);
+  await denied(attempts.find(({ status }) => status === 409)!);
+  await denied(await post(payment));
   expect(settle).toHaveBeenCalledTimes(1);
 });
 
@@ -135,19 +142,21 @@ it("ac8 rejects invalid input, batch and missing or corrupt snapshot before paym
 it("ac8 refuses an expired synthetic transaction at the deadline", async () => {
   const payment = await challenge(await post());
   now = 60_000;
-  await challenge(await post(payment));
-  expect(verify).toHaveBeenCalledOnce();
+  await denied(await post(payment));
+  expect(verify).not.toHaveBeenCalled();
+  expect(order(payment)?.state).toBe("offered");
   expect(settle).not.toHaveBeenCalled();
 });
 
-it.each(["unavailable", "timeout", "unknown", "failed", "network", "amount"])(
+it.each(["unavailable", "timeout", "unknown", "failed", "network", "amount", "payer", "transaction"])(
   "ac8 withholds data and blocks replay after settlement %s", async (mode) => {
     const payment = await challenge(await post());
     settle.mockImplementationOnce(async () => {
       if (mode === "unavailable") throw new Error("private details");
       if (mode === "timeout") return new Promise<never>(() => {});
       return {
-        success: mode !== "failed", transaction: mode === "unknown" ? "" : "mock-only",
+        ...receiptFor(payment), success: mode !== "failed", payer: mode === "payer" ? "wrong" : payer,
+        transaction: mode === "unknown" ? "" : mode === "transaction" ? "wrong" : receiptFor(payment).transaction,
         network: mode === "network" ? "solana:invalid" : network,
         amount: mode === "amount" ? "999" : "1000",
       };
@@ -158,7 +167,9 @@ it.each(["unavailable", "timeout", "unknown", "failed", "network", "amount"])(
     expect(await response.json()).toEqual({
       error: mode === "unavailable" || mode === "timeout" ? "service_unavailable" : "settlement_unconfirmed",
     });
-    await challenge(await post(payment));
+    expect(order(payment)?.state).toBe("reconcile");
+    await denied(await post(payment));
+    expect(verify).toHaveBeenCalledTimes(1);
     expect(settle).toHaveBeenCalledOnce();
   },
 );
@@ -171,8 +182,9 @@ it("ac8 keeps a pending settlement exclusive for concurrent calls", async () => 
   settle.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; started(); }));
   const pending = post(payment);
   await entered;
-  await challenge(await post(payment));
-  finish({ success: true, network, transaction: "mock-only" });
+  await denied(await post(payment));
+  expect(order(payment)?.state).toBe("settling");
+  finish(receiptFor(payment));
   expect((await pending).status).toBe(200);
   expect(settle).toHaveBeenCalledOnce();
 });
@@ -216,4 +228,13 @@ it.each([
   }
   expect(verify).not.toHaveBeenCalled();
   expect(settle).not.toHaveBeenCalled();
+});
+
+it("ac8 settles at most once for two valid proofs on the same purchase", async () => {
+  const payment = await challenge(await post());
+  const other = { ...payment, payload: { transaction: transactionFor(payment.accepted.extra.memo, "b") } };
+  const both = await Promise.all([post(payment), post(other)]);
+  expect(settle).toHaveBeenCalledTimes(1);
+  expect(order(payment)?.state).toBe("paid");
+  expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
 });
