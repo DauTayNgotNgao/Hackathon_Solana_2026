@@ -1,6 +1,6 @@
 # MCP gateway (Phần 2a)
 
-Tool chỉ đọc `check_program_risk(program_id)` tra quyền upgrade trong CSV của Scanner. MCP stdio miễn phí. M3 thử x402 USDC devnet bằng verifier giả trên loopback. Chạy `npm test -- test/http.test.ts` từ mcp/ để kiểm tra HTTP 402 và phản hồi sau xác minh. Lệnh start vẫn chỉ mở stdio. Tích hợp devnet thực chờ verifier và điều khoản của nhóm. Demo chạy offline, không cần ví.
+Tool chỉ đọc `check_program_risk(program_id)` tra quyền upgrade trong snapshot JSON v1 của Scanner. MCP stdio miễn phí. M3 thử x402 USDC devnet bằng verifier giả trên loopback. Chạy `npm test -- test/http.test.ts` từ mcp/ để kiểm tra HTTP 402 và phản hồi sau xác minh. Lệnh start vẫn chỉ mở stdio. Tích hợp devnet thực chờ verifier và điều khoản của nhóm. Demo chạy offline, không cần ví.
 
 ## Chạy từ clone sạch
 
@@ -10,19 +10,31 @@ Dùng Node.js 24 và npm. Từ gốc repo trong PowerShell, chạy lần lượt
 Set-Location mcp
 npm ci
 $env:SAMPLE_LIMIT = '100'
-npm test
+npm run lint
 npm run typecheck
+npm test
 npm run build
 npm run demo
 ```
 
-Demo tự build rồi mở server qua client SDK, chọn ID từ dòng upgrade đầu tiên trong `test/fixtures/data/risk_scores.csv`, gọi tool và đóng kết nối. Fixture có hai bản ghi upgrade của cùng ID. Dòng thứ ba thiếu điểm nên kết quả tổng là `insufficient_data`. Xem `records[].evidence` và `missing_reasons` trong JSON mà client in ra.
+Demo mở server qua client SDK, tra khóa đơn hạng Đỏ trong `test/fixtures/data/program_risk.json` và đóng kết nối. Kết quả là `assessed`, điểm 5.000.000, không có ngưỡng ký hay thời gian chờ. Xem [ma trận AC](../specs/mcp/tasks.md).
 
-## Bàn giao offline
+## Dùng dữ liệu Scanner
 
-Đã chạy lại 28/28 test trên Node 24.20.0 và npm 11.19.0, gồm client SDK qua stdio và HTTP 127.0.0.1 với verifier giả. Demo stdio đã trả hai bản ghi, gồm điểm 0 và điểm thiếu. Module chưa có script lint. Xem [ma trận AC](../specs/mcp/tasks.md) để phân biệt kết quả local và các bước chờ tích hợp.
+Khi main chưa có exporter, dùng checkout Scanner của PR #2 riêng. Chạy bước 5 ở đó trên bản sao DuckDB đã qua bước 4. Đặt `LOCAL_DIR` của tiến trình MCP bằng đường dẫn tuyệt đối tới cùng thư mục dữ liệu, hoặc sao chép nguyên file `data/program_risk.json` sang `LOCAL_DIR/data/` của MCP và kiểm tra SHA-256. Không commit dữ liệu vận hành. Chỉ có CSV cũ thì chưa đủ để tra cứu.
 
-Hợp đồng [tại base](../docs/data-contract.md) mô tả CSV. CSV hiện có 19 cột, thiếu pubkey, key_type, ngưỡng ký, time lock và PQ. Reader giữ lý do thiếu. Mốc JSON v1 cần owner Scanner bàn giao snapshot sau migration, ánh xạ trường và kết quả chuẩn. Cần thống nhất cách dùng lại tool cùng tên và trường hợp nhiều dòng upgrade cùng target. x402 chỉ chạy trong bài thử với bằng chứng giả. Giá, verifier, tài khoản nhận và demo devnet còn chờ nhóm.
+Từ `mcp/`, có thể thử kết nối bằng fixture sau khi build.
+
+```powershell
+$env:LOCAL_DIR = 'mcp/test/fixtures'
+node dist/server.js
+```
+
+Để đọc snapshot riêng, thay giá trị trên trong cấu hình client. `npm run demo` luôn mở fixture. Server mặc định dùng `<repo>/local`, đường dẫn tương đối tính từ gốc repo.
+
+- Mỗi ID là một khóa phân biệt hoa thường trong `programs`. Đọc `structuredContent.assessment_status`, `missing_reasons` và `snapshot`. Với ID có trong file, `records[0].risk` và `records[0].tier` là điểm và hạng của Scanner. Điểm có thể bằng 0 hoặc null.
+- `assessed`, `insufficient_data` và `revoked` đến từ Scanner. ID hợp lệ ngoài danh sách trả `not_found`. Tool không tự tính lại điểm hoặc suy luận trạng thái từ m/n, thời gian chờ và PQ.
+- ID sai, tham số thừa, file thiếu hoặc lỗi trả `isError`. Xem [mã lỗi](../specs/mcp/spec.md). Không có cơ chế đọc CSV dự phòng.
 
 ## M3 và tiêu chí demo hackathon
 
@@ -40,7 +52,3 @@ Sau `npm run build` trong `mcp/`, cấu hình client chạy `node` với đối 
 Để thử fixture với client riêng, đặt biến môi trường `LOCAL_DIR=mcp/test/fixtures` cho tiến trình server.
 
 - Đặc tả và bằng chứng: [spec](../specs/mcp/spec.md), [plan](../specs/mcp/plan.md), [tasks](../specs/mcp/tasks.md).
-- Reader tìm `LOCAL_DIR/data/risk_scores.csv`. `LOCAL_DIR` tương đối tính từ gốc repo, mặc định là `local/`.
-
-- Đọc dữ liệu: `docs/data-contract.md`.
-- Quy tắc cho AI: `mcp/CLAUDE.md`.

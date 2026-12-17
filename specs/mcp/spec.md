@@ -39,7 +39,7 @@ Chỉ bật HTTP trong tiến trình kiểm thử có verifier giả. Khởi t�
 
 ## Tiêu chí chấp nhận
 
-- **AC1**. Tra đúng program và quyền upgrade, tra đúng một mục theo ID trong JSON v1.
+- **AC1**. Tra đúng một mục quyền upgrade theo program ID trong JSON v1.
 - **AC2**. Phân biệt hạng Thấp, thiếu dữ liệu đánh giá, không tìm thấy, file thiếu và file hỏng.
 - **AC3**. Giữ giá trị 0, thể hiện trường thiếu và lý do, phản ánh bằng chứng Scanner cho khóa, m-of-n, time lock và PQ.
 - **AC4**. Đầu ra dùng snapshot JSON v1 chính thức khớp kỳ vọng Scanner, kể cả `revoked` có bằng chứng.
