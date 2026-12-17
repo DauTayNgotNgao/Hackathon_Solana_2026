@@ -37,12 +37,4 @@ Trong `LOCAL_DIR/data/`, bước 5 ghi `report.html`, `risk_scores.csv`, `key_sc
 | `insufficient_data` | Thiếu bằng chứng, thiếu V, cần xác minh hoặc chưa có dòng chấm | 0 |
 | `revoked` | Đã quan sát ProgramData khớp với authority null | 0 |
 
-Khi thiếu bản ghi dùng `missing_programdata`. Đã có authority nhưng chưa có dòng điểm dùng `missing_upgrade_assessment`. Ghi chú cần duyệt thêm `needs_verification`. CLI và [MCP stdio](../../scanner/demo/mcp_server.py) dùng chung hàm chỉ đọc, không gọi RPC. MCP cung cấp `check_program_risk(program_id)`.
-
-## 4. HTTP x402 cho demo
-
-[Server](../../scanner/demo/x402_server.py) lắng nghe tại `127.0.0.1:4021`. Với `GET /check_program_risk?program_id=...`, ID sai trả 422 và thiếu file trả 503 trước bước thanh toán. Với yêu cầu hợp lệ, server trả 402 kèm `PAYMENT-REQUIRED`.
-
-[Client](../../scanner/demo/x402_client.py) đối chiếu x402 v2, URL tài nguyên, một lựa chọn duy nhất, cơ chế exact, Solana devnet, mint, số lượng nguyên theo đơn vị nhỏ nhất, người nhận và ví trả phí trước khi ký. Server kiểm tra người ký, người trả và kết quả xác minh. Client kiểm tra biên nhận `PAYMENT-RESPONSE` khi nhận HTTP 200.
-
-[Cấu hình demo](../../scanner/demo/x402_settings.py) đọc biến môi trường. Ví trả token phải khác ví nhận và ví trả phí. Keypair demo phải khớp địa chỉ cấu hình và nằm ngoài thư mục bí mật của Scanner. Có thể dùng facilitator ngoài hoặc facilitator trong tiến trình. Test dùng khóa sinh tạm và RPC giả lập. Việc tra cứu snapshot không yêu cầu giao dịch thật qua CLI hay MCP.
+Khi thiếu bản ghi dùng `missing_programdata`. Đã có authority nhưng chưa có dòng điểm dùng `missing_upgrade_assessment`. Ghi chú cần duyệt thêm `needs_verification`. CLI chỉ đọc snapshot, không gọi RPC.

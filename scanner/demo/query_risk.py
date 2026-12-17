@@ -1,4 +1,4 @@
-"""Tra upgrade authority trong snapshot báo cáo. Dùng chung query_program_risk cho CLI và MCP."""
+"""Tra upgrade authority trong snapshot báo cáo. CLI chỉ đọc file JSON do bước 5 xuất."""
 
 import argparse
 import json

@@ -27,19 +27,11 @@ Mỗi dòng dẫn tới một test trong `scanner/tests/`. Dấu chọn ghi nh�
 - [x] AC14 — `test_report_header_shows_source_from_snapshot_metadata`
 - [x] AC15 — `test_credits_require_a_valid_snapshot_time`
 
-### [CLI và MCP](../../scanner/tests/test_query_risk.py)
+### [CLI](../../scanner/tests/test_query_risk.py)
 
 - [x] AC9 — `test_revoked_requires_a_matching_observed_programdata_row`
 - [x] AC16 — `test_cli_and_shared_function_agree_with_fixture_csv`
 - [x] AC17 — `test_invalid_id_missing_snapshot_and_outside_program`
-- [x] AC18 — `test_mcp_stdio_returns_same_snapshot_results_as_cli`
-
-### [HTTP x402](../../scanner/tests/test_x402.py)
-
-- [x] AC19 — `test_payment_required_then_verify_settle_and_return_risk`
-- [x] AC20 — `test_wrong_payer_and_failed_settlement_do_not_return_risk`
-- [x] AC21 — `test_client_does_not_sign_when_terms_differ`
-- [x] AC22 — `test_loopback_with_sdk_facilitator_and_stub_devnet_rpc`
 
 ## Chạy lại trên Windows
 
@@ -47,11 +39,7 @@ Dùng Python 3.14 trên Windows x64. Mở PowerShell tại `scanner/`. Chuẩn b
 
 ```powershell
 $py = '..\.venv\Scripts\python.exe'
-& $py -m pip install -r requirements-mcp.txt
-$xenv = Join-Path $env:TEMP ('qe-x402-' + [guid]::NewGuid())
-& $py -m venv $xenv
-$xp = Join-Path $xenv 'Scripts\python.exe'
-& $xp -m pip install -r requirements-x402.txt
+& $py -m pip check
 ```
 
 Chạy test và demo trong cùng phiên PowerShell. Chọn thư mục mới trước khi nạp mẫu vì các module cấu hình có thể tạo thư mục dữ liệu ngay khi import.
@@ -61,7 +49,6 @@ $env:PYTHONUTF8 = '1'
 $env:SAMPLE_LIMIT = '100'
 $env:LOCAL_DIR = Join-Path $env:TEMP ('qe-test-' + [guid]::NewGuid())
 & $py -m unittest discover -s tests -v
-& $xp -m unittest tests.test_x402 -v
 $env:LOCAL_DIR = Join-Path $env:TEMP ('qe-fixture-' + [guid]::NewGuid())
 & $py -m demo.load_demo_fixture
 if ($LASTEXITCODE) { throw 'Không nạp được fixture' }
@@ -76,4 +63,4 @@ if ($LASTEXITCODE) { throw 'Không xuất được báo cáo' }
 | A | 5.000.000 | Vàng | `assessed` |
 | B | `null` | Chưa xác định | `insufficient_data`, lý do `missing_value` |
 
-Trong PR #2, môi trường Scanner và MCP chạy đạt 38 test và bỏ qua 4 test x402. Môi trường x402 chạy đạt riêng cả 4 test này. Tổng cộng 42 test khác nhau, 0 credit Helius. Kết quả chỉ bao phủ dữ liệu mẫu, RPC mô phỏng và HTTP loopback. Chưa kiểm chứng giao dịch thật hoặc dữ liệu live.
+Test fixture chỉ kiểm tra bước 5. Để kiểm tra cả bước 4, đặt `LOCAL_DIR` trỏ tới bản sao dữ liệu có DuckDB sau bước 3 và chạy lần lượt `& $py -m demo.step4_ml` và `& $py -m demo.step5_report`. So sánh các mục của `programs` trong `data/program_risk.json` theo ID, gồm điểm, hạng, trạng thái và lý do thiếu. Ghi riêng thời điểm tạo báo cáo và commit.

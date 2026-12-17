@@ -6,9 +6,9 @@
 
 Scanner hỗ trợ Python 3.14 trên Windows x64. Khi nâng thư viện, đối chiếu kết quả theo program ID trên cùng đầu vào.
 
-Người duyệt cần lần từ program tới quyền, khóa kiểm soát và giá trị dự án tại một thời điểm cụ thể. Người dùng CLI, MCP và HTTP cần nhận cùng kết quả khi đọc cùng ảnh chụp. Đặc tả này bao phủ bước 5, dữ liệu mẫu và các giao diện trong `scanner/` của PR #2.
+Người duyệt cần lần từ program tới quyền, khóa kiểm soát và giá trị dự án tại một thời điểm cụ thể. CLI tra cứu từng program trong ảnh chụp do bước 5 xuất.
 
-Báo cáo bao gồm quyền nâng cấp, mint, freeze, permanent delegate và quyền trên stake pool. Tra cứu theo program ID chỉ trả quyền nâng cấp. Gateway chung trong `mcp/`, xuất JSON riêng cho Console, theo dõi Guard và chuyển quyền on-chain nằm ngoài phạm vi này.
+Báo cáo bao gồm quyền nâng cấp, mint, freeze, permanent delegate và quyền trên stake pool. Tra cứu theo program ID chỉ trả quyền nâng cấp. Gateway, xuất JSON riêng cho Console, theo dõi Guard và chuyển quyền on-chain nằm ngoài phạm vi này.
 
 ## Cách đọc điểm
 
@@ -51,8 +51,3 @@ Nếu thiếu điểm, PDA chưa từng hoạt động hoặc chưa xác minh đ
 | AC15 | Chỉ tính credit của lượt chạy khi có mốc DefiLlama hợp lệ. Mốc thiếu hoặc sai trả giá trị chưa biết. |
 | AC16 | CLI và hàm tra cứu cho kết quả khớp CSV của fixture, giữ bằng chứng và không sửa file dữ liệu. |
 | AC17 | CLI phân biệt ID sai, thiếu snapshot và program ngoài snapshot bằng trạng thái và mã thoát. |
-| AC18 | MCP stdio công bố công cụ chỉ đọc và trả kết quả khớp CLI cho cả trường hợp đủ dữ liệu, thiếu dữ liệu và ngoài snapshot. |
-| AC19 | HTTP yêu cầu thanh toán trước khi trả kết quả. Sau xác minh và quyết toán thành công, kết quả khớp hàm tra cứu. |
-| AC20 | Sai người trả hoặc quyết toán thất bại trả HTTP 402 và không tiết lộ điểm. |
-| AC21 | Client từ chối ký khi điều khoản khác cấu hình. |
-| AC22 | Kiểm thử HTTP loopback với SDK và RPC mô phỏng đi qua mô phỏng, gửi và xác nhận giao dịch giả lập. |

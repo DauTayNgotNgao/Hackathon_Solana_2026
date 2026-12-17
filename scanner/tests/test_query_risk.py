@@ -1,8 +1,6 @@
 """Kiểm tra CLI đọc đúng dữ liệu và bằng chứng từ snapshot đã xuất."""
 
-import asyncio
 import csv
-from importlib.metadata import PackageNotFoundError, version
 import json
 import os
 from pathlib import Path
@@ -80,53 +78,6 @@ class TestQueryRisk(unittest.TestCase):
         outside = json.loads(self.run_module("demo.query_risk", OUTSIDE))
         self.assertEqual((outside["assessment_status"], outside["key"]), ("not_found", None))
         self.assertEqual(outside["snapshot"]["slot"], 424_242)
-
-    def test_mcp_stdio_returns_same_snapshot_results_as_cli(self):
-        try:
-            version("mcp")
-        except PackageNotFoundError:
-            self.skipTest("Cài requirements-mcp.txt để chạy test MCP.")
-        from mcp import Client, StdioServerParameters
-
-        self.build_snapshot()
-        cases = (
-            (PROGRAM_A, "assessed", 5_000_000, "Vàng"),
-            (PROGRAM_B, "insufficient_data", None, "Chưa xác định"),
-            (OUTSIDE, "not_found", None, None),
-        )
-        expected = {program_id: json.loads(self.run_module("demo.query_risk", program_id))
-                    for program_id, *_ in cases}
-        before = {path.relative_to(self.local_dir): path.stat().st_mtime_ns
-                  for path in self.local_dir.rglob("*")}
-        server = StdioServerParameters(
-            command=sys.executable,
-            args=["-m", "demo.mcp_server"],
-            cwd=Path(__file__).resolve().parents[1],
-            env={"LOCAL_DIR": str(self.local_dir), "PYTHONDONTWRITEBYTECODE": "1"},
-        )
-
-        async def verify():
-            async with asyncio.timeout(30), Client(server) as client:
-                tools = (await client.list_tools()).tools
-                self.assertEqual([tool.name for tool in tools], ["check_program_risk"])
-                tool = tools[0]
-                self.assertEqual(tool.input_schema["required"], ["program_id"])
-                self.assertEqual(tool.output_schema["type"], "object")
-                self.assertTrue(tool.annotations.read_only_hint)
-                self.assertFalse(tool.annotations.open_world_hint)
-                for program_id, status, score, tier in cases:
-                    with self.subTest(program_id=program_id):
-                        result = await client.call_tool("check_program_risk", {"program_id": program_id})
-                        self.assertFalse(result.is_error, result.content)
-                        payload = result.structured_content
-                        self.assertEqual(payload, expected[program_id])
-                        self.assertEqual(json.loads(result.content[0].text), payload)
-                        self.assertEqual((payload["assessment_status"], payload["risk"], payload["tier"]),
-                                         (status, score, tier))
-
-        asyncio.run(verify())
-        self.assertEqual(before, {path.relative_to(self.local_dir): path.stat().st_mtime_ns
-                                  for path in self.local_dir.rglob("*")})
 
     def test_revoked_requires_a_matching_observed_programdata_row(self):
         self.build_snapshot()

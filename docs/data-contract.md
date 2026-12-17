@@ -3,7 +3,7 @@
 File này mô tả dữ liệu mà một phần tạo ra và phần khác đọc. Đổi định dạng thì sửa file này trong cùng PR.
 Những dòng ghi "cần xác nhận" là mình đoán từ tên cột; người làm Scanner sửa lại cho đúng.
 
-## 1. `local/data/risk_scores.csv` (Scanner tạo; MCP và Console đọc)
+## 1. `local/data/risk_scores.csv` (Scanner tạo)
 
 Mỗi dòng là một quyền trên một đối tượng (program hoặc mint).
 
@@ -33,7 +33,7 @@ Trong `key_scores.csv`, cột `known_*` chỉ cộng phần đã biết. Tổng 
 
 Bước 5 ghi `local/data/program_risk.json` phiên bản 1. Trường `snapshot` lưu nguồn, slot và thời điểm.
 Trường `programs` ánh xạ program ID sang kết quả kèm `evidence` và `missing_reasons`.
-CLI, MCP và x402 cùng đọc file này. Trạng thái `revoked` đòi hỏi bản ghi ProgramData khớp có authority null.
+MCP và Console đọc file này. CLI cũng tra cứu trực tiếp theo program ID, phân biệt hoa thường. Trạng thái `revoked` đòi hỏi bản ghi ProgramData khớp có authority null.
 Thiếu bản ghi trả về `insufficient_data`. Program ngoài snapshot trả về `not_found`.
 
 ## 2. JSON cho Console và MCP (chưa có; Scanner sẽ tạo)
