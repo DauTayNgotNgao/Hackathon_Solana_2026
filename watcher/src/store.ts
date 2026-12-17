@@ -14,6 +14,14 @@ export interface Intent {
   expiresAt?: bigint;
 }
 
+export interface Checkpoint {
+  blocked?: { key: string; detail: string }[];
+  // Only supplied for an authenticated Guard observation.
+  routes?: Set<string>;
+  epoch?: number;
+  expected?: string;
+}
+
 export type Delivery = Intent & { id: number; guard: string; claim: string };
 export interface Outbox {
   claim(now: number, after: number): Delivery | undefined;
@@ -99,8 +107,33 @@ export class WatcherStore {
       .run(guard, `proposal:${index}`);
   }
 
-  save(guard: string, subject: string, data: string, intents: readonly Intent[], stopped: bigint[] = []) {
+  suspend(guard: string) {
+    this.db.prepare("INSERT OR REPLACE INTO snapshot VALUES (?, 'polling', '1')").run(guard);
+  }
+
+  save(guard: string, subject: string, data: string, intents: readonly Intent[], stopped: bigint[] = [],
+    checkpoint: Checkpoint = {}) {
     this.db.transaction(() => {
+      if (checkpoint.expected !== undefined && this.snapshot(guard, subject) !== checkpoint.expected) {
+        throw new Error("Guard changed during proposal read");
+      }
+      const archive = this.db.prepare("INSERT OR IGNORE INTO snapshot VALUES (?,?,?)");
+      for (const entry of checkpoint.blocked ?? []) archive.run(guard, entry.key, entry.detail);
+      if (checkpoint.routes) {
+        // Quarantine revoked destinations and obsolete mode transitions, including failed retries.
+        const pending = this.db.prepare(`SELECT * FROM outbox WHERE guard=? AND sent_at IS NULL
+          AND (event GLOB 'E[1-9]' OR event='E10')`).all(guard) as Delivery[];
+        for (const row of pending) {
+          const current = checkpoint.routes.has(JSON.stringify([row.channel, row.destination]));
+          const outdated = ["E7", "E8"].includes(row.event) && row.subject !== "epoch:" + checkpoint.epoch;
+          if (!current || outdated) {
+            archive.run(guard, "held:" + row.id + ":" + row.subject + ":" + row.event + ":" + row.reminder,
+              JSON.stringify(row));
+            this.db.prepare("DELETE FROM outbox WHERE id=?").run(row.id);
+          }
+        }
+        this.db.prepare("DELETE FROM snapshot WHERE guard=? AND subject='polling'").run(guard);
+      }
       this.db.prepare(`INSERT INTO snapshot VALUES (?,?,?)
         ON CONFLICT(guard,subject) DO UPDATE SET data=excluded.data`).run(guard, subject, data);
       for (const index of stopped) this.cancelReminders(guard, String(index));
@@ -120,8 +153,10 @@ export class WatcherStore {
     return this.db.prepare("SELECT data FROM snapshot WHERE guard=? AND subject=?").pluck().get(guard, subject);
   }
 
-  acknowledge(guard: string, proposal: string, actor: string, at: number) {
+  acknowledge(guard: string, proposal: string, actor: string, at: number, expected?: string) {
     return this.db.transaction(() => {
+      if (expected !== undefined && (this.snapshot(guard, "guard-fixture") !== expected ||
+          this.snapshot(guard, "polling") !== undefined)) return null;
       const inserted = this.db.prepare("INSERT INTO ack VALUES (?,?,?,?) ON CONFLICT DO NOTHING")
         .run(guard, proposal, actor, at).changes;
       this.cancelReminders(guard, proposal);
@@ -136,6 +171,8 @@ export class WatcherStore {
   claim(now: number, after: number) {
     return this.db.prepare(`UPDATE outbox SET claim=?, lease_until=? WHERE id=(
       SELECT id FROM outbox WHERE id>? AND sent_at IS NULL AND (lease_until IS NULL OR lease_until<=?)
+        AND (event NOT GLOB 'E[1-9]' AND event!='E10' OR NOT EXISTS
+          (SELECT 1 FROM snapshot s WHERE s.guard=outbox.guard AND s.subject='polling'))
         AND (expires_at IS NULL OR expires_at > ?)
       ORDER BY id LIMIT 1
     ) RETURNING id, guard, subject, event, reminder, channel, destination, message, claim`)

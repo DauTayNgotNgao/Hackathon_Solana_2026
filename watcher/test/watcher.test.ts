@@ -221,3 +221,22 @@ it("AC14 uses only injected credentials and fake fetch for both channels", async
   await expect(senders.discord("unknown", "world")).rejects.toThrow("Unknown Discord destination");
   expect(fake).toHaveBeenCalledTimes(5);
 });
+
+it("AC13 receipt before finish can duplicate exactly at lease expiry", async () => {
+  const send = vi.fn(async () => {});
+  store.save("a", "guard", "one", [initial]);
+  const first = store.claim(time, 0)!;
+  await send();
+  restart();
+  time += 59999;
+  await dispatch(store, { telegram: send, discord: send }, clock.now);
+  expect(send).toHaveBeenCalledTimes(1);
+  time++;
+  await dispatch(store, { telegram: send, discord: send }, clock.now);
+  expect(send).toHaveBeenCalledTimes(2);
+  store.finish(first, null);
+  restart();
+  time += 60000;
+  await dispatch(store, { telegram: send, discord: send }, clock.now);
+  expect(send).toHaveBeenCalledTimes(2);
+});

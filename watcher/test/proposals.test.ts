@@ -485,3 +485,114 @@ it("AC4 AC5 AC7 loop with metered fake RPC sends anomaly, reminder, lockdown and
   expect(sent[2]).toContain("after-1h");
   expect(store.usage("1970-01").local).toBe(4);
 });
+
+it.each([true, false])("P0.1 AC5 AC18 route restored before unlock=%s keeps observed lockdown", async (early) => {
+  const watch = addProposal();
+  await cycle(watch);
+  now += 3600;
+  await pollFixture(guard, watch.source, { ...watch, store, clock: fixtureClock });
+  guard = { ...guard, guardians: [operator, b], operator: a, mode: 1, mode_epoch: 2 };
+  watch.readGuard = async () => guard;
+  const result = await runCycle(options([watch]));
+  expect(result.failedDeliveries).toBe(0);
+  expect(sent.filter(x => x.includes(" E7 ")).map(x => x.split(" ")[0]).sort()).toEqual(["extra-1", "primary-1"]);
+  expect(sent.some(x => x.includes("after-1h"))).toBe(false);
+  store.close();
+  store = new WatcherStore();
+  const restoreRoute = () => { watch.routes = job(guard).routes; };
+  if (early) {
+    restoreRoute();
+    expect(await cycle(watch)).toEqual([]);
+  }
+  guard.mode = 0;
+  guard.mode_epoch++;
+  sent.length = 0;
+  await runCycle(options([watch]));
+  expect(sent.filter(x => x.includes(" E8 "))).toHaveLength(early ? 2 : 1);
+  restoreRoute();
+  expect(await cycle(watch)).toEqual([]);
+  expect(String(store.snapshot(a, "blocked:epoch:2:E7:initial:" + operator))).toContain("E7");
+});
+
+it("P0.2 AC4 removed guardian cannot ACK when no new route exists", async () => {
+  const watch = addProposal();
+  await cycle(watch);
+  guard.guardians = [operator];
+  guard.guardian_count = guard.guardian_threshold = 1;
+  guard.mode_epoch++;
+  guard.mode = 1;
+  sent.length = 0;
+  await runCycle(options([watch]));
+  expect(handleAck({ userId: "alice", channel: "telegram", text: "/ack " + start },
+    [watch], store, fixtureClock)).not.toBe("Đã xem");
+  expect(store.acknowledged(a, String(start))).toBe(false);
+  expect(sent).toEqual([]);
+  expect(String(store.snapshot(a, "blocked:epoch:2:E7:initial:" + operator))).toContain("E7");
+});
+
+it("P0.1 AC18 saves E7 despite proposal outage and catches up exactly once", async () => {
+  const watch = addProposal({ mode_epoch: 2 });
+  guard.mode = 1;
+  guard.mode_epoch++;
+  read.mockRejectedValueOnce(new Error("proposal"));
+  sent.length = 0;
+  expect((await runCycle(options([watch]))).failures).toEqual([a]);
+  expect(sent.filter(x => x.includes(" E7 "))).toHaveLength(4);
+  store.close();
+  store = new WatcherStore();
+  expect((await cycle(watch)).filter(x => x.includes(" E1 "))).toHaveLength(2);
+  expect(await cycle(watch)).toEqual([]);
+});
+
+it("P0.2 AC4 rejects an ACK racing a snapshot change", async () => {
+  const watch = addProposal();
+  await cycle(watch);
+  const race = { now: () => {
+    store.save(a, "guard-fixture", "{}", []);
+    return now * 1000;
+  } };
+  expect(handleAck({ userId: "alice", channel: "telegram", text: "/ack " + start },
+    [watch], store, race)).not.toBe("Đã xem");
+  expect(store.acknowledged(a, String(start))).toBe(false);
+});
+
+it("P0.2 AC4 current guardian may ACK a current pending despite another missing route", async () => {
+  const watch = addProposal({ mode_epoch: 2 });
+  guard.guardians = [operator, b];
+  guard.operator = a;
+  guard.mode_epoch = 2;
+  const result = await runCycle(options([watch]));
+  expect(result).toMatchObject({ blocked: 2, failures: [] });
+  const ack = (userId: string) => handleAck({ userId, channel: "telegram", text: "/ack " + start },
+    [watch], store, fixtureClock);
+  expect(ack("alice")).toContain("Không có quyền");
+  expect(ack("primary-1")).toContain("Không có quyền");
+  expect(ack("backup")).toBe("Đã xem");
+});
+
+it("P0.2 AC4 failed observations suspend ACK through restart and recover", async () => {
+  const watch = addProposal();
+  await cycle(watch);
+  const ack = () => handleAck({ userId: "alice", channel: "telegram", text: "/ack " + start },
+    [watch], store, fixtureClock);
+  watch.readGuard = async () => { throw Error("offline"); };
+  await runCycle(options([watch]));
+  store.close();
+  store = new WatcherStore();
+  expect(ack()).toContain("Không có quyền");
+  watch.readGuard = async () => guard;
+  await cycle(watch);
+  expect(ack()).toBe("Đã xem");
+});
+
+it("P0.1 AC13 quarantines failed retries to revoked destinations", async () => {
+  const watch = addProposal();
+  const reject = async () => { throw Error("channel"); };
+  await runCycle({ ...options([watch]), senders: { telegram: reject, discord: reject } });
+  guard.guardians = [b];
+  guard.guardian_count = guard.guardian_threshold = 1;
+  guard.mode_epoch++;
+  const messages = await cycle(watch);
+  expect(messages.some(x => x.startsWith("primary-0"))).toBe(false);
+  expect(messages.some(x => x.startsWith("primary-1") && x.includes(" E1 "))).toBe(true);
+});
