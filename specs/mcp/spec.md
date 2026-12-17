@@ -31,11 +31,26 @@ ID hợp lệ ngoài snapshot trả `not_found`. Đầu vào sai trả `invalid_
 
 Tool trả dữ liệu trong `structuredContent` cùng bản JSON dạng text. Lỗi ID, tham số thừa và lỗi file dùng `isError` với trạng thái an toàn. Kết quả `not_found` và `insufficient_data` vẫn là phản hồi nghiệp vụ. Metadata thiếu giữ giá trị null. stdout chỉ mang bản tin MCP, chẩn đoán đi qua stderr.
 
-## M3 — Test HTTP loopback
+## M3 — HTTP-native x402 v2, thử nghiệm offline
 
-Chỉ bật HTTP trong tiến trình kiểm thử có verifier giả. Khởi tạo và khám phá tool miễn phí. Trên POST /mcp, truy vấn hợp lệ chưa có bằng chứng nhận 402. Điều khoản x402 v2 gắn với tài nguyên và program ID. Bằng chứng giả sai hoặc đã dùng bị từ chối. Chỉ trả dữ liệu và biên nhận mô phỏng khi verify hợp lệ và settle xác nhận thành công trên đúng mạng. Từ chối proof hết hạn, sai điều khoản hoặc dùng lại. Hai yêu cầu đồng thời cùng proof chỉ được settle một lần. Settlement không rõ kết quả phải chặn truy vấn trả phí và tránh thử thu lại. Không công khai bridge tới stdio. Lỗi snapshot hoặc verifier trả lỗi an toàn. Stdio tiếp tục miễn phí.
+Chọn duy nhất [HTTP x402 v2](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md) ở ngoài [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports). AC7 và AC10 yêu cầu HTTP 402. SDK MCP 1.32.2 hỗ trợ truyền `fetch` cho StreamableHTTPClientTransport. Client thử nghiệm phải xử lý 402 tại đây trước khi SDK biến phản hồi ngoài 2xx thành lỗi transport. Client mặc định chỉ khám phá tool và nhận lỗi khi cần trả phí. Chưa xác nhận client demo của nhóm.
 
-[Test HTTP](../../mcp/test/http.test.ts) kiểm tra AC7–AC8 trên loopback. AC10 là tiêu chí demo hackathon do nhóm vận hành thực hiện. Xem [bằng chứng chạy thử](tasks.md) cho phạm vi mô phỏng và phần còn chờ ở AC10.
+[MCP-native x402](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/mcp.md) dùng tool result với `isError: true`, PaymentRequired trong `structuredContent` và text, proof qua `params._meta["x402/payment"]`, receipt qua `_meta["x402/payment-response"]`. Không triển khai giao thức này. Dữ liệu MCP vẫn dùng structuredContent và text theo [MCP tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).
+
+HTTP mặc định tắt. Chỉ listener kiểm thử trên loopback nhận POST /mcp. Initialize, notifications, ping, tools/list và quản lý giao thức không bị challenge. Chỉ xét tools/call đúng tool sau khi kiểm tra transport, tham số và JSON v1. Stdio miễn phí và giữ nguyên kết quả.
+
+| Trường hợp HTTP | Kết quả mong đợi |
+| --- | --- |
+| Sai ID, tool hoặc thêm path | 400 invalid_input, không thanh toán |
+| Thiếu snapshot, hỏng JSON hoặc sai schema | 503 missing_snapshot hoặc invalid_snapshot, không lộ đường dẫn |
+| not_found, insufficient_data, revoked | 200 MCP miễn phí, giữ trạng thái và lý do, ẩn bản ghi và bằng chứng |
+| assessed hợp lệ kể cả điểm 0 | 402 kèm PAYMENT-REQUIRED khi chưa có proof |
+| Proof lỗi hoặc verify từ chối | 400 hoặc 403, không settle |
+| Hết hạn, xung đột lượt mua, snapshot đổi hoặc replay | 409, không tự cấp lượt mua mới |
+| Adapter lỗi, timeout hoặc receipt chưa xác nhận | 503, không cấp dữ liệu trả phí |
+| Xác nhận thành công | 200 kèm PAYMENT-RESPONSE và đúng kết quả MCP đã tra |
+
+Ví dụ POST với body `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_program_risk","arguments":{"program_id":"US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx"}}}` trên fixture nhận 402 và `{"error":"payment_required"}`. Client kiểm tra điều khoản trong header, gửi lại cùng POST với PAYMENT-SIGNATURE. Thử nghiệm chỉ dùng proof tổng hợp. Các mã lỗi cục bộ mô tả hành vi gateway, không phải quy ước chung của mọi client x402.
 
 ## Tiêu chí chấp nhận
 
@@ -45,7 +60,7 @@ Chỉ bật HTTP trong tiến trình kiểm thử có verifier giả. Khởi t�
 - **AC4**. Đầu ra dùng snapshot JSON v1 chính thức khớp kỳ vọng Scanner, kể cả `revoked` có bằng chứng.
 - **AC5**. Client stdio khám phá và gọi tool P0, nhận đúng đầu ra truy vấn với giá 0 USD.
 - **AC6**. Tool chỉ nhận program ID. Truy vấn không ghi file, gọi RPC hoặc đi qua thanh toán.
-- **AC7**. Client MCP HTTP nhận yêu cầu x402 với điều khoản USDC devnet đã cấu hình.
+- **AC7**. Client MCP HTTP có fetch xử lý 402 nhận yêu cầu x402 với điều khoản USDC devnet đã cấu hình.
 - **AC8**. Lớp HTTP chỉ trả kết quả được bảo vệ sau khi verify và settle thành công, kể cả khi có replay, hết hạn hoặc lỗi facilitator. Lỗi đầu vào hoặc file nguồn được báo trước bước thanh toán.
 - **AC9**. Demo local chạy trọn luồng stdio với JSON v1, hạng, bằng chứng và trường thiếu.
 - **AC10**. Demo devnet theo proposal §9.1 chạy từ khám phá tool trên MCP HTTP đến kết quả JSON v1 sau x402 USDC devnet.

@@ -29,3 +29,12 @@ Dùng [lệnh trong README](../../mcp/README.md) với Node 24, npm và SAMPLE_L
 - [ ] **AC10 — Demo devnet theo proposal §9.1**. Ghi lại agent khám phá và gọi tool qua MCP HTTP, nhận 402, hoàn tất x402 USDC devnet và nhận đánh giá từ JSON v1 cùng metadata đã đối chiếu. Owner demo cung cấp bằng chứng devnet. Kết quả loopback với facilitator giả kiểm chứng AC7–AC8.
 
 **Chờ bàn giao** snapshot đã đối chiếu, cấu hình devnet được nhóm chốt và bằng chứng demo từ người phụ trách.
+
+## P6 — Điều kiện kiểm thử offline
+
+- [ ] AC7 kiểm tra client SDK mặc định và client có fetch xử lý HTTP 402, miễn phí cho quản lý giao thức.
+- [ ] AC8 tái hiện thu phí sai trước khi sửa. Kiểm tra bộ đếm bằng 0 cho lỗi đầu vào, lỗi file và mọi trạng thái ngoài assessed.
+- [ ] AC8 kiểm tra ràng buộc snapshot, sai điều khoản, expiry, timeout, concurrency, hai proof, restart SQLite và mất response. Đối chiếu trạng thái và dữ liệu không được phép lộ.
+- [ ] AC5–AC9 kiểm thử hồi quy với HTTP tắt và listener giả bật, so với mẫu Scanner từ cả hai thư mục.
+
+Phạm vi chỉ là kiểm thử. Chính sách thu phí, dữ liệu miễn phí, client, nguồn snapshot, điều khoản, cơ chế lưu bền và đối soát thật chờ nhóm duyệt. AC4 và AC10 còn mở.
