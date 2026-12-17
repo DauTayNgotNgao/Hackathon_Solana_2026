@@ -74,6 +74,7 @@ export function configuredSenders(
   readEnv: (name: string) => string | undefined,
   transport: typeof fetch = fetch,
 ) {
+  if (!liveEnabled && transport === fetch) throw new Error("Offline sender requires injected transport");
   const token = readEnv(config.telegram_token_env);
   const hook = readEnv(config.discord_webhook_env);
   if (!token || !hook) throw new Error("Channel configuration missing");

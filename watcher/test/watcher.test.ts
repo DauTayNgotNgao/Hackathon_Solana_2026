@@ -211,6 +211,7 @@ it("AC14 uses only injected credentials and fake fetch for both channels", async
     .mockResolvedValueOnce(Response.json({ ok: false }))
     .mockResolvedValueOnce(new Response(null, { status: 429 }))
     .mockRejectedValueOnce(new Error("sensitive transport detail"));
+  expect(() => configuredSenders(config, env)).toThrow("Offline sender");
   const senders = configuredSenders(config, env, fake);
   await senders.telegram("chat", "hello");
   await senders.discord("main", "world");
