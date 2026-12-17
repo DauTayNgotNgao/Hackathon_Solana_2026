@@ -64,3 +64,9 @@ Ví dụ POST với body `{"jsonrpc":"2.0","id":1,"method":"tools/call","params"
 - **AC8**. Lớp HTTP chỉ trả kết quả được bảo vệ sau khi verify và settle thành công, kể cả khi có replay, hết hạn hoặc lỗi facilitator. Lỗi đầu vào hoặc file nguồn được báo trước bước thanh toán.
 - **AC9**. Demo local chạy trọn luồng stdio với JSON v1, hạng, bằng chứng và trường thiếu.
 - **AC10**. Demo devnet theo proposal §9.1 chạy từ khám phá tool trên MCP HTTP đến kết quả JSON v1 sau x402 USDC devnet.
+
+### Kiểm tra bổ sung trước bàn giao offline
+
+- Stdio phải khởi động độc lập khi runtime không có node:sqlite. Chỉ listener thử nghiệm cần module này.
+- Demo loopback qua client SDK có fetch tùy chỉnh phải khám phá tool, tra ID miễn phí, nhận 402 cho assessed, gửi proof giả một lần và nhận receipt cùng kết quả. Không in proof hoặc khóa khôi phục.
+- Không cho phép khôi phục payload đã trả tiền khi snapshot đổi hoặc hết hạn. Nếu DB không truy cập được, dừng xử lý. Nếu ghi kết quả sau settle bị lỗi, giữ quyền settle đã ghi nhận, không tiết lộ dữ liệu hoặc tự thu lại. Mở lại DB phải chuyển lượt dở dang sang đối soát.

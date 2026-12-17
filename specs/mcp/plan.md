@@ -44,3 +44,7 @@ Client có thể gắn Idempotency-Key ngẫu nhiên 32 byte dạng hex từ req
 ## Đối chiếu kết quả
 
 Dùng cùng file bước 5 ở LOCAL_DIR riêng. Kiểm tra phiên bản, metadata, số ID khác nhau và ID trùng trước khi đối chiếu. Gọi SDK qua stdio với từng ID từ gốc repo và từ mcp/. So trạng thái, lý do, records[0].risk, records[0].tier và bằng chứng với JSON đọc độc lập. Thử thêm một ID hợp lệ ngoài danh sách. Ghi riêng kết quả trên fixture và dữ liệu thật.
+
+### Thiết kế kiểm chứng bổ sung
+
+Dùng lại ca tích hợp client SDK qua Vitest làm demo HTTP có đầu ra tóm tắt. Không thêm entry point mở cổng ngoài test. Tách thư mục tạm theo LOCAL_DIR gốc của test khỏi nguồn JSON fixture. Giới hạn ghi trong local/ của checkout, ngoài vùng bí mật. Kiểm tra SQLite thật bằng khóa độc quyền và trigger chỉ trong DB test. Xác minh khi mở lại DB và không lưu proof, khóa khôi phục hay bản ghi rủi ro.

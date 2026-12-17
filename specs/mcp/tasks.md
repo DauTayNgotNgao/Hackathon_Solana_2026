@@ -45,3 +45,9 @@ Phạm vi chỉ là kiểm thử. Chính sách thu phí, dữ liệu miễn phí
 - [Ma trận](../../mcp/test/parity.test.ts) đối chiếu cả hai thư mục. Mỗi lần chạy trên mẫu P4 có 100/100 ID khớp stdio, 81 assessed khớp đầy đủ qua HTTP sau thanh toán giả và 19 insufficient_data khớp phần công khai miễn phí. Fixture Scanner riêng khớp 2/2, gồm một assessed và một insufficient_data. Mẫu P4 được tái dựng từ CSV qua bước 4–5 trước P6.
 - Cài đặt từ lockfile bằng npm ci offline, lint, typecheck, build, demo và 55/55 test đạt. Trong đó 14 test reader, 6 stdio, 33 HTTP và 2 so sánh giữa các giao diện. Không gọi RPC, 0 credit Helius, 0 USD.
 - Kiểm thử restart dùng listener mới và cùng file SQLite. Mô phỏng gián đoạn sau claim, timeout và mất kết nối trước khi client nhận kết quả. Chưa thử sự cố hệ điều hành hoặc thanh toán thật. Xem [giới hạn và cách chạy](../../mcp/README.md).
+
+## Kiểm tra bổ sung sau P6.6
+
+- [ ] Kiểm tra stdio trên phiên bản Node không cung cấp SQLite và demo HTTP có custom fetch.
+- [ ] Thử DB bị khóa, ghi sau settle thất bại, đổi snapshot sau paid và kiểm tra dữ liệu lưu trong DB.
+- [ ] Chạy lại hồi quy trên HEAD cuối và tách bằng chứng offline khỏi AC4, AC10.
