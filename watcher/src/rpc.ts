@@ -3,6 +3,7 @@ import { validateSettings, type Settings } from "./config.js";
 
 export class RpcUnavailable extends Error {}
 export class RpcQuota extends Error {}
+export class UsageUnavailable extends Error {}
 
 export interface Clock {
   now(): number;
@@ -49,7 +50,7 @@ export class MeteredRpc<T> {
     for (let attempt = 0; ; attempt++) {
       const month = new Date(this.clock.now()).toISOString().slice(0, 7);
       const others = this.externalUsage(month);
-      if (others === undefined) throw new Error("Shared usage unavailable");
+      if (others === undefined) throw new UsageUnavailable("Shared usage unavailable");
       this.ledger.reserve(month, others, prices.getMultipleAccounts, credit_budget_monthly);
 
       const controller = new AbortController();

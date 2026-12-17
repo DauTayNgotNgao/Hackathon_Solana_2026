@@ -1,3 +1,4 @@
+import { observed, type RpcHealth } from "./monitor.js";
 import type { Address } from "@solana/kit";
 import type { AlertConfig, GuardRoutes } from "./alerts.js";
 import { beginFixture, refreshFixture, restore, type Context } from "./diff.js";
@@ -7,6 +8,8 @@ import { dispatch, type Intent, type Sender, type WatcherStore } from "./store.j
 
 export interface WatchJob extends GuardRoutes {
   config: AlertConfig;
+  health?: RpcHealth;
+  proposalHealth?: RpcHealth;
   readGuard(): Promise<Guard>;
   source: FixtureSource;
   matches: Context["matches"];
@@ -62,11 +65,12 @@ export async function runCycle({ jobs, clock, store, senders }: LoopOptions) {
   for (const job of jobs) {
     store.suspend(job.guard);
     try {
-      const guard = await job.readGuard();
+      const guard = await observed(store, clock, job.health, job, () => job.readGuard());
       if (guard.address !== job.guard) throw new Error("Unexpected Guard");
       const work = beginFixture(guard, job.source, { ...job, store, clock });
       try {
-        await refreshFixture(work, job.source);
+        await refreshFixture(work, { ...job.source, read: indices =>
+          observed(store, clock, job.proposalHealth ?? job.health, job, () => job.source.read(indices)) });
       } finally {
         blocked += work.missing();
       }

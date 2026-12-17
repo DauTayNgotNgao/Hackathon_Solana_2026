@@ -1,3 +1,4 @@
+import { RpcQuota } from "./rpc.js";
 import Database from "better-sqlite3";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -92,7 +93,7 @@ export class WatcherStore {
       return this.db.prepare(`UPDATE credit SET local=local+?
         WHERE month=? AND local+others+? <= ?`).run(cost, month, cost, Math.floor(budget * 4 / 5)).changes;
     }).immediate();
-    if (!allowed) throw new Error("Credit limit reached");
+    if (!allowed) throw new RpcQuota("Credit limit reached");
   }
 
   firstSent(guard: string, index: bigint) {

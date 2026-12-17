@@ -1,7 +1,7 @@
 import { formatAlert, type AlertConfig } from "./alerts.js";
 import { type Address } from "@solana/kit";
 import { decodeMint, decodeProgramData, type Account } from "./decode.js";
-import { RpcUnavailable, type Clock, type MeteredRpc } from "./rpc.js";
+import { RpcQuota, RpcUnavailable, UsageUnavailable, type Clock, type MeteredRpc } from "./rpc.js";
 import type { Intent, WatcherStore } from "./store.js";
 
 type Contact = Pick<Intent, "channel" | "destination">;
@@ -73,12 +73,52 @@ function evaluate(store: Storage, watch: Watch, account: Account, executions?: r
   return correlation;
 }
 
+export interface RpcHealth {
+  resource: string;
+  operator: Contact;
+}
+
+// Resource is a stable local identifier, never a URL. Sharing it shares recovery and deduplication.
+export async function observed<T>(store: Storage, clock: Pick<Clock, "now">,
+  health: RpcHealth | undefined, watch: Pick<Watch, "guard" | "config">, read: () => Promise<T>) {
+  if (!health) return read();
+  const { resource, operator } = health;
+  if (!/^[a-zA-Z0-9._-]{1,80}$/.test(resource)) throw new Error("Invalid RPC resource");
+  const key = resource === "default" ? "rpc" : "rpc:" + resource;
+  function reset() {
+    const raw = store.snapshot(key, "outage");
+    if (raw !== undefined && raw !== "null") store.save(key, "outage", "null", []);
+  }
+  let value: T;
+  try {
+    value = await read();
+  } catch (error) {
+    if (error instanceof RpcQuota || error instanceof UsageUnavailable) reset();
+    if (error instanceof RpcUnavailable) {
+      const now = clock.now();
+      const raw = store.snapshot(key, "outage");
+      const since: number = typeof raw === "string" ? JSON.parse(raw) ?? now : now;
+      const alerts: Intent[] = [];
+      if (now - since > 900_000) {
+        alerts.push({ ...operator, subject: `transition:outage:${since}`, event: "E13", reminder: "initial",
+          message: formatAlert(watch.guard, "E13", "Cảnh báo", "initial", watch.config, undefined, undefined,
+            "RPC lỗi liên tục quá 15 phút") });
+      }
+      store.save(key, "outage", JSON.stringify(since), alerts);
+    }
+    throw error;
+  }
+  reset();
+  return value;
+}
+
 export class AccountMonitor {
   constructor(
     private readonly rpc: Pick<MeteredRpc<Account | null>, "getMultipleAccounts">,
     private readonly store: Storage,
     private readonly clock: Pick<Clock, "now">,
     private readonly operator: Contact,
+    private readonly resource = "default",
   ) {}
 
   async poll(watch: Watch, executions?: readonly Execution[]) {
@@ -86,39 +126,13 @@ export class AccountMonitor {
     try {
       const program = watch.role === "upgrade";
       const key = program ? watch.programData : watch.target;
-      [account] = await this.rpc.getMultipleAccounts([key], program ? { offset: 0, length: 45 } : undefined);
+      [account] = await observed(this.store, this.clock, { resource: this.resource, operator: this.operator },
+        watch, () => this.rpc.getMultipleAccounts([key], program ? { offset: 0, length: 45 } : undefined));
     } catch (error) {
-      if (!(error instanceof RpcUnavailable)) {
-        this.resetOutage();
-        throw error;
-      }
-      this.recordOutage(watch);
+      if (!(error instanceof RpcUnavailable)) throw error;
       return "rpc_failure";
     }
-    this.resetOutage();
     if (!account) return "account_missing";
     return evaluate(this.store, watch, account, executions);
-  }
-
-  private resetOutage() {
-    const raw = this.store.snapshot("rpc", "outage");
-    if (raw !== undefined && raw !== "null") {
-      this.store.save("rpc", "outage", "null", []);
-    }
-  }
-
-  private recordOutage(watch: Watch) {
-    const now = this.clock.now();
-    const raw = this.store.snapshot("rpc", "outage");
-    const since: number = typeof raw === "string" ? JSON.parse(raw) ?? now : now;
-    const alerts: Intent[] = [];
-    if (now - since > 15 * 60_000) {
-      alerts.push({
-        ...this.operator, subject: `transition:outage:${since}`, event: "E13", reminder: "initial",
-        message: formatAlert(watch.guard, "E13", "Cảnh báo", "initial", watch.config, undefined, undefined,
-          "RPC lỗi liên tục quá 15 phút"),
-      });
-    }
-    this.store.save("rpc", "outage", JSON.stringify(since), alerts);
   }
 }

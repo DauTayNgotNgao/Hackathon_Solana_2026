@@ -8,7 +8,7 @@ import { stringify } from "yaml";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { guardRouting, watcherDirectory } from "../src/config.js";
 import { handleAck, runCycle, runLoop, type WatchJob } from "../src/loop.js";
-import { MeteredRpc } from "../src/rpc.js";
+import { MeteredRpc, RpcQuota } from "../src/rpc.js";
 import { pollFixture } from "../src/diff.js";
 import { loadExpectations, type ExpectationConfig } from "../src/expectations.js";
 import { indexSeed, validateGuard, validateProposal, type Guard, type Proposal } from "../src/guard-fixture.js";
@@ -619,3 +619,55 @@ it.each([[1199, true], [1200, false], [1201, false]] as const)(
     expect(messages.filter(x => x.includes(expected ? "[Thông tin] E1" : "[Cảnh báo] E1"))).toHaveLength(2);
     expect(match(p, 1500n, evidence)).toBe(expected);
   });
+
+it("P0.3 AC8 runCycle tracks exhausted RPC per resource across restart, recovery and quota", async () => {
+  const clock = { now: () => tick, sleep: async () => {} };
+  let tick = 0;
+  const fault = new Map<string, string>();
+  const monitored = (id: string, current: Guard) => ({
+    ...job(current), health: { resource: id, operator: { channel: "discord" as const, destination: "ops" } },
+    readGuard: async () => {
+      const rpc = new MeteredRpc<Guard>({
+        credit_budget_monthly: 1000, prices: { getMultipleAccounts: 1 }, retries: 1, timeout_ms: 1000, backoff_ms: 1,
+      }, store, () => fault.get(id) === "limit" ? 800 : 0, async () => {
+        if (fault.get(id) === "quota") throw new RpcQuota();
+        if (fault.get(id) === "down") throw Error("transport");
+        return [current];
+      }, clock);
+      return (await rpc.getMultipleAccounts([current.address]))[0];
+    },
+  });
+  const first = monitored("one", guard);
+  const other = monitored("two", { ...guard, address: b });
+  async function check(ms: number, count: number) {
+    tick = ms;
+    sent.length = 0;
+    await runCycle({ ...options([first, other]), clock });
+    expect(sent.filter(x => x.startsWith("ops ") && x.includes(" E13 "))).toHaveLength(count);
+    expect(sent).toHaveLength(count);
+  }
+  fault.set("one", "down");
+  await check(0, 0);
+  await check(899999, 0);
+  await check(900000, 0);
+  store.close();
+  store = new WatcherStore();
+  fault.set("two", "down");
+  await check(900001, 1);
+  store.close();
+  store = new WatcherStore();
+  await check(900002, 0);
+  fault.clear();
+  await check(900003, 0);
+  fault.set("one", "down");
+  await check(900004, 0);
+  await check(1800005, 1);
+  fault.set("one", "quota");
+  await check(1800006, 0);
+  fault.set("one", "down");
+  await check(2800007, 0);
+  fault.set("one", "limit");
+  await check(3800008, 0);
+  fault.set("one", "down");
+  await check(4800009, 0);
+});
