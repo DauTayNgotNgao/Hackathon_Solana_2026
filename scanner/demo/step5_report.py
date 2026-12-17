@@ -11,6 +11,7 @@ Ghi local/data/report.html, risk_scores.csv (từng quyền), key_scores.csv (t�
 import html
 import json
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -251,6 +252,38 @@ def program_risk_snapshot(con, authorities, snapshot):
             result.update(assessment_status="insufficient_data", missing_reasons=[reason])
         programs[program_id] = result
     return {"version": SNAPSHOT_VERSION, "snapshot": snapshot, "programs": programs}
+
+
+def _generation(path):
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def publish_snapshot(target, snapshot):
+    """Một writer. Không ghi đè bản khác đã xuất hiện trong lúc chờ."""
+    previous = _generation(target)
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete_on_close=False) as output:
+        json.dump(snapshot, output, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        output.close()
+        source = Path(output.name)
+        for attempt in range(4):
+            if attempt and _generation(target) != previous:
+                raise RuntimeError("Snapshot đích đã thay đổi, dừng công bố bản đang chờ.")
+            try:
+                source.replace(target)
+                return
+            except OSError as exc:
+                # Windows cũng có thể trả 5 khi quyền bị từ chối lâu dài.
+                code = getattr(exc, "winerror", None)
+                retryable = code in (32, 33) or (code == 5 and previous is not None)
+                if not retryable or attempt == 3:
+                    state = "chưa có bản trước" if previous is None else "đã có bản trước"
+                    exc.add_note(f"Không công bố được {target.name} ({state}).")
+                    raise
+                time.sleep(0.05 * (2 ** attempt))
 
 
 def main():
@@ -566,11 +599,7 @@ Quyền Đỏ có được nhờ nhãn của mô hình: {model_red}.</p>
         scores[f"known_{structure_key}"] = known.astype(object).where(known.notna(), None).to_dict()
     st["scores"] = scores
     sp.write_text(json.dumps(st, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    # Xuất lookup sau cùng. Một lần đọc chỉ thấy một snapshot hoàn chỉnh.
-    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=config.DATA_DIR, delete_on_close=False) as output:
-        json.dump(lookup_snapshot, output, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-        output.close()
-        Path(output.name).replace(config.DATA_DIR / SNAPSHOT_FILE)
+    publish_snapshot(config.DATA_DIR / SNAPSHOT_FILE, lookup_snapshot)
     print(f"đã ghi {out}, key_scores.csv, risk_scores.csv")
     print(f"độ phủ TVL đã biết: luật {share(tvl_rule, tvl_all)}, luật + mô hình {share(tvl_model, tvl_all)} "
           f"({usd(tvl_all)})")

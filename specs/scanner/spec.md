@@ -55,3 +55,7 @@ Nếu thiếu điểm, PDA chưa từng hoạt động hoặc chưa xác minh đ
 ### Kiểm tra phiên bản tra cứu
 
 CLI chấp nhận số JSON có giá trị 1, kể cả 1.0 và 1e0. Boolean, chuỗi, null, thiếu version hoặc số khác trả invalid_snapshot và mã thoát 3. Giữ nguyên điểm 0, null và thứ tự lý do.
+
+### Công bố JSON bước 5 trên Windows
+
+Một writer ghi file tạm cùng thư mục rồi đóng trước khi thay đích. Thử tối đa 4 lần với lỗi chia sẻ hoặc khóa Windows, kể cả lỗi 5 nếu có bản trước. Chờ 50, 100 và 200 ms. Không chạy lại scoring. Nếu nhận thấy đích đổi trong lúc chờ thì dừng. Không bảo đảm loại trừ nhiều writer đồng thời. Khi thất bại báo lỗi và tình trạng bản trước, không xóa đích. Các file CSV và HTML được ghi riêng.
