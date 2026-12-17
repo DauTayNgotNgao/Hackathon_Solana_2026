@@ -43,7 +43,7 @@ Mỗi dòng dẫn tới một test trong `scanner/tests/`. Dấu chọn ghi nh�
 
 ## Chạy lại trên Windows
 
-Dùng Python 3.12. Mở PowerShell tại `scanner/`. Chuẩn bị môi trường ở gốc repo theo [README](../../scanner/README.md), sau đó cài [MCP và Scanner](../../scanner/requirements-mcp.txt). Cài [x402](../../scanner/requirements-x402.txt) vào môi trường riêng vì yêu cầu phiên bản `httpx` khác nhau. Chỉ bước cài đặt cần truy cập kho thư viện.
+Dùng Python 3.14 trên Windows x64. Mở PowerShell tại `scanner/`. Chuẩn bị môi trường ở gốc repo theo [README](../../scanner/README.md). Chạy `python -m pip check` bằng Python trong môi trường vừa cài.
 
 ```powershell
 $py = '..\.venv\Scripts\python.exe'

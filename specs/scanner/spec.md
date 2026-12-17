@@ -4,6 +4,8 @@
 
 ## Mục tiêu và phạm vi
 
+Scanner hỗ trợ Python 3.14 trên Windows x64. Khi nâng thư viện, đối chiếu kết quả theo program ID trên cùng đầu vào.
+
 Người duyệt cần lần từ program tới quyền, khóa kiểm soát và giá trị dự án tại một thời điểm cụ thể. Người dùng CLI, MCP và HTTP cần nhận cùng kết quả khi đọc cùng ảnh chụp. Đặc tả này bao phủ bước 5, dữ liệu mẫu và các giao diện trong `scanner/` của PR #2.
 
 Báo cáo bao gồm quyền nâng cấp, mint, freeze, permanent delegate và quyền trên stake pool. Tra cứu theo program ID chỉ trả quyền nâng cấp. Gateway chung trong `mcp/`, xuất JSON riêng cho Console, theo dõi Guard và chuyển quyền on-chain nằm ngoài phạm vi này.

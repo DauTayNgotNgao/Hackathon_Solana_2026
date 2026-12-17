@@ -4,6 +4,8 @@
 
 ## 1. Thư mục và dữ liệu đầu vào
 
+Cài các phiên bản ghim trong [requirements.txt](../../scanner/requirements.txt) bằng wheel trên Python 3.14. Chạy bước 4 và 5 trên bản sao dữ liệu để giữ nguyên đầu vào đối chiếu.
+
 Chạy module Python từ `scanner/`. [paths.py](../../scanner/demo/paths.py) tính gốc repo từ vị trí module. `LOCAL_DIR` mặc định là `<repo>/local`. [config.py](../../scanner/demo/config.py) chuẩn bị thư mục dữ liệu và log khi chạy pipeline. Luồng tra cứu chỉ dùng hàm tính đường dẫn nên không tạo thư mục khi snapshot vắng mặt.
 
 [Loader mẫu](../../scanner/demo/load_demo_fixture.py) yêu cầu thư mục riêng, lần đầu trống hoặc chưa tồn tại. Từ chối thư mục trong `<repo>/local`, thư mục chứa `secrets` và các đường dẫn data, DB hoặc logs bị chuyển hướng. Trước khi ghi lại DB có sẵn, loader kiểm tra `run_meta` ở chế độ chỉ đọc. Cả `source=fixture` và `snapshot_id=upgrade-fixture-v1` phải khớp. Hai ca mẫu dùng slot 424242, thời điểm 2026-12-12T00:00:00. `metrics.json` cung cấp các chỉ số đầu vào cho bước 5.
