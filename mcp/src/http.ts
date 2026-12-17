@@ -7,7 +7,7 @@ import { once } from "node:events";
 import { isDeepStrictEqual } from "node:util";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, JSONRPCMessageSchema, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
-import { createRiskServer, queryTool } from "./tool.js";
+import { createRiskServer, lookupTool } from "./tool.js";
 import type { ProgramRisk } from "./program-risk.js";
 
 const network = "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1";
@@ -96,36 +96,43 @@ async function handle(request: IncomingMessage, response: ServerResponse, url: U
     if (!call.success || !JSONRPCMessageSchema.safeParse(body).success || !["number", "string"].includes(typeof body.id)) {
       return reject(response, 400, "invalid_call");
     }
-    result = await queryTool(call.data.params);
+    const lookup = await lookupTool(call.data.params);
+    result = lookup.risk;
     if (!result.program_id) return reject(response, 400, "invalid_input");
     if (!result.snapshot) return reject(response, 503, result.assessment_status);
 
-    const resource = { url: url.href, mimeType: "application/json", description: "check_program_risk" };
-    const terms: PaymentRequirements = {
-      scheme: "exact", network, asset, payTo: mock.payTo, amount: mock.amount,
-      maxTimeoutSeconds: 60, extra: { feePayer: mock.feePayer, memo: "risk:" + result.program_id },
-    };
-    const required = () => {
-      response.setHeader("PAYMENT-REQUIRED", encodePaymentRequiredHeader({ x402Version: 2, resource, accepts: [terms] }));
-      return reject(response, 402, "payment_required");
-    };
-    const offered = proof(request.headers["payment-signature"]?.toString(), resource, terms);
-    if (!offered || used.has(offered.key)) return required();
-    const { payment, key } = offered;
-    const verified = await bounded(mock.verify(payment, terms), mock.timeoutMs);
-    if (verified.isValid !== true || used.has(key)) return required();
-    // Atomic within this loopback listener. Keep the claim even on ambiguous settlement.
-    used.add(key);
-    const receipt = await bounded(mock.settle(payment, terms), mock.timeoutMs);
-    if (receipt.success !== true || receipt.network !== network || receipt.errorReason
-        || (receipt.amount !== undefined && receipt.amount !== terms.amount)
-        || (verified.payer && receipt.payer !== verified.payer)
-        || typeof receipt.transaction !== "string" || !receipt.transaction.trim()) {
-      return reject(response, 503, "settlement_unconfirmed");
+    if (result.assessment_status !== "assessed") {
+      // Free status only. Incomplete rows can still contain a score.
+      result = { ...result, snapshot: null, evidence: null, records: [] };
+    } else {
+      if (!lookup.digest || result.records.length !== 1) return reject(response, 503, "invalid_snapshot");
+      const resource = { url: url.href, mimeType: "application/json", description: "check_program_risk" };
+      const terms: PaymentRequirements = {
+        scheme: "exact", network, asset, payTo: mock.payTo, amount: mock.amount,
+        maxTimeoutSeconds: 60, extra: { feePayer: mock.feePayer, memo: "risk:" + result.program_id },
+      };
+      const required = () => {
+        response.setHeader("PAYMENT-REQUIRED", encodePaymentRequiredHeader({ x402Version: 2, resource, accepts: [terms] }));
+        return reject(response, 402, "payment_required");
+      };
+      const offered = proof(request.headers["payment-signature"]?.toString(), resource, terms);
+      if (!offered || used.has(offered.key)) return required();
+      const { payment, key } = offered;
+      const verified = await bounded(mock.verify(payment, terms), mock.timeoutMs);
+      if (verified.isValid !== true || used.has(key)) return required();
+      // Atomic within this loopback listener. Keep the claim even on ambiguous settlement.
+      used.add(key);
+      const receipt = await bounded(mock.settle(payment, terms), mock.timeoutMs);
+      if (receipt.success !== true || receipt.network !== network || receipt.errorReason
+          || (receipt.amount !== undefined && receipt.amount !== terms.amount)
+          || (verified.payer && receipt.payer !== verified.payer)
+          || typeof receipt.transaction !== "string" || !receipt.transaction.trim()) {
+        return reject(response, 503, "settlement_unconfirmed");
+      }
+      response.setHeader("PAYMENT-RESPONSE", encodePaymentResponseHeader({
+        success: true, network, transaction: receipt.transaction, payer: receipt.payer,
+      }));
     }
-    response.setHeader("PAYMENT-RESPONSE", encodePaymentResponseHeader({
-      success: true, network, transaction: receipt.transaction, payer: receipt.payer,
-    }));
   }
 
   // The HTTP handler can release only the result checked for this request.

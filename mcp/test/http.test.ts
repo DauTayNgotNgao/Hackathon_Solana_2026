@@ -97,8 +97,8 @@ it("ac8 rejects changed terms, resource, invalid proof, verifier failure and rep
   }
   await challenge(await post({ ...payment, resource: { url: "http://127.0.0.1/wrong" } }));
   const otherProgram = await post(payment, "1".repeat(32));
-  expect(otherProgram.status).toBe(402);
-  expect(await otherProgram.json()).toEqual({ error: "payment_required" });
+  expect(otherProgram.status).toBe(200);
+  expect((await otherProgram.json()).result.structuredContent.assessment_status).toBe("not_found");
   await challenge(await post({ ...payment, x402Version: 1 }));
   expect(verify).not.toHaveBeenCalled();
   await challenge(await post({ ...payment, payload: { transaction: "d3Jvbmc=" } }));
@@ -192,6 +192,27 @@ it("ac8 rejects transport errors before verification or settlement", async () =>
     ["mcp-protocol-version", "invalid", 400],
   ] as const) {
     expect((await post(payment, programId, false, { [name]: value })).status).toBe(status);
+  }
+  expect(verify).not.toHaveBeenCalled();
+  expect(settle).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["1".repeat(32), "not_found"],
+  ["US517G5965AydkZ46HS38QLi7UQiSojurfbQfKCELFx", "not_found"],
+  ["4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi", "insufficient_data"],
+  ["8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR", "revoked"],
+])("ac8 never challenges or settles %s (%s)", async (id, status) => {
+  for (const proof of [undefined, "malformed"]) {
+    const response = await post(undefined, id, false, proof ? { "payment-signature": proof } : {});
+    expect(response.status).toBe(200);
+    expect(response.headers.has("payment-required")).toBe(false);
+    expect(response.headers.has("payment-response")).toBe(false);
+    const { result } = await response.json();
+    expect(result.structuredContent).toMatchObject({
+      assessment_status: status, program_id: id, records: [], evidence: null, snapshot: null,
+    });
+    expect(result.content[0].text).toBe(JSON.stringify(result.structuredContent));
   }
   expect(verify).not.toHaveBeenCalled();
   expect(settle).not.toHaveBeenCalled();
