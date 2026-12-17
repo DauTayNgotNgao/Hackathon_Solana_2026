@@ -37,7 +37,17 @@ function link(template: string | undefined, guard: string, index: string) {
   if (!template?.includes("{guard}")) return;
   try {
     const url = new URL(template.replaceAll("{guard}", guard).replaceAll("{index}", index));
-    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
+    if (url.protocol !== "https:" || url.username || url.password || url.hash) return;
+    // Navigation parameters only. Never forward arbitrary config or callback data.
+    for (const [key, value] of url.searchParams) {
+      if (url.searchParams.getAll(key).length !== 1) return;
+      if (key === "cluster" || key === "network") {
+        if (!["devnet", "testnet", "mainnet-beta"].includes(value)) return;
+      } else if (key === "guard" && value === guard) continue;
+      else if ((key === "proposal" || key === "index") && index && value === index) continue;
+      else if (key !== "action" || value !== "lockdown") return;
+    }
+    return url.href;
   } catch {
     return;
   }

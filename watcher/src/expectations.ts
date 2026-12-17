@@ -84,7 +84,7 @@ export function loadExpectations(config: Partial<ExpectationConfig>): Matches {
       const fields = ["guard", "action", "params", "reason", "valid_until"];
       const until = entry.valid_until;
       if (typeof entry.reason !== "string" || !entry.reason.trim() || typeof until !== "bigint" ||
-          approvedAt > proposal.created_at || proposal.created_at > now || now >= until ||
+          approvedAt >= proposal.created_at || proposal.created_at > now || now >= until ||
           until - approvedAt > 604800n) return false;
       if (entry.action !== "UpgradeProgram") return keys(entry, fields);
       return keys(entry, [...fields, "sha256"]) && typeof entry.sha256 === "string" && digest.test(entry.sha256);

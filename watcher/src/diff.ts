@@ -19,11 +19,13 @@ export interface Context {
 interface Tracked extends Schedule {
   index: bigint;
   proposal?: Proposal;
+  missing?: boolean;
 }
 interface Snapshot {
   guard: Guard;
   firstIndex: bigint;
   revision: bigint;
+  cursor?: bigint;
   pending: Tracked[];
   completed: Proposal[];
 }
@@ -42,7 +44,7 @@ function configuration(guard: Guard) {
   return [guard.operator, guard.guardians, guard.guardian_threshold, guard.operator_delay, guard.guardian_delay];
 }
 
-export async function pollFixture(guard: Guard, source: FixtureSource, context: Context) {
+export function beginFixture(guard: Guard, source: FixtureSource, context: Context) {
   if (source.kind !== "fixture") throw new Error("Guard IDL not verified");
   validateGuard(guard);
   indexSeed(source.firstIndex);
@@ -55,10 +57,12 @@ export async function pollFixture(guard: Guard, source: FixtureSource, context: 
   const nowMs = context.clock.now();
   const now = BigInt(Math.floor(nowMs / 1000));
   const stopped: bigint[] = [];
+  const superseded: { index: bigint; urgent: boolean }[] = [];
   const revision = (previous?.revision ?? 0n) + 1n;
   const pending: Tracked[] = [];
   const completed: Proposal[] = [];
   const alerts: Intent[] = [];
+  const blocked: { key: string; detail: string }[] = [];
   const hashes = new Map<bigint, HashEvidence | undefined>();
   function evidence(proposal: Proposal) {
     if (!hashes.has(proposal.index)) {
@@ -80,7 +84,11 @@ export async function pollFixture(guard: Guard, source: FixtureSource, context: 
       proposal && evidence(proposal));
     for (const guardian of guard.guardians) {
       const route = routes.get(guardian);
-      if (!route) throw new Error("Missing guardian route");
+      if (!route) {
+        blocked.push({ key: ["blocked", subject, event, reminder, guardian].join(":"),
+          detail: JSON.stringify({ guardian, event, subject, reminder, message, observedAt: nowMs, epoch: guard.mode_epoch }) });
+        continue;
+      }
       const contacts = level === "Khẩn cấp" ? [route.primary, ...route.additional] : [route.primary];
       for (const contact of contacts) {
         alerts.push({
@@ -137,19 +145,13 @@ export async function pollFixture(guard: Guard, source: FixtureSource, context: 
     } else {
       const first = tracked.unusual ? store.firstSent(guard.address, proposal.index) : null;
       const due = nextReminder(tracked, nowMs, proposal.eta, first);
+      if (due) superseded.push({ index: proposal.index, urgent: due === "1h" || due === "12h" });
       if (due === "1h" || due === "12h") emit("E10", "Khẩn cấp", proposal, due);
       else if (due) emit(proposal.by_guardian ? "E2" : "E1", "Cảnh báo", proposal, due);
     }
-    pending.push({ ...tracked, proposal });
+    pending.push({ ...tracked, proposal, missing: incoming == null });
   }
 
-  async function refresh(batch: Tracked[]) {
-    const rows = await source.read(batch.map(({ index }) => index));
-    for (const item of batch) observe(item, rows.get(item.index));
-  }
-
-  // Unresolved rows stay in the snapshot even when the counter no longer changes.
-  const batch: Tracked[] = [];
   const known = previous?.pending ?? [];
   if (!previous) {
     const indices = new Set<bigint>();
@@ -161,22 +163,61 @@ export async function pollFixture(guard: Guard, source: FixtureSource, context: 
       known.push({ index: proposal.index, proposal });
     }
   }
-  for (const item of known) {
+  const cursor = previous?.cursor ?? previous?.guard.proposal_count ?? guard.proposal_count;
+  const active = new Set<string>();
+  for (const guardian of guard.guardians) {
+    const route = routes.get(guardian);
+    if (route) for (const contact of [route.primary, ...route.additional]) {
+      active.add(JSON.stringify([contact.channel, contact.destination]));
+    }
+  }
+  const stale = known.filter(({ proposal }) => guard.mode === 1 ||
+    proposal && (proposal.mode_epoch !== guard.mode_epoch || proposal.eta <= now));
+  const checkpoint = encode({ guard, firstIndex: source.firstIndex, revision, cursor,
+    pending: known, completed: previous?.completed ?? [] });
+  store.save(guard.address, "guard-fixture", checkpoint, alerts, stale.map(row => row.index),
+    { routes: active, epoch: guard.mode_epoch, blocked });
+  let missing = blocked.length;
+  blocked.length = alerts.length = 0;
+
+  function* requests() {
+    yield* known;
+    for (let ordinal = cursor; ordinal < guard.proposal_count; ordinal++) {
+      const index = source.firstIndex + ordinal;
+      indexSeed(index);
+      yield { index };
+    }
+  }
+
+  function finish() {
+    const snapshot = {
+      guard, firstIndex: source.firstIndex, revision, pending,
+      completed: completed.length ? completed : previous?.completed ?? [],
+    };
+    store.save(guard.address, "guard-fixture", encode(snapshot), alerts, stopped,
+      { expected: checkpoint, blocked, superseded });
+    missing += blocked.length;
+    return events;
+  }
+
+  return { requests, observe, finish, missing: () => missing, urgent: events.includes("E7") };
+}
+
+export async function refreshFixture(work: ReturnType<typeof beginFixture>, source: FixtureSource) {
+  const batch: Tracked[] = [];
+  async function refresh() {
+    const rows = await source.read(batch.map(({ index }) => index));
+    for (const item of batch) work.observe(item, rows.get(item.index));
+    batch.length = 0;
+  }
+  for (const item of work.requests()) {
     batch.push(item);
-    if (batch.length === 100) await refresh(batch.splice(0));
+    if (batch.length === 100) await refresh();
   }
-  const start = previous?.guard.proposal_count ?? guard.proposal_count;
-  for (let ordinal = start; ordinal < guard.proposal_count; ordinal++) {
-    const index = source.firstIndex + ordinal;
-    indexSeed(index);
-    batch.push({ index });
-    if (batch.length === 100) await refresh(batch.splice(0));
-  }
-  if (batch.length) await refresh(batch);
-  const snapshot = {
-    guard, firstIndex: source.firstIndex, revision, pending,
-    completed: completed.length ? completed : previous?.completed ?? [],
-  };
-  store.save(guard.address, "guard-fixture", encode(snapshot), alerts, stopped);
-  return events;
+  if (batch.length) await refresh();
+  return work.finish();
+}
+
+export function pollFixture(guard: Guard, source: FixtureSource, context: Context) {
+  return refreshFixture(beginFixture(guard, source, context), source);
 }

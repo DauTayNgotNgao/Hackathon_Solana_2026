@@ -3,7 +3,7 @@
 Mỗi việc: viết code kèm test, chạy test, báo lại đã đổi gì, đã chạy lệnh gì, kết quả, credit đã dùng.
 Không deploy, không push. Làm trên `dev/mcp-watcher`.
 
-## Kiểm toán bàn giao ngoại tuyến
+## Kiểm toán bàn giao ngoại tuyến trước P7
 
 Node 24.20.0, npm 11.19.0, SAMPLE_LIMIT=100. [Lệnh tái hiện](../../watcher/README.md). Lint, typecheck, build và 47/47 test đạt. Chưa chạy dịch vụ thật. Không có credit thật.
 
@@ -89,3 +89,24 @@ Handler /ack chỉ nhận đầu vào local đã xác thực giả lập. Chưa 
 
 - Authority Guard có phát sự kiện (Anchor `emit!`) không? Nếu có, bot đọc log giao dịch được, nhưng tốn credit hơn. Bản nháp: không cần, bot so trạng thái account.
 - Trường `fast_track` trong Proposal đã chốt chưa (xem `specs/authority-guard/spec.md`)?
+
+## Kế hoạch hồi quy sau W2.5
+
+- Kiểm tra E7, thay guardian, thiếu đích, sự cố đọc Proposal, giao dịch ACK, lease và restart bằng SQLite tạm.
+- Kiểm tra phê duyệt cùng giây, outage qua vòng chính, sau đó đo lô và ngân sách tại transport giả.
+- Kiểm tra kênh, lịch, decoder, nội dung và demo xuyên suốt. Giữ mở W1.3, W1.4, W1.7, W2.1 và W3.1–W3.4 khi chưa có bằng chứng riêng.
+
+## Kết quả tích hợp offline P7
+
+Trên Node 24.20.0, npm 11.19.0 và SAMPLE_LIMIT=100, lint, typecheck và build đạt, Vitest 101/101 trên sáu file. Các lần lọc là tập con. [Hướng dẫn và lệnh demo](../../watcher/README.md). Dùng fixture tổng hợp, SQLite đĩa tạm, clock điều khiển được, loopback và hai sender giả. Không phát sinh RPC blockchain, tin ngoài hay credit thật.
+
+| Phạm vi | Bằng chứng mới | Giới hạn |
+|---|---|---|
+| AC4–5, AC7, AC13, AC18 | [Proposal](../../watcher/test/proposals.test.ts), [store](../../watcher/test/watcher.test.ts), [batch](../../watcher/test/batch.test.ts). Lưu E7 dù Proposal lỗi, giữ bằng chứng thiếu route, chặn quyền cũ, ACK cạnh tranh, retry theo đích, phục hồi lease 60 giây, DB khóa, rollback và restart | Thiếu route chưa thể giao đủ. Có thể trùng sau khi nhận trước khi lưu thành công |
+| AC2–3, AC19 | Giây tạo 1200, chỉ 1199 được duyệt trong bảng 1199/1200/1201. E2 luôn Cảnh báo | Chưa có nguồn phê duyệt vận hành |
+| AC8, AC16 | E13 trong runCycle và monitor, một sự kiện sau 900001 ms mỗi đợt trên nguồn đã cấu hình | Monitor còn chạy riêng, execution là fixture |
+| AC1, AC9, AC12 | Đo 1 lô Guard, 2 lô tổng khi có 100 Pending, 3 khi 101 Pending. Độ trễ giả 120,050 và 122 giây. Mô hình chuẩn 47.610 credit giả/30 ngày | Đòi hỏi cùng nguồn gom. Chưa có chứng cứ AC1 thật hay tổng credit ngoài DB |
+| AC10–11, AC14, AC20 | [Kênh](../../watcher/test/channels.test.ts), demo A/B, adapter giả, liên kết demo. Không giữ khóa hoặc ký | Chưa có inbound xác thực thật hay route Console đã duyệt |
+| AC6, AC15, AC17 | [Account](../../watcher/test/accounts.test.ts), demo C và fixture Guard | Chưa có mẫu account độc lập, CLI cùng .so, IDL và Program ID |
+
+Chưa đóng W1.3, W1.4, W1.7, W2.1, W3.1–W3.4. Hai mốc 5 phút cho Proposal và lịch 20 phút cho ProgramData/mint cần được đối chiếu riêng trước khi vận hành.

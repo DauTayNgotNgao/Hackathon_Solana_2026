@@ -150,3 +150,11 @@ Trả lời /ack 12 khi đã xem.
 - Chế độ công khai (sau v0.1): `getProgramAccountsV2` lọc theo discriminator của account Guard, `dataSlice` chỉ lấy phần đầu,
   10 phút một lần, để tìm Guard mới; xuất `public/alerts.json` cho Console.
 - AI không chạy lệnh deploy hay chạy bot trên máy chủ (theo `CLAUDE.md`).
+
+## Kế hoạch tích hợp offline
+
+Một worker cho mỗi DB. Tách tiến độ đọc Proposal khỏi trạng thái quyền trong snapshot JSON. Giữ bảng SQLite và khóa cũ. Đọc bản cũ với con trỏ mặc định theo count đã xử lý. Ghi Guard, dừng nhắc cũ và ý định chuyển trạng thái trước khi chờ Proposal. Kiểm tra phiên bản trong giao dịch ACK. Khi lỗi lưu, dừng dùng quyền không chắc chắn. Không hạ phiên bản trên DB đã có tiến độ dở dang. Dừng worker, đối soát outbox và khôi phục bản sao nhất quán trước nâng cấp nếu cần quay lại.
+
+Nguồn fixture gom theo đối tượng RPC cùng ngữ cảnh, kiểu và slice. Đọc Guard rồi gom Pending và chỉ số mới theo Guard/index. Không suy ra PDA, slot hay layout chưa được xác nhận. Chia tối đa 100, đặt trước từng attempt qua MeteredRpc. Đếm outage trên tài nguyên theo định danh ổn định, phân biệt lỗi cục bộ. Monitor và vòng Guard có thể chia sẻ phạm vi khi cùng tài nguyên. Live tiếp tục tắt.
+
+Đầu vòng, tạm ngưng ACK và retry E1–E10 cho các Guard đã lưu tới khi quan sát được quyền trong vòng mới. Guard không còn trong danh sách sẽ giữ nguyên hàng chờ. Proposal tạm vắng vẫn được đọc lại, chưa đủ căn cứ để ACK đến khi thấy lại. Không tự phát E4 vì thiếu dữ liệu.

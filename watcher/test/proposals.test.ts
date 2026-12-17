@@ -8,7 +8,7 @@ import { stringify } from "yaml";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { guardRouting, watcherDirectory } from "../src/config.js";
 import { handleAck, runCycle, runLoop, type WatchJob } from "../src/loop.js";
-import { MeteredRpc } from "../src/rpc.js";
+import { MeteredRpc, RpcQuota } from "../src/rpc.js";
 import { pollFixture } from "../src/diff.js";
 import { loadExpectations, type ExpectationConfig } from "../src/expectations.js";
 import { indexSeed, validateGuard, validateProposal, type Guard, type Proposal } from "../src/guard-fixture.js";
@@ -484,4 +484,207 @@ it("AC4 AC5 AC7 loop with metered fake RPC sends anomaly, reminder, lockdown and
   expect(sent.map((text) => text.match(/\bE\d+\b/)?.[0])).toEqual(["E1", "E1", "E1", "E1", "E7", "E7", "E7", "E7"]);
   expect(sent[2]).toContain("after-1h");
   expect(store.usage("1970-01").local).toBe(4);
+});
+
+it.each([true, false])("P0.1 AC5 AC18 route restored before unlock=%s keeps observed lockdown", async (early) => {
+  const watch = addProposal();
+  await cycle(watch);
+  now += 3600;
+  await pollFixture(guard, watch.source, { ...watch, store, clock: fixtureClock });
+  guard = { ...guard, guardians: [operator, b], operator: a, mode: 1, mode_epoch: 2 };
+  watch.readGuard = async () => guard;
+  const result = await runCycle(options([watch]));
+  expect(result.failedDeliveries).toBe(0);
+  expect(sent.filter(x => x.includes(" E7 ")).map(x => x.split(" ")[0]).sort()).toEqual(["extra-1", "primary-1"]);
+  expect(sent.some(x => x.includes("after-1h"))).toBe(false);
+  store.close();
+  store = new WatcherStore();
+  const restoreRoute = () => { watch.routes = job(guard).routes; };
+  if (early) {
+    restoreRoute();
+    expect(await cycle(watch)).toEqual([]);
+  }
+  guard.mode = 0;
+  guard.mode_epoch++;
+  sent.length = 0;
+  await runCycle(options([watch]));
+  expect(sent.filter(x => x.includes(" E8 "))).toHaveLength(early ? 2 : 1);
+  restoreRoute();
+  expect(await cycle(watch)).toEqual([]);
+  expect(String(store.snapshot(a, "blocked:epoch:2:E7:initial:" + operator))).toContain("E7");
+});
+
+it("P0.2 AC4 removed guardian cannot ACK when no new route exists", async () => {
+  const watch = addProposal();
+  await cycle(watch);
+  guard.guardians = [operator];
+  guard.guardian_count = guard.guardian_threshold = 1;
+  guard.mode_epoch++;
+  guard.mode = 1;
+  sent.length = 0;
+  await runCycle(options([watch]));
+  expect(handleAck({ userId: "alice", channel: "telegram", text: "/ack " + start },
+    [watch], store, fixtureClock)).not.toBe("Đã xem");
+  expect(store.acknowledged(a, String(start))).toBe(false);
+  expect(sent).toEqual([]);
+  expect(String(store.snapshot(a, "blocked:epoch:2:E7:initial:" + operator))).toContain("E7");
+});
+
+it("P0.1 AC18 saves E7 despite proposal outage and catches up exactly once", async () => {
+  const watch = addProposal({ mode_epoch: 2 });
+  guard.mode = 1;
+  guard.mode_epoch++;
+  read.mockRejectedValueOnce(new Error("proposal"));
+  sent.length = 0;
+  expect((await runCycle(options([watch]))).failures).toEqual([a]);
+  expect(sent.filter(x => x.includes(" E7 "))).toHaveLength(4);
+  store.close();
+  store = new WatcherStore();
+  expect((await cycle(watch)).filter(x => x.includes(" E1 "))).toHaveLength(2);
+  expect(await cycle(watch)).toEqual([]);
+});
+
+it("P0.2 AC4 rejects an ACK racing a snapshot change", async () => {
+  const watch = addProposal();
+  await cycle(watch);
+  const race = { now: () => {
+    store.save(a, "guard-fixture", "{}", []);
+    return now * 1000;
+  } };
+  expect(handleAck({ userId: "alice", channel: "telegram", text: "/ack " + start },
+    [watch], store, race)).not.toBe("Đã xem");
+  expect(store.acknowledged(a, String(start))).toBe(false);
+});
+
+it("P0.2 AC4 current guardian may ACK a current pending despite another missing route", async () => {
+  const watch = addProposal({ mode_epoch: 2 });
+  guard.guardians = [operator, b];
+  guard.operator = a;
+  guard.mode_epoch = 2;
+  const result = await runCycle(options([watch]));
+  expect(result).toMatchObject({ blocked: 2, failures: [] });
+  const ack = (userId: string) => handleAck({ userId, channel: "telegram", text: "/ack " + start },
+    [watch], store, fixtureClock);
+  expect(ack("alice")).toContain("Không có quyền");
+  expect(ack("primary-1")).toContain("Không có quyền");
+  expect(ack("backup")).toBe("Đã xem");
+});
+
+it("P0.2 AC4 failed observations suspend ACK through restart and recover", async () => {
+  const watch = addProposal();
+  await cycle(watch);
+  const ack = () => handleAck({ userId: "alice", channel: "telegram", text: "/ack " + start },
+    [watch], store, fixtureClock);
+  watch.readGuard = async () => { throw Error("offline"); };
+  await runCycle(options([watch]));
+  store.close();
+  store = new WatcherStore();
+  expect(ack()).toContain("Không có quyền");
+  watch.readGuard = async () => guard;
+  await cycle(watch);
+  expect(ack()).toBe("Đã xem");
+});
+
+it("P0.1 AC13 quarantines failed retries to revoked destinations", async () => {
+  const watch = addProposal();
+  const reject = async () => { throw Error("channel"); };
+  await runCycle({ ...options([watch]), senders: { telegram: reject, discord: reject } });
+  guard.guardians = [b];
+  guard.guardian_count = guard.guardian_threshold = 1;
+  guard.mode_epoch++;
+  const messages = await cycle(watch);
+  expect(messages.some(x => x.startsWith("primary-0"))).toBe(false);
+  expect(messages.some(x => x.startsWith("primary-1") && x.includes(" E1 "))).toBe(true);
+});
+
+it.each([[1199, true], [1200, false], [1201, false]] as const)(
+  "P0.5 AC19 approval=%i before creation=1200 matched=%s through E1 and E2", async (at, expected) => {
+    const trusted = approve([{ ...entry, valid_until: 3000 }]);
+    trusted.expectation_approval.approved_at = String(at);
+    const match = loadExpectations(trusted);
+    const p = proposal(start, { created_at: 1200n });
+    const evidence = { buffer: b, sha256 };
+    expect(match(p, 3000n, evidence)).toBe(false);
+    expect(match(p, 1199n, evidence)).toBe(false);
+    expect(match(p, 1500n, { buffer: b, sha256: "f".repeat(64) })).toBe(false);
+    expect(loadExpectations({ allowed_expecters: ["reviewer"] })(p, 1500n, evidence)).toBe(false);
+    const watch = addProposal(p);
+    watch.matches = match;
+    watch.hashFor = () => evidence;
+    guard.proposal_count++;
+    rows.set(start + 1n, proposal(start + 1n, { created_at: 1200n, by_guardian: true, proposer: b }));
+    now = 1500;
+    const messages = await cycle(watch);
+    expect(messages.filter(x => x.includes("[Cảnh báo] E2"))).toHaveLength(2);
+    expect(messages.filter(x => x.includes(expected ? "[Thông tin] E1" : "[Cảnh báo] E1"))).toHaveLength(2);
+    expect(match(p, 1500n, evidence)).toBe(expected);
+  });
+
+it("P0.3 AC8 runCycle tracks exhausted RPC per resource across restart, recovery and quota", async () => {
+  const clock = { now: () => tick, sleep: async () => {} };
+  let tick = 0;
+  const fault = new Map<string, string>();
+  const monitored = (id: string, current: Guard) => ({
+    ...job(current), health: { resource: id, operator: { channel: "discord" as const, destination: "ops" } },
+    readGuard: async () => {
+      const rpc = new MeteredRpc<Guard>({
+        credit_budget_monthly: 1000, prices: { getMultipleAccounts: 1 }, retries: 1, timeout_ms: 1000, backoff_ms: 1,
+      }, store, () => fault.get(id) === "limit" ? 800 : 0, async () => {
+        if (fault.get(id) === "quota") throw new RpcQuota();
+        if (fault.get(id) === "down") throw Error("transport");
+        return [current];
+      }, clock);
+      return (await rpc.getMultipleAccounts([current.address]))[0];
+    },
+  });
+  const first = monitored("one", guard);
+  const other = monitored("two", { ...guard, address: b });
+  async function check(ms: number, count: number) {
+    tick = ms;
+    sent.length = 0;
+    await runCycle({ ...options([first, other]), clock });
+    expect(sent.filter(x => x.startsWith("ops ") && x.includes(" E13 "))).toHaveLength(count);
+    expect(sent).toHaveLength(count);
+  }
+  fault.set("one", "down");
+  await check(0, 0);
+  await check(899999, 0);
+  await check(900000, 0);
+  store.close();
+  store = new WatcherStore();
+  fault.set("two", "down");
+  await check(900001, 1);
+  store.close();
+  store = new WatcherStore();
+  await check(900002, 0);
+  fault.clear();
+  await check(900003, 0);
+  fault.set("one", "down");
+  await check(900004, 0);
+  await check(1800005, 1);
+  fault.set("one", "quota");
+  await check(1800006, 0);
+  fault.set("one", "down");
+  await check(2800007, 0);
+  fault.set("one", "limit");
+  await check(3800008, 0);
+  fault.set("one", "down");
+  await check(4800009, 0);
+});
+
+it("AC17 AC18 active guardian order, unused slots, operator and guardian delay", async () => {
+  expect(() => validateGuard({ ...base, guardians: [a, b, operator] })).toThrow();
+  expect(() => validateGuard({ ...base, guardians: [a, a] })).toThrow();
+  expect(() => validateProposal(proposal(start, { approvals: 4 }), base, start)).toThrow();
+  guard.guardian_delay++;
+  expect(await poll()).toEqual(["E9"]);
+  guard.operator = a;
+  expect(await poll()).toEqual(["E9"]);
+  guard.operator = operator;
+  expect(await poll()).toEqual(["E9"]);
+  expect(await drain()).toHaveLength(6);
+  rows.set(start, proposal(start, { status: 2 }));
+  guard.proposal_count++;
+  expect(await poll()).toEqual(["E1", "E4"]);
+  expect(await poll()).toEqual([]);
 });
