@@ -2,8 +2,6 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { expect, it } from "vitest";
-import { readRiskCsv } from "../src/risk-csv.js";
-import { lookupProgramRisk } from "../src/program-risk.js";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 const fixture = path("./fixtures/");
@@ -38,25 +36,19 @@ async function withServer(localDir: string, run: (client: Client) => Promise<voi
 }
 
 it("ac5_discovers_and_calls_the_stdio_tool", async () => {
-  const snapshot = await readRiskCsv(path("./fixtures/data/risk_scores.csv"));
-  if (snapshot.status !== "ready") throw new Error("Fixture unavailable");
-  const program = snapshot.records.find((row) => row.authority_type === "upgrade")!;
+  const programId = "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx";
   await withServer(fixture, async (client) => {
     const { tools } = await client.listTools();
     expect(tools.map(({ name }) => name)).toEqual([tool]);
     expect(tools[0].inputSchema).toMatchObject({ required: ["program_id"], additionalProperties: false });
-    const result = await client.callTool({ name: tool, arguments: { program_id: program.target } });
+    const result = await client.callTool({ name: tool, arguments: { program_id: programId } });
     expect(result.isError).toBe(false);
-    expect(result.structuredContent).toEqual(lookupProgramRisk(program.target, snapshot));
     expect(result.structuredContent).toMatchObject({
-      snapshot: { source: "csv", slot: null, timestamp: null, snapshot_id: null },
-      assessment_status: "insufficient_data",
-      records: [1, 3].map((record_number) => ({
-        target: program.target,
-        authority_type: "upgrade",
-        evidence: { record_number, source: "fixture", key: program.evidence.key, pubkey: null },
-      })),
+      snapshot: { source: "fixture", slot: 424242, snapshot_id: "offline-v1" },
+      assessment_status: "assessed",
+      records: [{ target: programId, authority_type: "upgrade", evidence: { source: "fixture" } }],
     });
+    expect(result.content).toEqual([{ type: "text", text: JSON.stringify(result.structuredContent) }]);
     const absent = await client.callTool({ name: tool, arguments: { program_id: "1".repeat(32) } });
     expect(absent).toMatchObject({
       isError: false, structuredContent: { assessment_status: "not_found", records: [] },
@@ -66,10 +58,10 @@ it("ac5_discovers_and_calls_the_stdio_tool", async () => {
 
 it("ac6_rejects_extra_input_and_keeps_query_read_only", async () => {
   await withServer(fixture, async (client) => {
-    for (const args of [{}, { program_id: "invalid-id" }, { program_id: "1".repeat(32), path: "private.csv" }]) {
+    for (const args of [{}, { program_id: "invalid-id" }, { program_id: "1".repeat(32), path: "private.json" }]) {
       const response = await client.callTool({ name: tool, arguments: args });
       expect(response).toMatchObject({ isError: true, structuredContent: { assessment_status: "invalid_input" } });
-      expect(JSON.stringify(response)).not.toMatch(/private\.csv|invalid-id/);
+      expect(JSON.stringify(response)).not.toMatch(/private\.json|invalid-id/);
     }
   });
 });
@@ -80,7 +72,7 @@ it.each([["broken", "invalid_snapshot"], ["missing", "missing_snapshot"]])(
     await withServer(path(`./fixtures/${directory}/`), async (client) => {
       const response = await client.callTool({ name: tool, arguments: { program_id: "1".repeat(32) } });
       expect(response).toMatchObject({ isError: true, structuredContent: { assessment_status: status, records: [] } });
-      expect(JSON.stringify(response)).not.toMatch(/risk_scores|fixtures|ENOENT|stack/i);
+      expect(JSON.stringify(response)).not.toMatch(/program_risk|fixtures|ENOENT|stack/i);
     });
   },
 );

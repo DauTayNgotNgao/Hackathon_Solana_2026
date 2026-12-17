@@ -10,38 +10,22 @@ Demo local qua MCP stdio có giá **0 USD**. P1 tích hợp MCP HTTP với x402 
 
 ## Nguồn và lựa chọn bản ghi
 
-- **Hợp đồng tích hợp sau migration** là `LOCAL_DIR/data/program_risk.json` phiên bản 1 theo hợp đồng Scanner đã đối chiếu. `version` xác định schema, `snapshot` mang nguồn, slot và thời điểm, còn `programs` ánh xạ program ID sang kết quả có `evidence` và `missing_reasons`. Bản hợp đồng chung tại mốc này mô tả CSV. Scanner cần bàn giao bản JSON và schema tương ứng để nghiệm thu tích hợp. [Hợp đồng tại mốc repo](../../docs/data-contract.md)
-- **CSV tạm cho demo local** là `LOCAL_DIR/data/risk_scores.csv` hoặc fixture cùng định dạng. Giữ từng dòng có `target` bằng chính xác program ID và `authority_type=upgrade`, theo thứ tự nguồn. Giữ cả các dòng cùng target trong cùng snapshot. Reader JSON chỉ lấy khóa program ID chính xác và chấp nhận bản đánh giá quyền `upgrade`.
-- Mỗi lượt đọc dùng đúng một snapshot từ nguồn cấu hình khi khởi động. `LOCAL_DIR` mặc định là `local/` tại gốc repo. Schema tool chỉ nhận `program_id` và từ chối tham số thừa, kể cả đường dẫn hay lựa chọn nguồn.
+Nguồn duy nhất là `LOCAL_DIR/data/program_risk.json` phiên bản 1 do bước 5 Scanner xuất. Nếu dùng đường dẫn tương đối, tính từ gốc repo. Mặc định là `local/`. Client chỉ truyền `program_id`. So khớp chính xác khóa của `programs`, phân biệt hoa thường. Một ID có tối đa một đánh giá quyền upgrade. Không đọc CSV thay thế.
 
-CSV bắt buộc có các cột `target`, `authority_type`, `tier` và `risk`. Ô tier hoặc risk trống là dữ liệu thiếu, còn số không hữu hạn hay header trùng làm snapshot không hợp lệ. Các cột tùy chọn vắng mặt vẫn đọc được. `key` và `pubkey` giữ giá trị riêng nếu nguồn có cả hai. Phân trang nội bộ theo vị trí trên kết quả đã lọc và cùng snapshot, giữ thứ tự nguồn và mọi dòng trùng. Tool P0 trả toàn bộ các dòng khớp theo schema của nó.
+## Schema phản hồi
 
-## Schema phản hồi đề xuất
-
-| Trường | Kiểu và ý nghĩa |
+| Trường | Ý nghĩa |
 | --- | --- |
-| `program_id` | Địa chỉ Solana dạng chuỗi, hoặc `null` nếu đầu vào không hợp lệ. |
-| `authority_type` | Giá trị cố định `upgrade`. |
-| `assessment_status` | Một trong các trạng thái mô tả bên dưới. |
-| `snapshot` | Metadata nguồn, mã snapshot, slot và thời điểm nếu có. Metadata chưa biết để `null`. |
-| `records[]` | Danh sách đánh giá theo quyền. CSV giữ từng dòng khớp. JSON v1 cung cấp tối đa một đối tượng đánh giá cho mỗi program theo schema hiện có. |
-| `records[].tier`, `records[].risk` | Hạng Scanner công bố và điểm risk dạng số hữu hạn hoặc `null`. Giữ nguyên số 0 có bằng chứng. Điểm risk không mang nghĩa xác suất. |
-| `records[].key_type`, `records[].m`, `records[].n`, `records[].time_lock_seconds` | Kiểu khóa, ngưỡng ký, số thành viên và thời gian chờ tính theo giây. Chỉ lấy từ trường hoặc ánh xạ đã được Scanner xác nhận. Thiếu bằng chứng thì để `null` và ghi lý do. |
-| `records[].pq_status` | Trạng thái do Scanner công bố. Dùng `unknown` và ghi lý do khi chưa có bằng chứng. Giữ `unverified` nếu Scanner cung cấp giá trị đó. |
-| `records[].evidence`, `records[].missing_reasons` | Nguồn và bằng chứng gắn với bản ghi, cùng mã lý do cho trường thiếu. |
-| `evidence`, `missing_reasons` | Bằng chứng và lý do ở cấp program hoặc lượt tra cứu, kể cả khi `records` rỗng. |
+| `program_id`, `authority_type` | ID Solana hợp lệ hoặc null khi sai đầu vào. Quyền tra cứu là `upgrade`. |
+| `snapshot` | Metadata từ Scanner, kể cả khi không tìm thấy ID. Null nếu lỗi. |
+| `assessment_status`, `missing_reasons`, `evidence` | Giữ trạng thái, thứ tự lý do và bằng chứng Scanner cung cấp. Thiếu danh sách lý do ở bản ghi revoked tương ứng mảng rỗng. |
+| `records` | Mảng một bản ghi với `target` bằng ID, hoặc rỗng khi lỗi hay không tìm thấy. |
+| `records[0].risk`, `records[0].tier` | Điểm và hạng do Scanner công bố. Phân biệt số 0 và null. Dữ liệu thiếu vẫn có thể có điểm. |
+| `records[0]` | Giữ key, structure, m, n, time_lock_seconds, v, k_power, k_pq, k_active, pq_status và bằng chứng. Trường tùy chọn vắng trả null. |
 
-| `assessment_status` | Điều kiện |
-| --- | --- |
-| `assessed` | Nguồn có đánh giá và đủ bằng chứng theo trạng thái Scanner công bố hoặc fixture đã xác nhận. Hạng Thấp chỉ xuất hiện khi nguồn cung cấp hạng Thấp. |
-| `insufficient_data` | Nguồn có program hoặc dòng phù hợp nhưng thiếu bằng chứng hoặc dữ liệu để đánh giá đầy đủ. Giữ lại các trường đã biết. Với CSV có nhiều dòng, dùng trạng thái này nếu có ít nhất một dòng khớp thiếu dữ liệu đánh giá. |
-| `not_found` | ID hợp lệ nhưng không có đánh giá upgrade trong nguồn đã đọc. Với CSV, phạm vi kết luận là các dòng trong file. |
-| `revoked` | Scanner xác nhận ProgramData khớp đã được quan sát với authority `null`. CSV vắng bản ghi không đủ bằng chứng cho trạng thái này. |
-| `invalid_input` | Thiếu hoặc sai địa chỉ program, hay có tham số ngoài schema. |
-| `missing_snapshot` | File của nguồn đã chọn chưa tồn tại. |
-| `invalid_snapshot` | File không đọc hoặc giải mã được, sai cấu trúc, hoặc JSON sai phiên bản. |
+Trạng thái `assessed`, `insufficient_data` và `revoked` do Scanner xác định. Khóa đơn có thể thiếu ngưỡng ký và thời gian chờ. Không suy luận trạng thái từ các trường này, loại khóa hoặc PQ. Không tính lại điểm.
 
-MCP trích xuất kiểu khóa, m-of-n, time lock và PQ từ dữ liệu có bằng chứng. `structure` dạng văn bản và các giá trị `risk`, `tier`, `k_pq` không được dùng để suy ra trạng thái PQ hay tự phân loại khóa. Owner Scanner xác minh Attestation, tính điểm và cập nhật hạng. MCP công bố kết quả và nguồn đã bàn giao.
+ID hợp lệ ngoài snapshot trả `not_found`. Đầu vào sai trả `invalid_input`. File vắng trả `missing_snapshot`. Các lỗi khác trả `invalid_snapshot`, phân biệt `invalid_json`, `invalid_schema` và `read_error` trong `missing_reasons`, không kèm đường dẫn.
 
 ## MCP stdio
 
@@ -55,7 +39,7 @@ Chỉ bật HTTP trong tiến trình kiểm thử có verifier giả. Khởi t�
 
 ## Tiêu chí chấp nhận
 
-- **AC1**. Tra đúng program và quyền upgrade, giữ mọi bản ghi khớp trong một snapshot.
+- **AC1**. Tra đúng program và quyền upgrade, tra đúng một mục theo ID trong JSON v1.
 - **AC2**. Phân biệt hạng Thấp, thiếu dữ liệu đánh giá, không tìm thấy, file thiếu và file hỏng.
 - **AC3**. Giữ giá trị 0, thể hiện trường thiếu và lý do, phản ánh bằng chứng Scanner cho khóa, m-of-n, time lock và PQ.
 - **AC4**. Đầu ra dùng snapshot JSON v1 chính thức khớp kỳ vọng Scanner, kể cả `revoked` có bằng chứng.
@@ -63,5 +47,5 @@ Chỉ bật HTTP trong tiến trình kiểm thử có verifier giả. Khởi t�
 - **AC6**. Tool chỉ nhận program ID. Truy vấn không ghi file, gọi RPC hoặc đi qua thanh toán.
 - **AC7**. Client MCP HTTP nhận yêu cầu x402 với điều khoản USDC devnet đã cấu hình.
 - **AC8**. Lớp HTTP chỉ trả kết quả được bảo vệ sau khi verify và settle thành công, kể cả khi có replay, hết hạn hoặc lỗi facilitator. Lỗi đầu vào hoặc file nguồn được báo trước bước thanh toán.
-- **AC9**. Demo local chạy trọn luồng stdio với CSV, hạng, bằng chứng và trường thiếu.
+- **AC9**. Demo local chạy trọn luồng stdio với JSON v1, hạng, bằng chứng và trường thiếu.
 - **AC10**. Demo devnet theo proposal §9.1 chạy từ khám phá tool trên MCP HTTP đến kết quả JSON v1 sau x402 USDC devnet.

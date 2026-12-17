@@ -5,7 +5,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { startMockHttp } from "../src/http.js";
 import { queryProgramRisk } from "../src/program-risk.js";
-import { readRiskCsv } from "../src/risk-csv.js";
+import { readSnapshot } from "../src/risk-snapshot.js";
 
 const payTo = "gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5";
 const network = "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1";
@@ -24,9 +24,9 @@ const settle = vi.fn(async (): Promise<SettleResponse> => ({
 
 beforeEach(async () => {
   vi.stubEnv("LOCAL_DIR", "mcp/test/fixtures");
-  const snapshot = await readRiskCsv();
+  const snapshot = await readSnapshot();
   if (snapshot.status !== "ready") throw new Error("Fixture unavailable");
-  programId = snapshot.records.find((record) => record.authority_type === "upgrade")!.target;
+  programId = Object.keys(snapshot.data.programs)[0];
   verify.mockClear();
   settle.mockClear();
   now = 0;
