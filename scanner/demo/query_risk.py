@@ -32,7 +32,8 @@ def query_program_risk(program_id: str | None, *, data_dir: Path | None = None) 
     except (OSError, UnicodeError, json.JSONDecodeError):
         return {**result, "assessment_status": "invalid_snapshot", "missing_reasons": ["invalid_snapshot"]}
 
-    if (not isinstance(payload, dict) or payload.get("version") != SNAPSHOT_VERSION
+    if (not isinstance(payload, dict) or isinstance(payload.get("version"), bool)
+            or payload.get("version") != SNAPSHOT_VERSION
             or not isinstance(payload.get("snapshot"), dict) or not isinstance(payload.get("programs"), dict)):
         return {**result, "assessment_status": "invalid_snapshot", "missing_reasons": ["invalid_snapshot"]}
     result["snapshot"] = payload["snapshot"]

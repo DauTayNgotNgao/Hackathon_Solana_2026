@@ -51,3 +51,7 @@ Nếu thiếu điểm, PDA chưa từng hoạt động hoặc chưa xác minh đ
 | AC15 | Chỉ tính credit của lượt chạy khi có mốc DefiLlama hợp lệ. Mốc thiếu hoặc sai trả giá trị chưa biết. |
 | AC16 | CLI tra đúng ID phân biệt hoa thường, khớp JSON và CSV của fixture, giữ bằng chứng và không sửa file dữ liệu. |
 | AC17 | CLI phân biệt ID sai, thiếu snapshot và program ngoài snapshot bằng trạng thái và mã thoát. |
+
+### Kiểm tra phiên bản tra cứu
+
+CLI chấp nhận số JSON có giá trị 1, kể cả 1.0 và 1e0. Boolean, chuỗi, null, thiếu version hoặc số khác trả invalid_snapshot và mã thoát 3. Giữ nguyên điểm 0, null và thứ tự lý do.

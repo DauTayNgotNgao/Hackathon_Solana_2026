@@ -40,6 +40,32 @@ class TestQueryRisk(unittest.TestCase):
         self.run_module("demo.load_demo_fixture")
         self.run_module("demo.step5_report")
 
+    def test_version_is_numeric_one_not_boolean(self):
+        self.build_snapshot()
+        path = self.data_dir / "program_risk.json"
+        original = path.read_bytes()
+        for token in ("true", "false", "null", '"1"', "0", "2", None, "1", "1.0", "1e0"):
+            with self.subTest(version=token):
+                valid = token in ("1", "1.0", "1e0")
+                prefix = f'"version":{token},'.encode() if token else b""
+                path.write_bytes(original.replace(b'"version":1,', prefix, 1))
+                result = json.loads(self.run_module("demo.query_risk", PROGRAM_A,
+                                                    expected_exit=0 if valid else 3))
+                self.assertEqual(result["assessment_status"], "assessed" if valid else "invalid_snapshot")
+
+    def test_preserve_zero_null_and_reason_order(self):
+        self.build_snapshot()
+        path = self.data_dir / "program_risk.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["programs"][PROGRAM_A]["risk"] = 0
+        reasons = ["missing_value", "needs_verification"]
+        payload["programs"][PROGRAM_B]["missing_reasons"] = reasons
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        self.assertEqual(query_program_risk(PROGRAM_A, data_dir=self.data_dir)["risk"], 0)
+        incomplete = query_program_risk(PROGRAM_B, data_dir=self.data_dir)
+        self.assertIsNone(incomplete["risk"])
+        self.assertEqual(incomplete["missing_reasons"], reasons)
+
     def test_cli_and_shared_function_agree_with_fixture_csv(self):
         self.build_snapshot()
         with (self.data_dir / "risk_scores.csv").open(encoding="utf-8-sig", newline="") as stream:
