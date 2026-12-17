@@ -35,7 +35,7 @@ Dùng codec Base64 JSON của @x402/core 2.34.0 cho ba header theo [spec](spec.m
 
 ### Idempotency và đối soát
 
-Dùng [node:sqlite](https://nodejs.org/docs/latest-v24.x/api/sqlite.html) trên Node 24. Cùng công nghệ SQLite với Watcher, tránh thêm native addon. Chỉ test lưu file dưới local/ được Git bỏ qua. Tách trạng thái thanh toán khỏi reader. Không lưu proof thô hoặc dữ liệu Scanner. Chuyển từ offered sang settling trong một UPDATE có điều kiện và ràng buộc UNIQUE trên digest proof trước khi gọi settle. Một mã lượt mua không thể settle hai lần kể cả khi có hai proof khác nhau.
+Dùng [node:sqlite](https://github.com/nodejs/node/blob/v24.x/doc/api/sqlite.md) trên Node 24. Cùng công nghệ SQLite với Watcher, tránh thêm native addon. Chỉ test lưu file dưới local/ được Git bỏ qua. Tách trạng thái thanh toán khỏi reader. Không lưu proof thô hoặc dữ liệu Scanner. Chuyển từ offered sang settling trong một UPDATE có điều kiện và ràng buộc UNIQUE trên digest proof trước khi gọi settle. Một mã lượt mua không thể settle hai lần kể cả khi có hai proof khác nhau.
 
 Chỉ ghi paid sau receipt khớp. Nếu lỗi hoặc timeout sau khi giành quyền settle, giữ trạng thái cần đối soát. Khi mở lại cùng DB sau khi tiến trình duy nhất dừng, coi settling dở dang là cần đối soát. Không tự thu lại. Người vận hành phải so khớp mã lượt, giao dịch, payer và điều khoản với nguồn đáng tin trước khi quyết định xử lý thủ công. Không có API giải phóng khóa. Mất DB thì từ chối proof không có lượt mua.
 
