@@ -8,6 +8,7 @@
     "test": "vitest run",
     "start": "node dist/server.js",
     "demo": "npm run build && node dist/demo.js",
+    "demo:http": "vitest run test/http.test.ts -t ac7_advertises_devnet_usdc_payment_over_mcp_http --disableConsoleIntercept",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint src test"

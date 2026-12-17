@@ -78,26 +78,47 @@ async function challenge(response: Response) {
 
 it("ac7_advertises_devnet_usdc_payment_over_mcp_http and ac8_releases_result_only_after_payment_verification", async () => {
   const client = new Client({ name: "mock-agent", version: "1" });
+  let allowFixturePayment = false;
+  const steps: string[] = [];
   const transport = new StreamableHTTPClientTransport(server.url, {
     fetch: async (input, init) => {
       const response = await fetch(input, init);
       if (response.status !== 402) return response;
+      expect(allowFixturePayment).toBe(true);
+      allowFixturePayment = false;
       const proof = await challenge(response);
+      steps.push("HTTP 402 → gửi proof giả");
       const headers = new Headers(init?.headers);
       headers.set("PAYMENT-SIGNATURE", encodePaymentSignatureHeader(proof));
       const paid = await fetch(input, { ...init, headers });
       expect(decodePaymentResponseHeader(paid.headers.get("PAYMENT-RESPONSE")!)).toEqual(receiptFor(proof));
+      expect(paid.status).toBe(200);
+      steps.push("HTTP 200 → receipt giả hợp lệ");
       return paid;
     },
   });
   try {
     await client.connect(transport);
     expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(["check_program_risk"]);
-    expect(verify).not.toHaveBeenCalled();
+    steps.push("tools/list → check_program_risk");
+    for (const [id, status] of [
+      ["4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi", "insufficient_data"],
+      ["1".repeat(32), "not_found"],
+    ]) {
+      const free = await client.callTool(call(id));
+      expect(free.structuredContent).toMatchObject({ assessment_status: status, records: [] });
+      expect(verify).not.toHaveBeenCalled();
+      expect(settle).not.toHaveBeenCalled();
+      steps.push(status + " → miễn phí (0 verify, 0 settle)");
+    }
+    allowFixturePayment = true;
     const result = await client.callTool(call());
     expect(result.structuredContent).toEqual(await queryProgramRisk(programId));
     expect(verify).toHaveBeenCalledTimes(1);
     expect(settle).toHaveBeenCalledTimes(1);
+    expect(result.structuredContent).toMatchObject({ assessment_status: "assessed", records: [{ risk: 5_000_000 }] });
+    steps.push("assessed → risk 5000000 (1 verify, 1 settle giả)");
+    console.log(steps.join("\n"));
   } finally {
     await client.close();
   }
