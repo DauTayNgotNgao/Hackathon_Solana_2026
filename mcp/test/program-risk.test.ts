@@ -77,3 +77,12 @@ describe("AC2–AC4 Scanner JSON v1", () => {
     }
   });
 });
+
+it("ac8 binds the exact snapshot bytes without exposing a digest through stdio", async () => {
+  const bytes = readFileSync(new URL("./fixtures/data/program_risk.json", import.meta.url));
+  const original = parseSnapshot(bytes);
+  const changed = parseSnapshot(Buffer.concat([bytes, Buffer.from("\n")]));
+  expect(original).toMatchObject({ status: "ready", digest: expect.stringMatching(/^[a-f0-9]{64}$/) });
+  expect(changed).not.toEqual(original);
+  expect(await queryProgramRisk(first)).not.toHaveProperty("digest");
+});
