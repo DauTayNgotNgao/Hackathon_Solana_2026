@@ -2,7 +2,7 @@
 
 Bot theo dõi các Authority Guard, báo động qua Telegram/Discord khi có đề xuất lạ để guardian kịp bật lockdown.
 
-Đợt 1 đã có bộ đếm RPC, SQLite và hai adapter gửi tin. Phát triển trên `dev/mcp-watcher`. Live tắt vì chưa có nguồn ngân sách chung đáng tin cậy. Các test dùng RPC giả, đồng hồ điều khiển được và fetch giả.
+Bản offline có bộ đếm RPC, SQLite, vòng poll gom lô theo nguồn fixture và hai adapter gửi tin. Phát triển trên `dev/mcp-watcher`. Live tắt vì chưa có nguồn ngân sách chung đáng tin cậy. Các test dùng RPC giả, đồng hồ điều khiển được và fetch giả.
 
 ## Kiểm tra từ gốc repo
 
@@ -10,6 +10,7 @@ Dùng Node 20.19+ và npm. Đã kiểm tra trên Node 24.20.0.
 
 ```powershell
 $env:SAMPLE_LIMIT = '100'
+$env:LOCAL_DIR = Join-Path (Get-Location) 'local/pr7/test-offline'
 npm --prefix watcher ci
 npm --prefix watcher run lint
 npm --prefix watcher run typecheck
@@ -23,12 +24,25 @@ Sau bước cài đặt, tại gốc repo chạy với `SAMPLE_LIMIT=100` như t
 
 ```powershell
 npm --prefix watcher test -- proposals.test.ts -t 'loop with metered fake RPC'
-npm --prefix watcher test -- budget.test.ts watcher.test.ts -t 'AC9|AC12'
+npm --prefix watcher test -- budget.test.ts watcher.test.ts -t AC9
+npm --prefix watcher test -- budget.test.ts watcher.test.ts -t AC12
 ```
 
-Demo là bài thử tích hợp. Vòng poll gọi HTTP loopback, lưu SQLite tạm và gửi qua sender giả. Hai đích chính nhận E1 và mốc +1h, bốn đích nhận E7. Mở lại DB, tạo lại RPC và poll tiếp không phát trùng. Bốn lần đọc tính 4 credit mô phỏng riêng cho demo. Đã chạy lại 47/47 test với lint, typecheck và build đạt trên Node 24.20.0.
+Sau khi cài theo lockfile, chạy cả ba kịch bản bằng một lệnh tại gốc repo với LOCAL_DIR thử riêng như trên. Không cần tài khoản, khóa hay kết nối blockchain.
 
-Mô hình AC9 giả định 100 Guard gom một lô, 100 Pending gom một lô mỗi 2 phút. Hai lô ProgramData và mint mỗi 20 phút, một Proposal mới, một buffer và một retry mỗi ngày. Tổng 47.610 credit giả trong 30 ngày, tương ứng 4,761% ngân sách 1 triệu. Chỉ còn 2.390 credit đến mốc 5%. Vòng fixture đọc từng job nên cần nguồn gom lô liên Guard trước khi bật live. Nếu mỗi job tự gọi RPC riêng, 100 Guard × 21.600 vòng đã đòi 2.160.000 lượt đọc Guard trước khi áp dụng ngưỡng chặn. Xem [ma trận AC](../specs/guard-watcher/tasks.md).
+```powershell
+npm --prefix watcher test -- -t 'demo offline'
+```
+
+- A đọc nguồn gom lô và mô phỏng E1, một đích lỗi, retry, nhắc, ACK, E7 và restart. Có 8 tin thành công, 13 credit giả.
+- B dùng hai Guard cùng index, E2, ACK mơ hồ, E10 và hủy. Có 7 tin, 9 credit giả.
+- C chạy AccountMonitor riêng trên cùng loại ledger, E11, E12 chưa xác minh, E13, phục hồi và quota. Có 3 tin, 7 credit giả. Chưa có nguồn account thật nối lịch monitor với runCycle.
+
+Log của A/B ghi thời gian ms, đích tổng hợp t (Telegram) hoặc d (Discord), sự kiện và số hàng snapshot/ack/outbox. C ghi mốc outage và đích guardian hoặc ops. Đồng hồ được điều khiển trong test. Các lệnh tự kết thúc, Ctrl+C để ngắt. Không có daemon live. Nếu nhúng runLoop, hủy AbortSignal sẽ ngăn vòng tiếp theo sau khi thao tác hoặc giấc ngủ hiện tại hoàn tất.
+
+Demo HTTP ban đầu vẫn có thể chạy riêng. Vòng poll gọi HTTP loopback, lưu SQLite tạm và gửi qua sender giả. Hai đích chính nhận E1 và mốc +1h, bốn đích nhận E7. Mở lại DB, tạo lại RPC và poll tiếp không phát trùng. Bốn lần đọc tính 4 credit mô phỏng riêng cho demo. Mốc trước P7 có 47 test. Đợt P7 kiểm tra trên Node 24.20.0 và npm 11.19.0, xem kết quả trong tasks.
+
+Mô hình AC9 giả định 100 Guard gom một lô, 100 Pending gom một lô mỗi 2 phút. Hai lô ProgramData và mint mỗi 20 phút, một Proposal mới, một buffer và một retry mỗi ngày. Tổng 47.610 credit giả trong 30 ngày, tương ứng 4,761% ngân sách 1 triệu. Chỉ còn 2.390 credit đến mốc 5%. Chỉ dùng thêm được 2.389 credit nguyên nếu vẫn dưới 5%. Với nguồn chung, bài thử 100 Guard và 100 Pending đo 2 request, 101 Pending đo 3. Duy trì 101 Pending suốt 30 ngày sẽ lên 69.210 credit theo cùng giả định. Nếu mỗi job tự gọi RPC riêng, 100 Guard × 21.600 vòng đã đòi 2.160.000 lượt đọc Guard trước khi áp dụng ngưỡng chặn. Xem [ma trận AC](../specs/guard-watcher/tasks.md).
 
 ## Giám sát account bằng fixture
 
@@ -60,11 +74,11 @@ Ví dụ cấu trúc YAML với placeholder cần thay trước khi duyệt
   reason: "<release>"
 ```
 
-Hạn dùng là số giây Unix, tối đa 7 ngày từ thời điểm duyệt. Hash payload lấy từ nguồn bằng chứng độc lập cho đúng buffer. Tên người khai trong file bị từ chối. Gọi lại bộ đọc khi thay cấu hình. Chạy test riêng bằng `npm --prefix watcher test -- proposals.test.ts`.
+Chỉ được hạ mức nếu giây UTC phê duyệt nhỏ hơn giây tạo Proposal. Hạn dùng là số giây Unix, tối đa 7 ngày từ thời điểm duyệt. Hash payload lấy từ nguồn bằng chứng độc lập cho đúng buffer. Tên người khai trong file bị từ chối. Gọi lại bộ đọc khi thay cấu hình. Chạy test riêng bằng `npm --prefix watcher test -- proposals.test.ts`.
 
 ## Cấu hình và dữ liệu
 
-`LOCAL_DIR` mặc định là `local/`, đường dẫn tương đối tính từ gốc repo. Cấu hình thật đặt tại `LOCAL_DIR/watcher/watcher.config.yaml` theo [mẫu](watcher.config.example.yaml). Thay placeholder bằng số nguyên. Giới hạn tháng từ 1 đến 1.000.000, giá mỗi lần gọi dương, tối đa 5 lần thử lại, timeout 1–120.000 ms, backoff ban đầu 1–30.000 ms. Chỉ khai báo tên biến môi trường cho RPC và kênh. Khi cấu hình sender, truyền hàm tra biến theo tên. Discord dùng đích logic `main` và Telegram dùng chat ID. Test tự tạo cấu hình giả và DB trong thư mục tạm riêng.
+`LOCAL_DIR` mặc định là `local/`, đường dẫn tương đối tính từ gốc repo. Cấu hình thật đặt tại `LOCAL_DIR/watcher/watcher.config.yaml` theo [mẫu](watcher.config.example.yaml). Thay placeholder bằng số nguyên. Giới hạn tháng từ 1 đến 1.000.000, giá mỗi lần gọi dương, tối đa 5 lần thử lại, timeout 1–120.000 ms, backoff ban đầu 1–30.000 ms. Chỉ khai báo tên biến môi trường cho RPC và kênh. Khi cấu hình sender, truyền hàm tra biến theo tên và transport giả. configuredSenders từ chối fetch mặc định khi live tắt. Discord dùng đích logic `main` và Telegram dùng chat ID. Test tự tạo cấu hình giả và DB trong thư mục tạm riêng.
 
 ## Đếm credit
 
@@ -78,9 +92,17 @@ Hàm externalUsage nhận tháng UTC và trả số credit của các nguồn **
 
 ## Cảnh báo và /ack trong vòng lặp fixture
 
-`runLoop` trong `src/loop.ts` nhận danh sách job dev, clock, SQLite, sender và AbortSignal. Một vòng chạy tuần tự qua các Guard rồi dispatch outbox. Dùng `guardRouting` cho từng mục guards trong cấu hình đã đọc. `primary` và `additional` là nơi nhận tin. `identities` là cặp kênh và userId đã xác thực của từng guardian, có thể khác với ID cuộc trò chuyện. Template HTTPS Explorer và Console nhận {guard} và {index}. Khi thiếu Console, tin hiển thị liên kết có nhãn demo. Liên kết chỉ dùng để người nhận mở trang.
+`runLoop` trong `src/loop.ts` nhận danh sách job dev, clock, SQLite, sender và AbortSignal. Các job tương thích phải chia sẻ cùng đối tượng FixtureBatch (xem test/batch.test.ts). Tách đối tượng khi khác nguồn, mạng, commitment, schema hoặc slice. Callback đơn cũ vẫn đọc riêng. Hai pha đọc Guard và gom Pending/chỉ số mới dùng MeteredRpc theo lô tối đa 100, tuần tự. Giao E7 trước khi chờ Proposal. Mỗi Guard có checkpoint riêng, giữ con trỏ xử lý khi Proposal lỗi. Không suy ra nhất quán cùng slot giữa hai lần đọc.
+
+Để nhận E13, cấu hình health gồm resource (mã cục bộ ổn định, không chứa URL) và operator. Có thể đặt proposalHealth riêng. Monitor dùng cùng quy tắc, mặc định resource là default. Thành công hoặc quota kết thúc chuỗi của cùng resource. Tách resource khi cần theo dõi lỗi độc lập. Không có health thì callback tương thích cũ không tạo E13.
+
+Đầu vòng, giữ lại E1–E10 chờ xác minh Guard. Thiếu route lưu bằng chứng blocked theo từng sự kiện trong snapshot, không tự gửi lịch sử khi thêm route. Đích đã gỡ và chuyển mode cũ chưa gửi được giữ ở held để đối soát. Theo dõi số blocked và failures, không xem đây là giao thành công. Dùng một worker trên DB. Trước thay phiên bản, dừng worker và giữ bản sao nhất quán của DB. Không dùng code cũ trên checkpoint đang xử lý dở.
+
+Dùng `guardRouting` cho từng mục guards trong cấu hình đã đọc. `primary` và `additional` là nơi nhận tin. `identities` là cặp kênh và userId đã xác thực của từng guardian, có thể khác với ID cuộc trò chuyện. Template HTTPS Explorer và Console nhận {guard} và {index}. Chỉ truyền mẫu điều hướng từ cấu hình tin cậy, không ghép bí mật vào URL. Khi thiếu Console, tin hiển thị liên kết có nhãn demo. Liên kết chỉ dùng để người nhận mở trang.
 
 E1 lạ và E2 nhắc lúc +1h và +6h tính từ lần gửi thành công đầu tiên. Các mốc còn dưới 12h và 1h dùng E10. Nếu nhiều mốc cùng đến hạn, ưu tiên E10, sau đó là mốc tương đối gần nhất. Mỗi mốc được ghi trong snapshot. Sau ack, hủy, kết thúc, lockdown hoặc hết hạn, ý định nhắc chưa gửi bị loại. Tin đã chuyển cho transport có thể đang trên đường tới kênh.
+
+Khi tới mốc mới, chỉ thay nhắc cũ đã thử gửi và báo lỗi. Không hủy E10 bằng nhắc thường. ACK cần Pending đọc được, đúng epoch và snapshot quyền còn hợp lệ trong giao dịch ghi. Không ACK khi Guard hoặc Proposal chưa được xác minh lại.
 
 Handler local `handleAck` nhận danh tính từ adapter tin cậy cùng nội dung `/ack <index>` hoặc `/ack <index> <Guard>`. Phải chỉ rõ Guard nếu index xuất hiện ở nhiều Guard. Tên tự ghi trong tin nhắn không được dùng để cấp quyền. Lệnh chỉ ghi SQLite. Chưa có adapter nhận lệnh thật từ Telegram hoặc Discord. Test chạy bằng `npm --prefix watcher test -- proposals.test.ts`.
 
