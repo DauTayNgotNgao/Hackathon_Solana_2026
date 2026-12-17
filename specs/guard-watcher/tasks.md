@@ -89,3 +89,9 @@ Handler /ack chỉ nhận đầu vào local đã xác thực giả lập. Chưa 
 
 - Authority Guard có phát sự kiện (Anchor `emit!`) không? Nếu có, bot đọc log giao dịch được, nhưng tốn credit hơn. Bản nháp: không cần, bot so trạng thái account.
 - Trường `fast_track` trong Proposal đã chốt chưa (xem `specs/authority-guard/spec.md`)?
+
+## Kế hoạch hồi quy sau W2.5
+
+- Kiểm tra E7, thay guardian, thiếu đích, sự cố đọc Proposal, giao dịch ACK, lease và restart bằng SQLite tạm.
+- Kiểm tra phê duyệt cùng giây, outage qua vòng chính, sau đó đo lô và ngân sách tại transport giả.
+- Kiểm tra kênh, lịch, decoder, nội dung và demo xuyên suốt. Giữ mở W1.3, W1.4, W1.7, W2.1 và W3.1–W3.4 khi chưa có bằng chứng riêng.
