@@ -133,7 +133,7 @@ Kết quả hiện trong tin báo: Khớp, Không khớp hoặc Không có dữ 
 ## Bổ sung nghiệm thu offline sau W2.5
 
 - AC4, AC5, AC13, AC18. Guard hợp lệ quyết định quyền và E7–E9 ngay cả khi Proposal chưa đọc được. Lưu cùng giao dịch cả đích có thể gửi và bằng chứng theo guardian thiếu route. Cấm chuyển tiếp cho người bị gỡ. Giữ bằng chứng lịch sử để vận hành đối soát, chưa tự phát lại khi có route mới. Chỉ ACK với danh tính cá nhân đã xác thực, Pending cùng epoch và phiên bản Guard còn tin cậy khi ghi.
-- AC4. Khi đến mốc mới, thay nhắc cũ chưa giao của cùng đề xuất bằng mốc mới. Không xóa sự kiện độc lập. Tin đã tới transport có thể không thu hồi được.
+- AC4. Khi đến mốc mới, thay nhắc cũ đã thử và báo lỗi của cùng đề xuất bằng mốc mới. Không thay tin chưa thử, đang gửi hoặc E10 bằng nhắc thường. Không xóa sự kiện độc lập. Tin đã tới transport có thể không thu hồi được.
 - AC19. Giây duyệt phải nhỏ hơn giây tạo, không hạ mức khi bằng nhau.
 - AC8, AC16. Theo dõi từ lỗi transport hết retry, mỗi nguồn RPC một chuỗi bền, báo vận hành duy nhất khi quá 900000 ms. Thành công hoặc quota kết thúc chuỗi. Phân biệt lỗi cục bộ và dữ liệu.
 - AC1, AC9, AC12. Đo tại transport qua vòng poll. Trong điều kiện tương thích, 100 Guard và 100 Pending cần hai lô. Độ trễ và giá fixture không thay cho nghiệm thu devnet và số dùng chung.

@@ -233,3 +233,25 @@ it("AC9 AC12 derives the monthly forecast from the metered poll and explicit ext
   expect([project(30), project(31), project(30, 1), project(30, 0, 720)])
     .toEqual([47610, 49197, 69210, 69180]);
 });
+
+it("AC4 recovers only the latest due reminder per destination before ETA", async () => {
+  const f = fixture(1);
+  await f.cycle();
+  f.add(0);
+  await f.cycle();
+  f.state.failed = "t0";
+  f.state.now += 3600000;
+  await f.cycle();
+  f.restart();
+  f.state.failed = "";
+  f.state.now += 18000000;
+  await f.cycle();
+  expect(f.messages.map(m => m.text.split(" ").at(-1)).slice(1)).toEqual(["after-6h"]);
+  f.state.failed = "t0";
+  f.state.now = 100000000 - 43199000;
+  await f.cycle();
+  f.state.failed = "";
+  f.state.now = 100000000 - 3599000;
+  await f.cycle();
+  expect(f.messages.filter(m => m.event === "E10").map(m => m.text.split(" ").at(-1))).toEqual(["12h", "1h", "1h"]);
+});

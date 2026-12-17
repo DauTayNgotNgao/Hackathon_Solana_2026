@@ -1,3 +1,4 @@
+import Database from "better-sqlite3";
 import { address } from "@solana/kit";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -239,4 +240,71 @@ it("AC13 receipt before finish can duplicate exactly at lease expiry", async () 
   time += 60000;
   await dispatch(store, { telegram: send, discord: send }, clock.now);
   expect(send).toHaveBeenCalledTimes(2);
+});
+
+it("AC13 rejects empty routing keys and rolls back", () => {
+  for (const field of ["event", "subject", "destination", "channel", "reminder"]) {
+    expect(() => store.save("a", "guard", "new", [{ ...initial, [field]: "" }])).toThrow();
+    expect(store.snapshot("a", "guard")).toBeUndefined();
+  }
+});
+
+it("AC13 rejects incompatible DB without altering old data or holding its file", () => {
+  const path = join(dir, "invalid");
+  mkdirSync(path);
+  const db = new Database(join(path, "watcher.sqlite"));
+  db.exec("CREATE TABLE outbox(legacy INTEGER); INSERT INTO outbox VALUES (7)");
+  try {
+    expect(() => {
+      const invalid = new WatcherStore(path);
+      invalid.close();
+    }).toThrow();
+    expect(db.prepare("SELECT * FROM outbox").all()).toEqual([{ legacy: 7 }]);
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all()).toEqual([{ name: "outbox" }]);
+  } finally { db.close(); }
+  rmSync(path, { recursive: true });
+});
+
+it("AC13 legacy expiry upgrade preserves ledger, ACK, pending and outbox across restart", () => {
+  store.reserve(month, 7, 1, 100);
+  store.acknowledge("a", "1", "fixture", time);
+  store.save("a", "guard", "pending", [initial]);
+  store.close();
+  const db = new Database(join(dir, "watcher.sqlite"));
+  db.exec("ALTER TABLE outbox DROP COLUMN expires_at");
+  db.close();
+  store = new WatcherStore(dir);
+  restart();
+  expect(store.usage(month)).toEqual({ local: 1, others: 7 });
+  expect(store.acknowledged("a", "1")).toBe(true);
+  expect(store.snapshot("a", "guard")).toBe("pending");
+  expect(store.claim(time, 0)).toMatchObject(initial);
+});
+
+it("AC13 contention, transaction failure, ACK after claim and stale completion", () => {
+  const db = new Database(join(dir, "watcher.sqlite"), { timeout: 0 });
+  try {
+    store.save("a", "guard", "one", [initial]);
+    store["db"].pragma("busy_timeout = 0");
+    db.exec("BEGIN IMMEDIATE");
+    expect(() => store.save("a", "guard", "blocked", [])).toThrow(/locked/);
+    expect(() => db.prepare("UPDATE snapshot SET data='two'").run()).not.toThrow();
+    expect(store.snapshot("a", "guard")).toBe("one");
+    db.exec("ROLLBACK");
+    db.exec("CREATE TRIGGER fail BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'injected'); END");
+    expect(() => store.save("a", "guard", "after", [{ ...initial, event: "E7", subject: "epoch:2" }])).toThrow("injected");
+    expect(store.snapshot("a", "guard")).toBe("one");
+    db.exec("DROP TRIGGER fail");
+    store.finish(store.claim(time, 0)!, time);
+    store.save("a", "guard", "two", [{ ...initial, reminder: "after-1h" }]);
+    const item = store.claim(time, 0)!;
+    const other = new WatcherStore(dir);
+    try {
+      expect(other.claim(time, 0)).toBeUndefined();
+      expect(other.acknowledge("a", "42", "actor", time)).toBe(true);
+      expect(store.acknowledge("a", "42", "actor", time)).toBe(false);
+      store.finish(item, null);
+      expect(other.claim(time + 60000, 0)).toBeUndefined();
+    } finally { other.close(); }
+  } finally { db.close(); }
 });

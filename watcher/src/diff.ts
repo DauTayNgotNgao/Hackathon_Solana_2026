@@ -56,6 +56,7 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
   const nowMs = context.clock.now();
   const now = BigInt(Math.floor(nowMs / 1000));
   const stopped: bigint[] = [];
+  const superseded: { index: bigint; urgent: boolean }[] = [];
   const revision = (previous?.revision ?? 0n) + 1n;
   const pending: Tracked[] = [];
   const completed: Proposal[] = [];
@@ -143,6 +144,7 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
     } else {
       const first = tracked.unusual ? store.firstSent(guard.address, proposal.index) : null;
       const due = nextReminder(tracked, nowMs, proposal.eta, first);
+      if (due) superseded.push({ index: proposal.index, urgent: due === "1h" || due === "12h" });
       if (due === "1h" || due === "12h") emit("E10", "Khẩn cấp", proposal, due);
       else if (due) emit(proposal.by_guardian ? "E2" : "E1", "Cảnh báo", proposal, due);
     }
@@ -192,7 +194,7 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
       completed: completed.length ? completed : previous?.completed ?? [],
     };
     store.save(guard.address, "guard-fixture", encode(snapshot), alerts, stopped,
-      { expected: checkpoint, blocked });
+      { expected: checkpoint, blocked, superseded });
     missing += blocked.length;
     return events;
   }

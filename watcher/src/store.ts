@@ -21,6 +21,7 @@ export interface Checkpoint {
   routes?: Set<string>;
   epoch?: number;
   expected?: string;
+  superseded?: { index: bigint; urgent: boolean }[];
 }
 
 export type Delivery = Intent & { id: number; guard: string; claim: string };
@@ -54,6 +55,15 @@ export class WatcherStore {
   constructor(directory = watcherDirectory()) {
     mkdirSync(directory, { recursive: true });
     this.db = new Database(resolve(directory, "watcher.sqlite"));
+    try {
+      this.db.transaction(() => this.initialize()).immediate();
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
+  }
+
+  private initialize() {
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS snapshot (
         guard TEXT, subject TEXT, data TEXT NOT NULL, PRIMARY KEY(guard, subject)
@@ -74,6 +84,13 @@ export class WatcherStore {
     if (!this.db.prepare("SELECT 1 FROM pragma_table_info('outbox') WHERE name='expires_at'").get()) {
       this.db.exec("ALTER TABLE outbox ADD COLUMN expires_at INTEGER");
     }
+    // Compile before committing any DDL, including the legacy expiry upgrade.
+    this.db.prepare("SELECT guard, subject, data FROM snapshot");
+    this.db.prepare("SELECT guard, proposal, actor, at FROM ack");
+    this.db.prepare("SELECT month, local, others FROM credit");
+    this.db.prepare(`INSERT INTO outbox (id, guard, subject, event, reminder, channel, destination,
+      message, claim, lease_until, sent_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(guard,subject,event,reminder,channel,destination) DO NOTHING`);
   }
 
   close() { this.db.close(); }
@@ -137,11 +154,21 @@ export class WatcherStore {
       }
       this.db.prepare(`INSERT INTO snapshot VALUES (?,?,?)
         ON CONFLICT(guard,subject) DO UPDATE SET data=excluded.data`).run(guard, subject, data);
+      if (!guard.trim() || !subject.trim()) throw new Error("Empty snapshot key");
       for (const index of stopped) this.cancelReminders(guard, String(index));
+      // Only replace explicitly rejected reminders. Unattempted and in-flight rows retain AC18 semantics.
+      for (const { index, urgent } of checkpoint.superseded ?? []) {
+        this.db.prepare(`DELETE FROM outbox WHERE guard=? AND subject=? AND sent_at IS NULL
+          AND claim IS NULL AND lease_until=0
+          AND ((? AND event='E10') OR (event IN ('E1','E2') AND reminder!='initial'))`)
+          .run(guard, "proposal:" + index, Number(urgent));
+      }
       const insert = this.db.prepare(`INSERT INTO outbox (guard,subject,event,reminder,channel,destination,message,expires_at)
         VALUES (@guard,@subject,@event,@reminder,@channel,@destination,@message,@expiresAt)
         ON CONFLICT(guard,subject,event,reminder,channel,destination) DO NOTHING`);
       for (const intent of intents) {
+        if (![intent.subject, intent.event, intent.reminder, intent.destination].every(key => key.trim()) ||
+            !["telegram", "discord"].includes(intent.channel)) throw new Error("Invalid routing key");
         if (intent.event === "E7" && !/^epoch:\d+$/.test(intent.subject)) throw new Error("Missing lockdown epoch");
         const repeat = intent.event === "E10" || (["E1", "E2"].includes(intent.event) && intent.reminder !== "initial");
         if (repeat && this.acknowledged(guard, intent.subject.slice("proposal:".length))) continue;
@@ -182,7 +209,7 @@ export class WatcherStore {
   }
 
   finish(item: Delivery, sentAt: number | null) {
-    this.db.prepare("UPDATE outbox SET sent_at=?, claim=NULL, lease_until=NULL WHERE id=? AND claim=?")
-      .run(sentAt, item.id, item.claim);
+    this.db.prepare("UPDATE outbox SET sent_at=?, claim=NULL, lease_until=? WHERE id=? AND claim=?")
+      .run(sentAt, sentAt === null ? 0 : null, item.id, item.claim);
   }
 }
