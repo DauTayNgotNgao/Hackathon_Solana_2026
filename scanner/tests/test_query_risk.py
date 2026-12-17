@@ -67,6 +67,28 @@ class TestQueryRisk(unittest.TestCase):
                                  ("upgrade-fixture-v1", 424_242, "2026-12-12T00:00:00"))
         self.assertEqual(before, {path.name: path.stat().st_mtime_ns for path in self.data_dir.iterdir()})
 
+    def test_cli_matches_exported_program_by_exact_id(self):
+        self.build_snapshot()
+        with duckdb.connect(str(self.data_dir / "demo.duckdb")) as con:
+            con.execute("update keys set key_type = 'wallet', threshold = null, "
+                        "n_members = null, time_lock_s = null")
+        self.run_module("demo.step5_report")
+
+        payload = json.loads((self.data_dir / "program_risk.json").read_text(encoding="utf-8"))
+        self.assertEqual(payload["version"], 1)
+        self.assertEqual(set(payload["programs"]), {PROGRAM_A, PROGRAM_B})
+        record = payload["programs"][PROGRAM_A]
+        self.assertEqual((record["assessment_status"], record["risk"], record["tier"]),
+                         ("assessed", 5_000_000, "Đỏ"))
+        self.assertEqual((record["m"], record["n"], record["time_lock_seconds"]), (None, None, None))
+        result = json.loads(self.run_module("demo.query_risk", PROGRAM_A))
+        self.assertEqual(result, {**record, "program_id": PROGRAM_A, "snapshot": payload["snapshot"]})
+
+        other = PROGRAM_A.replace("J", "j", 1)
+        self.assertNotEqual(other, PROGRAM_A)
+        outside = json.loads(self.run_module("demo.query_risk", other))
+        self.assertEqual((outside["program_id"], outside["assessment_status"]), (other, "not_found"))
+
     def test_invalid_id_missing_snapshot_and_outside_program(self):
         invalid = json.loads(self.run_module("demo.query_risk", "not-a-program", expected_exit=2))
         missing = json.loads(self.run_module("demo.query_risk", PROGRAM_A, expected_exit=3))

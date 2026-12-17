@@ -31,6 +31,7 @@ Mỗi dòng dẫn tới một test trong `scanner/tests/`. Dấu chọn ghi nh�
 
 - [x] AC9 — `test_revoked_requires_a_matching_observed_programdata_row`
 - [x] AC16 — `test_cli_and_shared_function_agree_with_fixture_csv`
+- [x] AC16 — `test_cli_matches_exported_program_by_exact_id`
 - [x] AC17 — `test_invalid_id_missing_snapshot_and_outside_program`
 
 ## Chạy lại trên Windows

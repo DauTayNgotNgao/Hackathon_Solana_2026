@@ -49,5 +49,5 @@ Nếu thiếu điểm, PDA chưa từng hoạt động hoặc chưa xác minh đ
 | AC13 | Với fixture A, tăng thời gian chờ từ 86.399 lên 86.400 giây đổi Đỏ sang Vàng, Risk vẫn là 5 triệu USD. |
 | AC14 | Tiêu đề HTML phản ánh nguồn và mã snapshot trong metadata, kể cả khi nguồn thay đổi. |
 | AC15 | Chỉ tính credit của lượt chạy khi có mốc DefiLlama hợp lệ. Mốc thiếu hoặc sai trả giá trị chưa biết. |
-| AC16 | CLI và hàm tra cứu cho kết quả khớp CSV của fixture, giữ bằng chứng và không sửa file dữ liệu. |
+| AC16 | CLI tra đúng ID phân biệt hoa thường, khớp JSON và CSV của fixture, giữ bằng chứng và không sửa file dữ liệu. |
 | AC17 | CLI phân biệt ID sai, thiếu snapshot và program ngoài snapshot bằng trạng thái và mã thoát. |
