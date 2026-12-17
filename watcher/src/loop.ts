@@ -1,13 +1,15 @@
-import { observed, type RpcHealth } from "./monitor.js";
+import { pollJobs, type FixtureBatch } from "./batch.js";
+import type { RpcHealth } from "./monitor.js";
 import type { Address } from "@solana/kit";
 import type { AlertConfig, GuardRoutes } from "./alerts.js";
-import { beginFixture, refreshFixture, restore, type Context } from "./diff.js";
+import { restore, type Context } from "./diff.js";
 import type { FixtureSource, Guard } from "./guard-fixture.js";
 import type { Clock } from "./rpc.js";
-import { dispatch, type Intent, type Sender, type WatcherStore } from "./store.js";
+import type { Intent, Sender, WatcherStore } from "./store.js";
 
 export interface WatchJob extends GuardRoutes {
   config: AlertConfig;
+  batch?: FixtureBatch;
   health?: RpcHealth;
   proposalHealth?: RpcHealth;
   readGuard(): Promise<Guard>;
@@ -59,28 +61,8 @@ export interface LoopOptions {
   senders: Record<Intent["channel"], Sender>;
 }
 
-export async function runCycle({ jobs, clock, store, senders }: LoopOptions) {
-  const failures: Address[] = [];
-  let blocked = 0;
-  for (const job of jobs) {
-    store.suspend(job.guard);
-    try {
-      const guard = await observed(store, clock, job.health, job, () => job.readGuard());
-      if (guard.address !== job.guard) throw new Error("Unexpected Guard");
-      const work = beginFixture(guard, job.source, { ...job, store, clock });
-      try {
-        await refreshFixture(work, { ...job.source, read: indices =>
-          observed(store, clock, job.proposalHealth ?? job.health, job, () => job.source.read(indices)) });
-      } finally {
-        blocked += work.missing();
-      }
-    } catch (error) {
-      if (error instanceof Error && "code" in error && String(error.code).startsWith("SQLITE_")) throw error;
-      failures.push(job.guard);
-    }
-  }
-  const failedDeliveries = await dispatch(store, senders, () => clock.now());
-  return { failures, failedDeliveries, ...(blocked ? { blocked } : {}) };
+export function runCycle(options: LoopOptions) {
+  return pollJobs(options);
 }
 
 export async function runLoop(options: LoopOptions, intervalMs: number, signal: AbortSignal) {

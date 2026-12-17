@@ -25,16 +25,16 @@ export interface Checkpoint {
 
 export type Delivery = Intent & { id: number; guard: string; claim: string };
 export interface Outbox {
-  claim(now: number, after: number): Delivery | undefined;
+  claim(now: number, after: number, lockdown?: boolean): Delivery | undefined;
   finish(item: Delivery, sentAt: number | null): void;
 }
 export type Sender = (destination: string, message: string) => Promise<void>;
 
-export async function dispatch(store: Outbox, senders: Record<Intent["channel"], Sender>, now = Date.now) {
+export async function dispatch(store: Outbox, senders: Record<Intent["channel"], Sender>, now = Date.now, lockdown?: boolean) {
   let after = 0;
   let failed = 0;
   for (;;) {
-    const item = store.claim(now(), after);
+    const item = store.claim(now(), after, lockdown);
     if (!item) return failed;
     after = item.id;
     try {
@@ -169,15 +169,16 @@ export class WatcherStore {
     return Boolean(this.db.prepare("SELECT 1 FROM ack WHERE guard=? AND proposal=?").get(guard, proposal));
   }
 
-  claim(now: number, after: number) {
+  claim(now: number, after: number, lockdown?: boolean) {
     return this.db.prepare(`UPDATE outbox SET claim=?, lease_until=? WHERE id=(
-      SELECT id FROM outbox WHERE id>? AND sent_at IS NULL AND (lease_until IS NULL OR lease_until<=?)
+      SELECT id FROM outbox WHERE id>? AND (? IS NULL OR (event='E7')=?) AND sent_at IS NULL AND (lease_until IS NULL OR lease_until<=?)
         AND (event NOT GLOB 'E[1-9]' AND event!='E10' OR NOT EXISTS
           (SELECT 1 FROM snapshot s WHERE s.guard=outbox.guard AND s.subject='polling'))
         AND (expires_at IS NULL OR expires_at > ?)
       ORDER BY id LIMIT 1
     ) RETURNING id, guard, subject, event, reminder, channel, destination, message, claim`)
-      .get(randomUUID(), now + 60_000, after, now, Math.floor(now / 1000)) as Delivery | undefined;
+      .get(randomUUID(), now + 60_000, after, lockdown === undefined ? null : Number(lockdown),
+        lockdown === undefined ? null : Number(lockdown), now, Math.floor(now / 1000)) as Delivery | undefined;
   }
 
   finish(item: Delivery, sentAt: number | null) {
