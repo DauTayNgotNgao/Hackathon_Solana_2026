@@ -96,6 +96,8 @@ function fixture(size: number, retries = 0) {
   const restart = () => { store.close(); store = new WatcherStore(dir); };
   const ack = (userId: string, text: string) => handleAck({ userId, text, channel: "telegram" }, jobs, store, clock);
   return { guards, byAddress, proposals, state, batch, calls, messages, cycle, add, jobs, restart, ack,
+    counts: () => ["snapshot", "ack", "outbox"].map(table =>
+      store["db"].prepare("SELECT count(*) FROM " + table).pluck().get()),
     usage: () => store.usage("1970-01").local };
 }
 
@@ -254,4 +256,92 @@ it("AC4 recovers only the latest due reminder per destination before ETA", async
   f.state.now = 100000000 - 3599000;
   await f.cycle();
   expect(f.messages.filter(m => m.event === "E10").map(m => m.text.split(" ").at(-1))).toEqual(["12h", "1h", "1h"]);
+});
+
+it("demo offline A AC4 AC5 AC7 retries one destination, ACK, lockdown and restart", async () => {
+  const f = fixture(1);
+  const g = f.guards[0];
+  const second = key(8, 1);
+  g.guardians = [...g.guardians, second];
+  g.guardian_count++;
+  f.jobs[0].routes.set(second, {
+    primary: { channel: "telegram", destination: "t1" },
+    additional: [{ channel: "discord", destination: "d1" }], identities: [],
+  });
+  await f.cycle();
+  expect(f.messages).toHaveLength(0);
+  f.add(0);
+  f.state.failed = "t1";
+  expect((await f.cycle()).failedDeliveries).toBe(1);
+  f.state.failed = "";
+  await f.cycle();
+  expect(f.messages.map(m => m.to)).toEqual(["t0", "t1"]);
+  f.state.now += 3600000;
+  await f.cycle();
+  expect(f.messages.slice(2).map(m => m.text.split(" ").at(-1))).toEqual(["after-1h", "after-1h"]);
+  expect(f.ack("u0", "/ack 0")).toBe("Đã xem");
+  f.state.now += 18000000;
+  await f.cycle();
+  expect(f.messages).toHaveLength(4);
+  g.mode = 1;
+  g.mode_epoch++;
+  await f.cycle();
+  expect(f.messages.filter(m => m.event === "E7").map(m => m.to)).toEqual(["t0", "d0", "t1", "d1"]);
+  const before = f.counts();
+  f.restart();
+  expect(f.counts()).toEqual(before);
+  await f.cycle();
+  expect(f.messages).toHaveLength(8);
+  expect(f.usage()).toBe(13);
+  console.log(JSON.stringify({ scenario: "A", before, after: f.counts(), credits: f.usage(),
+    sent: f.messages.map(m => [m.at, m.to, m.event]) }));
+});
+
+it("demo offline B AC4 AC18 distinguishes two Guards with index zero through ETA milestones", async () => {
+  const f = fixture(2);
+  await f.cycle();
+  for (const [i, g] of f.guards.entries()) f.add(i, { by_guardian: true, proposer: g.guardians[0] });
+  expect((await f.cycle()).failures).toEqual([]);
+  expect(f.messages.map(m => m.event)).toEqual(["E2", "E2"]);
+  expect(f.ack("u0", "/ack 0")).toContain("<Guard>");
+  expect(f.ack("u0", "/ack 0 " + f.guards[0].address)).toBe("Đã xem");
+  f.state.now = 100000000 - 43199000;
+  await f.cycle();
+  const before = f.counts();
+  f.restart();
+  expect(f.counts()).toEqual(before);
+  f.state.now = 100000000 - 3599000;
+  await f.cycle();
+  expect(f.messages.filter(m => m.event === "E10").map(m => m.to)).toEqual(["t1", "d1", "t1", "d1"]);
+  for (const p of f.proposals.values()) if (p.guard === f.guards[1].address) p.status = 2;
+  await f.cycle();
+  expect(f.messages.filter(m => m.event === "E4").map(m => m.to)).toEqual(["t1"]);
+  expect(f.usage()).toBe(9);
+  console.log(JSON.stringify({ scenario: "B", before, after: f.counts(), credits: f.usage(),
+    sent: f.messages.map(m => [m.at, m.to, m.event]) }));
+});
+
+it("AC1 slow destination and retry add to the first and final receipt latency", async () => {
+  const f = fixture(2, 1);
+  await f.cycle();
+  f.add(0);
+  f.add(1);
+  Object.assign(f.state, { now: 1320000, delay: 1000, slow: 5000, mode: "once" });
+  await f.cycle();
+  expect(f.calls).toEqual([2, 2, 2]);
+  expect(f.messages.map(m => m.at - 1200000)).toEqual([128010, 133010]);
+});
+
+it("AC4 rejects malformed, overflow, unknown and terminal ACKs", async () => {
+  const f = fixture(1);
+  await f.cycle();
+  const row = f.add(0);
+  await f.cycle();
+  for (const text of ["00", "-1", "0.0", "+0", "18446744073709551616", "0 invalid", "1", "0 extra words"]) {
+    expect(f.ack("u0", "/ack " + text)).not.toBe("Đã xem");
+  }
+  row.status = 2;
+  await f.cycle();
+  expect(f.ack("u0", "/ack 0")).toContain("Không có đề xuất");
+  expect(f.counts()[1]).toBe(0);
 });

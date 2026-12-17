@@ -671,3 +671,20 @@ it("P0.3 AC8 runCycle tracks exhausted RPC per resource across restart, recovery
   fault.set("one", "down");
   await check(4800009, 0);
 });
+
+it("AC17 AC18 active guardian order, unused slots, operator and guardian delay", async () => {
+  expect(() => validateGuard({ ...base, guardians: [a, b, operator] })).toThrow();
+  expect(() => validateGuard({ ...base, guardians: [a, a] })).toThrow();
+  expect(() => validateProposal(proposal(start, { approvals: 4 }), base, start)).toThrow();
+  guard.guardian_delay++;
+  expect(await poll()).toEqual(["E9"]);
+  guard.operator = a;
+  expect(await poll()).toEqual(["E9"]);
+  guard.operator = operator;
+  expect(await poll()).toEqual(["E9"]);
+  expect(await drain()).toHaveLength(6);
+  rows.set(start, proposal(start, { status: 2 }));
+  guard.proposal_count++;
+  expect(await poll()).toEqual(["E1", "E4"]);
+  expect(await poll()).toEqual([]);
+});

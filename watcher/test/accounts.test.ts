@@ -256,3 +256,57 @@ it("AC8 E13 alerts only operator strictly after 15 minutes, resets on recovery a
   expect(state.calls).toBe(calls);
   expect(await drain()).toEqual([]);
 });
+
+it("demo offline C AC6 AC8 AC16 E11 E12 outage recovery and quota", async () => {
+  mkdirSync(watcherDirectory(), { recursive: true });
+  const dir = mkdtempSync(join(watcherDirectory(), "test-monitor-"));
+  let store = new WatcherStore(dir);
+  cleanup.push(async () => { store.close(); rmSync(dir, { recursive: true }); });
+  let now = 0, mode = "ok";
+  let row: Account | null = loader(3);
+  const clock = { now: () => now, sleep: async () => {} };
+  const rpc = new MeteredRpc<Account | null>({
+    credit_budget_monthly: 100, prices: { getMultipleAccounts: 1 }, retries: 0, timeout_ms: 1000, backoff_ms: 1,
+  }, { reserve: (...args) => store.reserve(...args) }, () => 0, async () => {
+    if (mode === "offline") throw new Error("offline");
+    if (mode === "quota") throw new RpcQuota();
+    return [row];
+  }, clock);
+  const sent: [number, string, string][] = [];
+  const send = async (to: string, message: string) => { sent.push([now, to, message.match(/\bE\d+\b/)![0]]); };
+  const poll = async () => {
+    const monitor = new AccountMonitor(rpc, store, clock, { channel: "discord", destination: "ops" });
+    const result = await monitor.poll(watch);
+    await dispatch(store, { telegram: send, discord: send }, clock.now);
+    return result;
+  };
+  expect(await poll()).toBe("baseline");
+  row = null;
+  expect(await poll()).toBe("account_missing");
+  expect(sent).toHaveLength(0);
+  row = loader(3, 2n, false);
+  expect(await poll()).toBe("unverified");
+  mode = "offline";
+  expect(await poll()).toBe("rpc_failure");
+  const before = store.snapshot("rpc", "outage");
+  store.close();
+  store = new WatcherStore(dir);
+  expect(store.snapshot("rpc", "outage")).toBe(before);
+  now = 900001;
+  await poll();
+  expect(sent).toEqual([[0, "guardian", "E11"], [0, "guardian", "E12"], [900001, "ops", "E13"]]);
+  mode = "ok";
+  expect(await poll()).toBe("unchanged");
+  expect(store.snapshot("rpc", "outage")).toBe("null");
+  mode = "quota";
+  await expect(poll()).rejects.toThrow(RpcQuota);
+  expect(store.usage("1970-01").local).toBe(7);
+  console.log(JSON.stringify({ scenario: "C", before, after: store.snapshot("rpc", "outage"), credits: 7, sent }));
+});
+
+it("AC15 never hashes header-only payloads or accepts truncated TLV data", () => {
+  expect(() => executableHash(decodeProgramData(loader(3)).payload)).toThrow("Missing executable");
+  expect(() => executableHash(decodeBuffer(loader(1)).payload)).toThrow("Missing executable");
+  const acc = mint(true);
+  expect(() => decodeMint({ ...acc, data: acc.data.subarray(0, 170) })).toThrow();
+});
