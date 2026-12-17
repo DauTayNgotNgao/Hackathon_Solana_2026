@@ -17,14 +17,19 @@ export class Orders {
 
   constructor(path = ":memory:") {
     this.db = new DatabaseSync(path);
-    this.db.exec(`
-      CREATE TABLE IF NOT EXISTS orders (
-        id TEXT PRIMARY KEY, binding TEXT NOT NULL, recovery TEXT UNIQUE, expires INTEGER NOT NULL,
-        state TEXT NOT NULL CHECK(state IN ('offered','settling','paid','reconcile')),
-        proof TEXT UNIQUE, receipt TEXT
-      ) STRICT;
-      UPDATE orders SET state='reconcile' WHERE state='settling';
-    `);
+    try {
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS orders (
+          id TEXT PRIMARY KEY, binding TEXT NOT NULL, recovery TEXT UNIQUE, expires INTEGER NOT NULL,
+          state TEXT NOT NULL CHECK(state IN ('offered','settling','paid','reconcile')),
+          proof TEXT UNIQUE, receipt TEXT
+        ) STRICT;
+        UPDATE orders SET state='reconcile' WHERE state='settling';
+      `);
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
   }
 
   offer(binding: string, recovery: string | null, expires: number) {

@@ -1,6 +1,7 @@
+import { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rmdir, unlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat, mkdir, mkdtemp, readFile, rmdir, unlink, writeFile } from "node:fs/promises";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import "./loopback.js";
 import { facilitator, payer, receiptFor, transactionFor } from "./fake-facilitator.js";
@@ -349,11 +350,36 @@ it("ac8 never settles after verify timeout or expiry during verification", async
   expect(order(payment)?.state).toBe("offered");
 });
 
-async function scratch() {
-  const root = fileURLToPath(new URL("../../local/pr23/", import.meta.url));
-  await mkdir(root, { recursive: true });
+// Capture the operator's LOCAL_DIR before beforeEach switches the reader to fixtures.
+const repo = fileURLToPath(new URL("../../", import.meta.url));
+const configuredRoot = process.env.LOCAL_DIR || "local";
+
+async function scratch(base = configuredRoot) {
+  const target = resolve(repo, base, "pr23");
+  const subpath = relative(resolve(repo, "local"), target);
+  const parts = subpath.split(sep);
+  if (isAbsolute(subpath) || parts.some((name) => !/^[a-z0-9_-]+$/i.test(name) || /^secrets$/i.test(name))) {
+    throw new Error("Test storage must be under the checkout's ignored local directory");
+  }
+  let root = repo;
+  for (const part of ["local", ...parts]) {
+    root = join(root, part);
+    await mkdir(root, { recursive: true });
+    if ((await lstat(root)).isSymbolicLink()) throw new Error("Linked test directory");
+  }
   return mkdtemp(join(root, "x402-"));
 }
+
+it("ac8 isolates test storage under a custom LOCAL_DIR", async () => {
+  const custom = resolve(repo, configuredRoot, "test-x402");
+  const dir = await scratch(custom);
+  try {
+    expect(relative(custom, dir).split(sep)[0]).toBe("pr23");
+    await expect(scratch("mcp/test/fixtures")).rejects.toThrow("ignored local");
+  } finally {
+    await rmdir(dir);
+  }
+});
 
 it("ac8 rejects stale quotes and uses only the lookup captured before settle", async () => {
   const dir = await scratch();
@@ -436,7 +462,14 @@ it.each(["paid", "timeout", "interrupted"])("ac8 reopens SQLite after %s without
       expect(retry.status).toBe(200);
       expect(decodePaymentResponseHeader(retry.headers.get("payment-response")!)).toEqual(receiptFor(payment));
       expect((await retry.json()).result.structuredContent).toEqual(await queryProgramRisk(programId));
-      expect(order(payment)?.state).toBe("paid");
+      const stored = order(payment)!;
+      expect(stored.state).toBe("paid");
+      expect(stored.proof).toMatch(/^[a-f0-9]{64}$/);
+      expect(stored.recovery).toMatch(/^[a-f0-9]{64}$/);
+      const serialized = JSON.stringify(stored);
+      for (const privateValue of [payment.payload.transaction, key["idempotency-key"], programId, "records"]) {
+        expect(serialized.includes(privateValue)).toBe(false);
+      }
       now = 60_000;
       await denied(await post(payment, programId, false, key));
     } else {
@@ -476,4 +509,100 @@ it("ac8 refuses a proof if its original database is missing", async () => {
   expect(order(payment)).toBeUndefined();
   expect(verify).not.toHaveBeenCalled();
   expect(settle).not.toHaveBeenCalled();
+});
+
+it.each(["locked", "write failure"])("ac8 fails closed when SQLite reports %s", async (fault) => {
+  const dir = await scratch();
+  const path = join(dir, "orders.sqlite");
+  const port = Number(server.url.port);
+  const restart = async () => {
+    await server.close();
+    server = await startMockHttp({ ...mock, now: () => now }, { path, port });
+  };
+  await restart();
+  try {
+    const payment = await challenge(await post());
+    const db = new DatabaseSync(path);
+    try {
+      if (fault === "locked") {
+        db.exec("BEGIN EXCLUSIVE");
+      } else {
+        db.exec(`CREATE TRIGGER fail_receipt BEFORE UPDATE OF receipt ON orders
+          WHEN NEW.state='paid' BEGIN SELECT RAISE(ABORT,'private storage error'); END;`);
+      }
+      const response = await post(payment);
+      expect(response.status).toBe(503);
+      expect(response.headers.has("payment-response")).toBe(false);
+      expect(response.headers.has("payment-required")).toBe(false);
+      expect(await response.json()).toEqual({ error: "service_unavailable" });
+    } finally {
+      db.close();
+    }
+    if (fault === "locked") {
+      expect(order(payment)?.state).toBe("offered");
+      expect(verify).not.toHaveBeenCalled();
+      expect(settle).not.toHaveBeenCalled();
+    } else {
+      expect(order(payment)).toMatchObject({ state: "settling", receipt: null });
+      await denied(await post(payment));
+      await restart();
+      expect(order(payment)).toMatchObject({ state: "reconcile", receipt: null });
+      await denied(await post(payment));
+      expect(verify).toHaveBeenCalledTimes(1);
+      expect(settle).toHaveBeenCalledTimes(1);
+    }
+  } finally {
+    await server.close();
+    server = await startMockHttp(mock);
+    await unlink(path);
+    await rmdir(dir);
+  }
+});
+
+it("ac8 denies recovery after a paid snapshot changes, without another settlement", async () => {
+  const dir = await scratch();
+  const data = join(dir, "data");
+  await mkdir(data);
+  const file = join(data, "program_risk.json");
+  const raw = await readFile(new URL("./fixtures/data/program_risk.json", import.meta.url), "utf8");
+  vi.stubEnv("LOCAL_DIR", dir);
+  const key = { "idempotency-key": randomBytes(32).toString("hex") };
+  try {
+    await writeFile(file, raw);
+    const payment = await challenge(await post(undefined, programId, false, key));
+    const paid = await post(payment, programId, false, key);
+    expect(paid.status).toBe(200);
+    expect((await paid.json()).result.structuredContent).toEqual(await queryProgramRisk(programId));
+    const changed = JSON.parse(raw);
+    changed.programs[programId].risk = 0;
+    await writeFile(file, JSON.stringify(changed));
+    await denied(await post(payment, programId, false, key));
+    await denied(await post(undefined, programId, false, key));
+    expect(order(payment)?.state).toBe("paid");
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(settle).toHaveBeenCalledTimes(1);
+  } finally {
+    await unlink(file);
+    await rmdir(data);
+    await rmdir(dir);
+  }
+});
+
+it("ac8 closes the database if recovery cannot initialize", async () => {
+  const dir = await scratch();
+  const path = join(dir, "incompatible.sqlite");
+  const db = new DatabaseSync(path);
+  db.exec("CREATE TABLE orders (incompatible TEXT)");
+  db.close();
+  const close = vi.spyOn(DatabaseSync.prototype, "close");
+  try {
+    await expect(startMockHttp(mock, { path })).rejects.toThrow("no such column");
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(verify).not.toHaveBeenCalled();
+    expect(settle).not.toHaveBeenCalled();
+  } finally {
+    close.mockRestore();
+    await unlink(path);
+    await rmdir(dir);
+  }
 });
