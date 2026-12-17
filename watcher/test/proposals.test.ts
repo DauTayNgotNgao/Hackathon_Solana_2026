@@ -596,3 +596,26 @@ it("P0.1 AC13 quarantines failed retries to revoked destinations", async () => {
   expect(messages.some(x => x.startsWith("primary-0"))).toBe(false);
   expect(messages.some(x => x.startsWith("primary-1") && x.includes(" E1 "))).toBe(true);
 });
+
+it.each([[1199, true], [1200, false], [1201, false]] as const)(
+  "P0.5 AC19 approval=%i before creation=1200 matched=%s through E1 and E2", async (at, expected) => {
+    const trusted = approve([{ ...entry, valid_until: 3000 }]);
+    trusted.expectation_approval.approved_at = String(at);
+    const match = loadExpectations(trusted);
+    const p = proposal(start, { created_at: 1200n });
+    const evidence = { buffer: b, sha256 };
+    expect(match(p, 3000n, evidence)).toBe(false);
+    expect(match(p, 1199n, evidence)).toBe(false);
+    expect(match(p, 1500n, { buffer: b, sha256: "f".repeat(64) })).toBe(false);
+    expect(loadExpectations({ allowed_expecters: ["reviewer"] })(p, 1500n, evidence)).toBe(false);
+    const watch = addProposal(p);
+    watch.matches = match;
+    watch.hashFor = () => evidence;
+    guard.proposal_count++;
+    rows.set(start + 1n, proposal(start + 1n, { created_at: 1200n, by_guardian: true, proposer: b }));
+    now = 1500;
+    const messages = await cycle(watch);
+    expect(messages.filter(x => x.includes("[Cảnh báo] E2"))).toHaveLength(2);
+    expect(messages.filter(x => x.includes(expected ? "[Thông tin] E1" : "[Cảnh báo] E1"))).toHaveLength(2);
+    expect(match(p, 1500n, evidence)).toBe(expected);
+  });
