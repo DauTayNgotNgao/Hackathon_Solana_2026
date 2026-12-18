@@ -38,9 +38,10 @@ Cần chốt giữa người làm Scanner và người làm Console trước khi
 
 ## 3. Account của Authority Guard (Guard program tạo; Console và Watcher đọc)
 
-Định nghĩa trong `specs/authority-guard/plan.md` mục 2. IDL do Anchor sinh ra (`target/idl/authority_guard.json`) là nguồn chuẩn.
+Định nghĩa trong `specs/authority-guard/plan.md` mục 2. IDL do Anchor sinh ra là nguồn chuẩn; bản commit nằm ở `programs/authority-guard/idl/authority_guard.json`.
+Client TypeScript (`@solana/kit`) sinh từ IDL: `programs/authority-guard/client/` (decoder Guard/Proposal, `GUARD_OFFSETS`, `PROPOSAL_OFFSETS`).
 Đổi thứ tự hoặc kiểu trường là thay đổi phá vỡ: báo người làm Watcher và Console.
-Test `tests/authority-guard` đọc account theo đúng các offset dưới đây, nên đổi layout mà quên sửa bảng thì test hỏng.
+Test `tests/authority-guard` (Rust) và `programs/authority-guard/client` (TypeScript) kiểm các offset dưới đây, nên đổi layout mà quên sửa bảng thì test hỏng.
 
 Program ID local: `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf` (chưa deploy; đội thay khi deploy devnet).
 Mọi số nguyên là little-endian. 8 byte đầu là discriminator Anchor: `sha256("account:Guard")[..8]` và `sha256("account:Proposal")[..8]`.

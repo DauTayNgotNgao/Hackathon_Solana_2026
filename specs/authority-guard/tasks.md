@@ -72,6 +72,11 @@ với Vector (commit `72b1f6e`) và verifier Falcon-512 (commit `e1fed62`, build
 
 ## Đợt 4: hoàn thiện
 
-- [ ] T4.1 IDL và client TypeScript dùng chung với Migration Console.
-- [ ] T4.2 README cho program: cách build, test, giới hạn, cảnh báo chưa audit.
+- [x] T4.1 IDL và client TypeScript dùng chung với Migration Console.
+- [x] T4.2 README cho program: cách build, test, giới hạn, cảnh báo chưa audit.
+Kết quả T4.1 (18/12/2026): IDL commit ở `programs/authority-guard/idl/`. Client `programs/authority-guard/client/`
+sinh bằng Codama (`npm run generate`), thêm PDA của Proposal, account phụ cho `propose`/`execute`, offset cho Watcher,
+`proposalState`. 5/5 test Vitest đạt trên LiteSVM npm (chạy trong WSL vì LiteSVM npm không có bản Windows).
+Đổi offset `mode` thành 257 thì test layout báo lỗi.
+
 - [ ] T4.3 Đội deploy lên devnet (người làm, không phải AI) và ghi program ID.

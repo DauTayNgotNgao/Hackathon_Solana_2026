@@ -14,11 +14,30 @@ guardian dùng Falcon-512 qua Blueshift Vector có thể huỷ lệnh hoặc b�
 `SetTokenAuthority` (SPL Token, Token-2022, gồm permanent delegate), `UpdateConfig`, `Unlock`.
 Đợt 3 xong: guardian là tài khoản Vector Falcon-512 thật, `lockdown`, `cancel`, `approve`, `propose` qua
 `Passthrough` (test `tests/authority-guard-falcon/`). Program không phải sửa gì: guardian chỉ là một Pubkey.
-Còn Đợt 4 (client TypeScript dùng chung với Console, khoá demo, devnet).
+Đợt 4: IDL và client TypeScript xong (`idl/`, `client/`). Còn khoá Falcon cho demo (T3.1) và deploy devnet (T4.3, người trong đội làm).
 
 Account cho CPI truyền qua `remaining_accounts` của `execute`, ví dụ `UpgradeProgram` cần program, programdata,
 buffer, spill, sysvar rent, sysvar clock và loader v3. `propose` một `UpgradeProgram` cần truyền buffer, và buffer
 phải có authority là Authority PDA (xem `specs/authority-guard/plan.md` mục 3).
+
+## Client TypeScript (`client/`)
+
+Dùng chung cho Migration Console và Guard Watcher. Code trong `client/src/generated/` do Codama sinh từ
+`idl/authority_guard.json`, đừng sửa tay. `client/src/index.ts` thêm:
+
+- `findProposalPda`, `findProgramDataAddress` (PDA Guard và Authority có sẵn trong code sinh ra).
+- `proposeRemainingAccounts(action)`, `executeRemainingAccounts(action, extras)`, `withRemainingAccounts(ix, metas)`.
+- `GUARD_OFFSETS`, `PROPOSAL_OFFSETS`, `GUARD_SIZE`, `PROPOSAL_SIZE` cho `getProgramAccountsV2` + `dataSlice`.
+- `isGuardian`, `isStale`, `approvalCount`, `proposalState` để hiển thị trạng thái đề xuất.
+
+Không hàm nào nhận hay lưu khoá riêng; signer do ví hoặc Vector cung cấp.
+
+```bash
+# sau khi anchor build đổi IDL:
+cp target/idl/authority_guard.json programs/authority-guard/idl/
+cd programs/authority-guard/client && npm install && npm run generate
+npm run typecheck && npm test        # LiteSVM npm chỉ có bản Linux/macOS: chạy trong WSL
+```
 
 ## Build và test (WSL Ubuntu)
 
