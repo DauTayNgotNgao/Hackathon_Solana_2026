@@ -37,7 +37,7 @@ quyền đó vào Authority Guard. Đổi authority bằng dòng lệnh rất d�
 
 ## 5. Tiêu chí chấp nhận
 
-1. Tra một program đã có trong Scanner thì hiện đúng authority và hạng rủi ro như `risk_scores.csv`.
+1. Tra một program đã có trong Scanner thì hiện đúng authority và hạng rủi ro như `program_risk.json` (trước đây ghi `risk_scores.csv`; đổi ngày 18/12/2026).
 2. Tra một program không có trong Scanner thì đọc được authority trực tiếp từ RPC.
 3. Ví không phải authority hiện tại thì không bấm được bước chuyển quyền.
 4. Sai 4 ký tự xác nhận thì không tạo giao dịch.

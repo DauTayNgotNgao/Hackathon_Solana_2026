@@ -4,9 +4,9 @@
 
 - Next.js (App Router) + TypeScript, xuất trang tĩnh (`output: "export"`) để không cần máy chủ.
 - `@solana/kit` cho RPC và giao dịch; Wallet Standard / wallet-adapter để kết nối ví.
-- Client của Authority Guard sinh từ IDL (task T4.1 của Guard).
+- Client của Authority Guard sinh từ IDL: `programs/authority-guard/client` (task T4.1 của Guard), dùng qua `file:`.
 - SDK `@blueshift-gg/vector` để tạo tài khoản guardian Vector.
-- Không gọi API trả phí. RPC: devnet công khai, hoặc Helius Free có đếm credit.
+- Không gọi API trả phí. Hai RPC tách nhau (mục 4a): tra cứu đọc mainnet công khai, giao dịch dùng devnet.
 
 ## 2. Vị trí trong repo
 
@@ -15,20 +15,33 @@ web/console/
   app/                 # các trang: /, /project/[id], /guard/new, /guard/[address], /drill
   lib/rpc.ts           # bọc RPC, đếm credit, dừng ở 80%
   lib/authorities.ts   # đọc upgrade/mint/freeze authority trực tiếp từ chain
-  lib/scanner.ts       # đọc dữ liệu Scanner
+  lib/scanner.ts       # đọc program_risk.json của Scanner
   lib/guard.ts         # tạo lệnh Authority Guard
-  public/data/         # JSON do script xuất từ Scanner
-scripts/export_console_data.py  # risk_scores.csv + stats.json -> web/console/public/data/*.json
+  public/data/         # program_risk.json chép từ LOCAL_DIR (gitignore, không commit)
+  scripts/sync-data.mjs  # chép LOCAL_DIR/data/program_risk.json -> public/data/
 ```
 
 ## 3. Dữ liệu từ Scanner
 
-`export_console_data.py` sinh:
-- `snapshot.json`: slot, thời điểm, giá SOL, commit (B5 của Phần 1).
-- `projects.json`: mỗi dự án gồm tên, V, hạng rủi ro và danh sách quyền.
-- `authorities/<key>.json`: chia nhỏ theo khoá để trang tải nhanh.
+Đổi ngày 18/12/2026: bỏ `export_console_data.py`. Scanner (bước 5, `dev/scanner`) đã xuất
+`local/data/program_risk.json` phiên bản 1, cùng file MCP đọc (`docs/data-contract.md`). Console chép file này vào
+`public/data/` khi build (`npm run sync-data`) và kiểm schema bằng zod giống MCP. Không đọc file thì trang tra cứu
+vẫn chạy, chỉ đọc trực tiếp từ RPC.
 
-Chỉ xuất dữ liệu công khai on-chain và nhãn dự án. Không xuất ghi chú nội bộ.
+- `snapshot`: nguồn, slot, `captured_at`, commit. Quá 24 giờ thì Console đọc lại authority từ RPC (spec luồng 1).
+- `programs[id]`: `assessment_status`, `key`, `structure`, `v`, `risk`, `tier`, `missing_reasons`, `evidence.project`.
+- Tra theo tên dự án: tìm trong `evidence.project`.
+
+File chỉ có dữ liệu công khai on-chain và nhãn dự án.
+
+## 4a. RPC và đếm credit
+
+- Hai endpoint: `NEXT_PUBLIC_LOOKUP_RPC` (mặc định `https://api.mainnet-beta.solana.com`, chỉ đọc, vì dữ liệu Scanner
+  là mainnet) và `NEXT_PUBLIC_ACTION_RPC` (mặc định devnet công khai, cho mọi giao dịch Guard).
+- Trang tĩnh chạy trong trình duyệt nên không có chỗ giấu API key: Console không dùng URL Helius có key.
+- `lib/rpc.ts` đếm mọi lời gọi theo bảng giá credit của Helius (thường 1; `getProgramAccounts` 10, bị chặn;
+  `getProgramAccountsV2` 1). Mỗi endpoint có ngân sách; vượt 80% thì từ chối gọi tiếp. Bộ đếm lưu theo tháng
+  trong `localStorage`.
 
 ## 4. Đọc authority trực tiếp
 

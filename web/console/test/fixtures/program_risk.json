@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "snapshot": {
+    "snapshot_id": "test-fixture",
+    "source": "fixture",
+    "slot": 300000000,
+    "captured_at": "2026-12-18T00:00:00Z",
+    "tvl_captured_at": null,
+    "generated_at": "2026-12-18T00:05:00Z",
+    "git_commit": null
+  },
+  "programs": {
+    "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4": {
+      "authority_type": "upgrade",
+      "assessment_status": "assessed",
+      "missing_reasons": [],
+      "key": "CvQZZ23qYDWF2RUpxYJ8y9K4skmuvYEEjH7fK58jtipQ",
+      "structure": "single",
+      "m": null, "n": null, "time_lock_seconds": null,
+      "v": 1250000000.5, "k_power": 1, "k_pq": 1, "k_active": 1,
+      "risk": 1250000000.5, "tier": "Đỏ", "pq_status": "ed25519",
+      "evidence": { "source": "fixture", "programdata_observed": true, "project": "Jupiter Aggregator", "confidence": "high" }
+    },
+    "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8": {
+      "authority_type": "upgrade",
+      "assessment_status": "insufficient_data",
+      "missing_reasons": ["missing_v"],
+      "key": "GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghFMJ",
+      "v": null, "risk": null, "tier": null,
+      "evidence": { "source": "fixture", "programdata_observed": true, "project": "Raydium AMM v4" }
+    },
+    "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc": {
+      "authority_type": "upgrade",
+      "assessment_status": "revoked",
+      "missing_reasons": [],
+      "key": null,
+      "v": 5, "k_active": 0, "risk": 0, "tier": "Thấp",
+      "evidence": { "source": "fixture", "programdata_observed": true, "project": "Orca Whirlpools" }
+    }
+  }
+}

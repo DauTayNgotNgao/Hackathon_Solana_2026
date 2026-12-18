@@ -3,9 +3,11 @@
 Làm sau Đợt 0 và Đợt 1 của Authority Guard, vì Console cần IDL của program.
 Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
 
-- [ ] C1 `scripts/export_console_data.py` + test với `SAMPLE_LIMIT=100`.
-- [ ] C2 Khung Next.js ở `web/console`, `lib/rpc.ts` có đếm credit, kèm test.
-- [ ] C3 Trang tra cứu: đọc JSON Scanner và đọc authority trực tiếp (AC1, AC2).
+- [x] C1 (bỏ, 18/12/2026) Console đọc thẳng `program_risk.json` của Scanner; chỉ cần `scripts/sync-data.mjs` chép file.
+- [x] C2 Khung Next.js ở `web/console`, `lib/rpc.ts` có đếm credit, kèm test.
+- [x] C3 Trang tra cứu: đọc JSON Scanner và đọc authority trực tiếp (AC1, AC2).
+  Kết quả 18/12/2026: 24/24 test Vitest (đếm credit, giải mã ProgramData/mint/Token-2022, schema `program_risk.json`,
+  AC1, AC2). `next build` xuất trang tĩnh được. Thử thật trên RPC công khai mainnet: Jupiter và USDC đọc đúng, 3 lời gọi.
 - [ ] C4 Kết nối ví, kiểm tra quyền (AC3).
 - [ ] C5 Trang tạo Guard, dùng client sinh từ IDL.
 - [ ] C6 Trang chuyển quyền có xác nhận 4 ký tự (AC4, AC6).
