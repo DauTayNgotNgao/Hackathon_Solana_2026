@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { open } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,7 +59,7 @@ const schema = z.object({
 type Snapshot = z.infer<typeof schema>;
 export type RiskRecord = z.infer<typeof program> & { target: string };
 export type RiskSnapshot =
-  | { status: "ready"; data: Snapshot }
+  | { status: "ready"; data: Snapshot; digest: string }
   | { status: "missing_snapshot"; reason: "missing_snapshot" }
   | { status: "invalid_snapshot"; reason: "invalid_json" | "invalid_schema" | "read_error" };
 
@@ -71,12 +72,12 @@ export function parseSnapshot(bytes: Uint8Array): RiskSnapshot {
   }
   const result = schema.safeParse(raw);
   return result.success
-    ? { status: "ready", data: result.data }
+    ? { status: "ready", data: result.data, digest: createHash("sha256").update(bytes).digest("hex") }
     : { status: "invalid_snapshot", reason: "invalid_schema" };
 }
 
 // Scanner publishes by atomic replacement. Check the opened file before reusing a parsed snapshot.
-let cached: { identity: string; data: Snapshot } | undefined;
+let cached: { identity: string; result: RiskSnapshot } | undefined;
 
 export async function readSnapshot(localDir = process.env.LOCAL_DIR || "local"): Promise<RiskSnapshot> {
   const path = resolve(repoRoot, localDir, "data", "program_risk.json");
@@ -85,9 +86,9 @@ export async function readSnapshot(localDir = process.env.LOCAL_DIR || "local"):
     try {
       const stat = await file.stat({ bigint: true });
       const identity = [path, stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(":");
-      if (cached?.identity === identity) return { status: "ready", data: cached.data };
+      if (cached?.identity === identity) return cached.result;
       const result = parseSnapshot(await file.readFile());
-      if (result.status === "ready") cached = { identity, data: result.data };
+      if (result.status === "ready") cached = { identity, result };
       return result;
     } finally {
       await file.close();

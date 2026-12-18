@@ -1,58 +1,18 @@
-import { createHash } from "node:crypto";
-import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from "@x402/core/http";
-import type { PaymentPayload, PaymentRequirements, VerifyResponse, SettleResponse } from "@x402/core/types";
-import bs58 from "bs58";
+import { Orders } from "./orders.js";
+import { authorize, type MockPayment } from "./payment.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { once } from "node:events";
-import { isDeepStrictEqual } from "node:util";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { CallToolRequestSchema, JSONRPCMessageSchema, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
-import { createRiskServer, queryTool } from "./tool.js";
+import { createRiskServer, lookupTool } from "./tool.js";
 import type { ProgramRisk } from "./program-risk.js";
-
-const network = "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1";
-const asset = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
-
-export interface MockPayment {
-  payTo: string;
-  amount: string;
-  feePayer: string;
-  timeoutMs?: number;
-  verify(payment: PaymentPayload, terms: PaymentRequirements): Promise<VerifyResponse>;
-  settle(payment: PaymentPayload, terms: PaymentRequirements): Promise<SettleResponse>;
-}
-
-function proof(header: string | undefined, resource: object, terms: PaymentRequirements) {
-  if (!header) return;
-  try {
-    const payment = decodePaymentSignatureHeader(header);
-    const tx = payment.payload.transaction;
-    if (payment.x402Version !== 2 || !isDeepStrictEqual(payment.resource, resource)
-        || !isDeepStrictEqual(payment.accepted, terms) || typeof tx !== "string"
-        || !tx || Buffer.from(tx, "base64").toString("base64") !== tx) return;
-    return { payment, key: createHash("sha256").update(tx).digest("hex") };
-  } catch {
-    return;
-  }
-}
-
-async function bounded<T>(operation: Promise<T>, ms = 3000): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  try {
-    return await Promise.race([operation, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("Facilitator unavailable")), ms);
-    })]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 function reject(response: ServerResponse, status: number, error: string) {
   response.writeHead(status, { "content-type": "application/json" });
   response.end(JSON.stringify({ error }));
 }
 
-async function handle(request: IncomingMessage, response: ServerResponse, url: URL, mock: MockPayment, used: Set<string>) {
+async function handle(request: IncomingMessage, response: ServerResponse, url: URL, mock: MockPayment, orders: Orders) {
   response.setHeader("Cache-Control", "no-store");
   if (request.headers.host !== url.host || (request.headers.origin && request.headers.origin !== url.origin)) {
     return reject(response, 403, "forbidden");
@@ -96,36 +56,29 @@ async function handle(request: IncomingMessage, response: ServerResponse, url: U
     if (!call.success || !JSONRPCMessageSchema.safeParse(body).success || !["number", "string"].includes(typeof body.id)) {
       return reject(response, 400, "invalid_call");
     }
-    result = await queryTool(call.data.params);
+    const lookup = await lookupTool(call.data.params);
+    result = lookup.risk;
     if (!result.program_id) return reject(response, 400, "invalid_input");
     if (!result.snapshot) return reject(response, 503, result.assessment_status);
 
-    const resource = { url: url.href, mimeType: "application/json", description: "check_program_risk" };
-    const terms: PaymentRequirements = {
-      scheme: "exact", network, asset, payTo: mock.payTo, amount: mock.amount,
-      maxTimeoutSeconds: 60, extra: { feePayer: mock.feePayer, memo: "risk:" + result.program_id },
-    };
-    const required = () => {
-      response.setHeader("PAYMENT-REQUIRED", encodePaymentRequiredHeader({ x402Version: 2, resource, accepts: [terms] }));
-      return reject(response, 402, "payment_required");
-    };
-    const offered = proof(request.headers["payment-signature"]?.toString(), resource, terms);
-    if (!offered || used.has(offered.key)) return required();
-    const { payment, key } = offered;
-    const verified = await bounded(mock.verify(payment, terms), mock.timeoutMs);
-    if (verified.isValid !== true || used.has(key)) return required();
-    // Atomic within this loopback listener. Keep the claim even on ambiguous settlement.
-    used.add(key);
-    const receipt = await bounded(mock.settle(payment, terms), mock.timeoutMs);
-    if (receipt.success !== true || receipt.network !== network || receipt.errorReason
-        || (receipt.amount !== undefined && receipt.amount !== terms.amount)
-        || (verified.payer && receipt.payer !== verified.payer)
-        || typeof receipt.transaction !== "string" || !receipt.transaction.trim()) {
-      return reject(response, 503, "settlement_unconfirmed");
+    if (result.assessment_status !== "assessed") {
+      // Free status only. Incomplete rows can still contain a score.
+      result = { ...result, snapshot: null, evidence: null, records: [] };
+    } else {
+      if (!lookup.digest || result.records.length !== 1) return reject(response, 503, "invalid_snapshot");
+      const decision = await authorize({
+        url, programId: result.program_id, digest: lookup.digest,
+        signature: request.headers["payment-signature"]?.toString(),
+        recoveryKey: request.headers["idempotency-key"]?.toString(),
+      }, mock, orders);
+      if (decision.status === 402) {
+        response.setHeader("PAYMENT-REQUIRED", decision.challenge);
+        return reject(response, 402, "payment_required");
+      }
+      if (decision.status !== 200) return reject(response, decision.status, decision.error);
+      if (response.destroyed) return;
+      response.setHeader("PAYMENT-RESPONSE", decision.receipt);
     }
-    response.setHeader("PAYMENT-RESPONSE", encodePaymentResponseHeader({
-      success: true, network, transaction: receipt.transaction, payer: receipt.payer,
-    }));
   }
 
   // The HTTP handler can release only the result checked for this request.
@@ -139,23 +92,30 @@ async function handle(request: IncomingMessage, response: ServerResponse, url: U
   await transport.handleRequest(request, response, body);
 }
 
-export async function startMockHttp(mock?: MockPayment) {
-  if (typeof mock?.verify !== "function") throw new Error("Mock verifier required");
-  if (typeof mock.settle !== "function" || !/^[1-9]\d*$/.test(mock.amount)
-      || bs58.decode(mock.payTo).length !== 32 || bs58.decode(mock.feePayer).length !== 32) {
-    throw new Error("Invalid mock terms");
+export async function startMockHttp(mock?: MockPayment, storage?: { path: string; port?: number }) {
+  if (process.env.NODE_ENV !== "test" || process.env.VITEST !== "true" || mock?.mode !== "offline-fixture"
+      || typeof mock.verify !== "function" || typeof mock.settle !== "function") {
+    throw new Error("Mock verifier required in tests");
   }
-  const used = new Set<string>();
+  const orders = new Orders(storage?.path);
   const listener = createServer((request, response) => {
-    void handle(request, response, url, mock, used).catch(() => {
+    void handle(request, response, url, mock, orders).catch(() => {
       if (!response.headersSent) reject(response, 503, "service_unavailable");
       else response.destroy();
     });
   });
-  listener.listen(0, "127.0.0.1");
-  await once(listener, "listening");
+  listener.listen(storage?.port ?? 0, "127.0.0.1");
+  try {
+    await once(listener, "listening");
+  } catch (error) {
+    orders.close();
+    throw error;
+  }
   const address = listener.address();
   if (!address || typeof address === "string") throw new Error("Missing loopback address");
   const url = new URL(`http://127.0.0.1:${address.port}/mcp`);
-  return { url, close: () => listener[Symbol.asyncDispose]() };
+  return { url, orders, close: async () => {
+    await listener[Symbol.asyncDispose]();
+    orders.close();
+  } };
 }

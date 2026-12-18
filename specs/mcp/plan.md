@@ -8,10 +8,11 @@
 Local
 Client MCP stdio → check_program_risk → query chỉ đọc → JSON v1
 
-Tích hợp devnet
-Agent → MCP HTTP → lớp x402 USDC devnet → check_program_risk → query chỉ đọc → JSON v1
-                         ↳ HTTP 402 kèm điều khoản
-                         ↳ Agent gửi lại bằng chứng thanh toán → lớp x402 xác minh
+HTTP loopback trong test
+Client → POST /mcp → kiểm tra transport → query JSON v1 → xét trạng thái
+  ↳ Miễn phí hoặc lỗi → dừng
+  ↳ assessed chưa có proof → ghi lượt mua → 402
+  ↳ Gửi lại → tra cứu lại → đối chiếu lượt mua → verify → giữ quyền settle → settle → ghi nhận → MCP
 ```
 
 Lớp query kiểm tra base58 đủ 32 byte trước khi đọc. Kiểm tra JSON v1 và ánh xạ trường theo [spec](spec.md).
@@ -28,8 +29,22 @@ Dùng SDK TypeScript cho cả client và server. Kiểm tra đúng một tham s�
 
 ## M3 — Tích hợp thử
 
-SDK Streamable HTTP chạy stateless tại 127.0.0.1 trên cổng ngẫu nhiên. Mỗi request có server riêng. Kiểm tra ID và đọc một lần vào bộ nhớ trước bước x402. Dùng chính kết quả đó sau khi verify và settle thành công. Kiểm tra header transport trước thanh toán. Từ chối batch và chỉ cho phép các phương thức đã đăng ký. Verifier giả do test cung cấp, dùng bằng chứng một lần. Dùng @x402/core 2.34.0 cho ba header Base64 JSON PAYMENT-REQUIRED, PAYMENT-SIGNATURE và PAYMENT-RESPONSE theo [x402 v2](https://docs.x402.org/core-concepts/http-402). Giá mẫu 1000 đơn vị nhỏ nhất chỉ dùng trong fixture. Theo exact SVM, dùng extra.feePayer và memo gắn program, payload.transaction là Base64 giả. Client ngoài Gateway ký trong demo thật. Facilitator kiểm tra giao dịch, memo, điều khoản, hạn blockhash và trả kết quả verify rồi settle. Khóa theo digest transaction trong một tiến trình trước settle, giữ khóa khi chưa rõ kết quả. Có timeout và không retry settlement. Demo devnet cần chống trùng bền vững, đối soát trạng thái, facilitator và bằng chứng riêng.
+SDK MCP 1.32.2 chạy stateless ở 127.0.0.1. Mỗi request dùng một kết quả tra cứu xuyên suốt. Giữ digest SHA-256 của đúng bytes đã parse. Không công khai digest qua stdio. Mỗi lần gửi lại kiểm tra toàn bộ snapshot, cả khi snapshot_id null hoặc không đổi. Không chấp nhận batch. Chỉ bật listener với adapter fixture từ test, không có công tắc live.
+
+Dùng codec Base64 JSON của @x402/core 2.34.0 cho ba header theo [spec](spec.md). Giữ fixture 1000 đơn vị nhỏ nhất, mạng và mint USDC devnet mẫu, feePayer và payTo giả. Mỗi challenge có memo chứa mã lượt mua ngẫu nhiên. Gắn mã với resource, tool, ID, digest, điều khoản và hạn 60 giây ở server. Adapter giả kiểm tra proof tổng hợp gắn memo. Chưa có xác minh chữ ký, blockhash hoặc tích hợp [exact SVM](https://github.com/x402-foundation/x402/blob/main/specs/schemes/exact/scheme_exact_svm.md) thật. Gateway không đọc khóa, không có client Python hoặc signer.
+
+### Idempotency và đối soát
+
+Dùng [node:sqlite](https://github.com/nodejs/node/blob/v24.x/doc/api/sqlite.md) trên Node 24. Cùng công nghệ SQLite với Watcher, tránh thêm native addon. Chỉ test lưu file dưới local/ được Git bỏ qua. Tách trạng thái thanh toán khỏi reader. Không lưu proof thô hoặc dữ liệu Scanner. Chuyển từ offered sang settling trong một UPDATE có điều kiện và ràng buộc UNIQUE trên digest proof trước khi gọi settle. Một mã lượt mua không thể settle hai lần kể cả khi có hai proof khác nhau.
+
+Chỉ ghi paid sau receipt khớp. Nếu lỗi hoặc timeout sau khi giành quyền settle, giữ trạng thái cần đối soát. Khi mở lại cùng DB sau khi tiến trình duy nhất dừng, coi settling dở dang là cần đối soát. Không tự thu lại. Người vận hành phải so khớp mã lượt, giao dịch, payer và điều khoản với nguồn đáng tin trước khi quyết định xử lý thủ công. Không có API giải phóng khóa. Mất DB thì từ chối proof không có lượt mua.
+
+Client có thể gắn Idempotency-Key ngẫu nhiên 32 byte dạng hex từ request đầu để phục hồi response bị mất. Chỉ lưu hash. Trong hạn, cùng khóa, cùng proof, tài nguyên, snapshot và lượt đã paid mới được nhận lại kết quả mà không thu thêm. Không có khóa thì từ chối replay. Khóa mới hoặc lượt mới là giao dịch độc lập. Chưa có bảo đảm phân tán hoặc quy trình phục hồi trên hạ tầng thật.
 
 ## Đối chiếu kết quả
 
 Dùng cùng file bước 5 ở LOCAL_DIR riêng. Kiểm tra phiên bản, metadata, số ID khác nhau và ID trùng trước khi đối chiếu. Gọi SDK qua stdio với từng ID từ gốc repo và từ mcp/. So trạng thái, lý do, records[0].risk, records[0].tier và bằng chứng với JSON đọc độc lập. Thử thêm một ID hợp lệ ngoài danh sách. Ghi riêng kết quả trên fixture và dữ liệu thật.
+
+### Thiết kế kiểm chứng bổ sung
+
+Dùng lại ca tích hợp client SDK qua Vitest làm demo HTTP có đầu ra tóm tắt. Không thêm entry point mở cổng ngoài test. Tách thư mục tạm theo LOCAL_DIR gốc của test khỏi nguồn JSON fixture. Giới hạn ghi trong local/ của checkout, ngoài vùng bí mật. Kiểm tra SQLite thật bằng khóa độc quyền và trigger chỉ trong DB test. Xác minh khi mở lại DB và không lưu proof, khóa khôi phục hay bản ghi rủi ro.

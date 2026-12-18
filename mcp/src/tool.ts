@@ -1,13 +1,19 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
-import { queryProgramRisk } from "./program-risk.js";
+import { lookupRisk } from "./program-risk.js";
 
 const toolName = "check_program_risk";
 
-export function queryTool(params: { name: string; arguments?: Record<string, unknown> }) {
+type ToolParams = { name: string; arguments?: Record<string, unknown> };
+
+export async function queryTool(params: ToolParams) {
+  return (await lookupTool(params)).risk;
+}
+
+export function lookupTool(params: ToolParams) {
   const args = params.arguments ?? {};
   const validShape = params.name === toolName && Object.keys(args).length === 1 && Object.hasOwn(args, "program_id");
-  return queryProgramRisk(validShape ? args.program_id : null);
+  return lookupRisk(validShape ? args.program_id : null);
 }
 
 export function createRiskServer(query = queryTool) {
