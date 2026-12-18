@@ -15,6 +15,8 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
   Kết quả 18/12/2026: 48/48 test Vitest (thêm kiểm tham số Guard, dựng lệnh bằng client IDL, AC3, AC4, AC5 với chain giả).
   `next build` xuất 4 trang. Chưa thử với ví thật trên devnet: cần program đã deploy (T4.3 của Guard).
   C7 nằm chung trang `/protect/` (đọc lại chain ngay sau khi gửi); trang xem Guard theo địa chỉ để làm cùng C9.
-- [ ] C8 Hỗ trợ vault Squads: tạo giao dịch dạng đề xuất cho Squads.
+- [x] C8 Hỗ trợ vault Squads: tạo giao dịch dạng đề xuất cho Squads.
+  Kết quả 18/12/2026: `@sqds/multisig-kit` 0.1.1; kiểm vault 0–3 khớp authority, member có Initiate; đề xuất gồm
+  vaultTransactionCreate (adopt bên trong) + proposalCreate (+ proposalApprove nếu có Vote). 53/53 test. Chưa thử devnet.
 - [ ] C9 Trang diễn tập trên devnet (AC8).
 - [ ] C10 E2E Playwright cho kịch bản diễn tập.

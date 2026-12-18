@@ -1,6 +1,6 @@
 "use client";
 
-import { isAddress, type Address, type TransactionSendingSigner } from "@solana/kit";
+import { createNoopSigner, isAddress, type Address, type Instruction, type TransactionSendingSigner } from "@solana/kit";
 import { useEffect, useMemo, useState } from "react";
 import { readLiveAuthority } from "@/lib/authorities";
 import { TokenAuthority, authorityPdaOf, buildAdoptMint, buildAdoptProgram } from "@/lib/guard";
@@ -8,6 +8,7 @@ import {
   beforeAfter,
   checkEligibility,
   confirmationCode,
+  currentHolder,
   explorerUrl,
   isConfirmed,
   loadGuard,
@@ -18,9 +19,12 @@ import {
 } from "@/lib/protect";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation } from "@/lib/send";
+import { buildSquadsProposal, checkSquads, squadsAppUrl, type SquadsCheck } from "@/lib/squads";
 import { WithSigner, useWalletAccount, useWalletAddress } from "../wallet";
 
-type Checked = { eligibility: Eligibility; guard: Address; authorityPda: Address };
+type Squads = Extract<SquadsCheck, { ok: true }>;
+type Checked = { eligibility: Eligibility; guard: Address; authorityPda: Address; squads: Squads | null };
+type Proposed = { multisig: Address; transactionIndex: bigint };
 
 export default function ProtectPage() {
   const account = useWalletAccount();
@@ -37,6 +41,9 @@ export default function ProtectPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [verification, setVerification] = useState<Verification | null>(null);
   const [busy, setBusy] = useState(false);
+  const [useSquads, setUseSquads] = useState(false);
+  const [multisigAddress, setMultisigAddress] = useState("");
+  const [proposed, setProposed] = useState<Proposed | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -49,7 +56,8 @@ export default function ProtectPage() {
     setChecked(null);
     setConfirmInput("");
     setVerification(null);
-  }, [target, guard, authorityType, wallet]);
+    setProposed(null);
+  }, [target, guard, authorityType, wallet, useSquads, multisigAddress]);
 
   async function check() {
     setError(null);
@@ -60,11 +68,67 @@ export default function ProtectPage() {
       const guardAddress = guard.trim() as Address;
       if (!(await loadGuard(rpc, guardAddress))) throw new Error("Địa chỉ này không phải một Authority Guard trên devnet.");
       const live = await readLiveAuthority(rpc, target.trim());
+      const authorityPda = await authorityPdaOf(guardAddress);
+      if (!useSquads) {
+        setChecked({ eligibility: checkEligibility(live, wallet, authorityType), guard: guardAddress, authorityPda, squads: null });
+        return;
+      }
+      // C8: quyền nằm trong vault Squads; ví đang kết nối là member tạo đề xuất.
+      if (!isAddress(multisigAddress.trim())) throw new Error("Địa chỉ multisig Squads không hợp lệ.");
+      const squads = await checkSquads(rpc, multisigAddress.trim() as Address, currentHolder(live, authorityType), wallet);
       setChecked({
-        eligibility: checkEligibility(live, wallet, authorityType),
+        eligibility: squads.ok ? checkEligibility(live, squads.vault, authorityType) : { ok: false, reason: squads.reason },
         guard: guardAddress,
-        authorityPda: await authorityPdaOf(guardAddress),
+        authorityPda,
+        squads: squads.ok ? squads : null,
       });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function adoptInstruction(protect: ProtectTarget, guardAddress: Address, holder: TransactionSendingSigner | ReturnType<typeof createNoopSigner>): Promise<Instruction> {
+    return protect.kind === "program"
+      ? buildAdoptProgram(guardAddress, protect.address, holder)
+      : buildAdoptMint(guardAddress, protect.address, protect.tokenProgram, holder, protect.authorityType);
+  }
+
+  async function propose(signer: TransactionSendingSigner, protect: ProtectTarget, guardAddress: Address, squads: Squads) {
+    if (!isConfirmed(confirmInput, protect.address)) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const inner = await adoptInstruction(protect, guardAddress, createNoopSigner(squads.vault));
+      const { transactionIndex, instructions } = await buildSquadsProposal({
+        multisig: squads.multisig,
+        vault: squads.vault,
+        vaultIndex: squads.vaultIndex,
+        member: signer,
+        canVote: squads.canVote,
+        inner: [inner],
+        memo: "Chuyển quyền vào Authority Guard",
+      });
+      setStatus("Mời ký trong ví…");
+      const signature = await sendWithWallet(rpc, signer, instructions);
+      setStatus("Đang chờ xác nhận…");
+      const result = await waitForConfirmation(rpc, signature);
+      if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
+      setProposed({ multisig: squads.multisig.address, transactionIndex });
+      setStatus(null);
+    } catch (e) {
+      setStatus(null);
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function recheck(protect: ProtectTarget, authorityPda: Address) {
+    setBusy(true);
+    try {
+      setVerification(await verifyProtected(rpc, protect, authorityPda));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -78,10 +142,7 @@ export default function ProtectPage() {
     setError(null);
     setBusy(true);
     try {
-      const instruction =
-        protect.kind === "program"
-          ? await buildAdoptProgram(guardAddress, protect.address, signer)
-          : await buildAdoptMint(guardAddress, protect.address, protect.tokenProgram, signer, protect.authorityType);
+      const instruction = await adoptInstruction(protect, guardAddress, signer);
       setStatus("Mời ký trong ví…");
       const signature = await sendWithWallet(rpc, signer, [instruction]);
       setStatus("Đang chờ xác nhận…");
@@ -118,6 +179,16 @@ export default function ProtectPage() {
           <option value={TokenAuthority.FreezeAccount}>Freeze authority</option>
           <option value={TokenAuthority.PermanentDelegate}>Permanent delegate (Token-2022)</option>
         </select>
+        <label className="inline">
+          <input type="checkbox" checked={useSquads} onChange={(e) => setUseSquads(e.target.checked)} /> Quyền đang ở vault Squads
+        </label>
+        {useSquads && (
+          <>
+            <label htmlFor="ms">Multisig Squads</label>
+            <input id="ms" value={multisigAddress} onChange={(e) => setMultisigAddress(e.target.value)} placeholder="Địa chỉ multisig (không phải vault)" />
+            <p className="hint">Console tạo đề xuất trong Squads; các member khác duyệt và thực thi trong app Squads.</p>
+          </>
+        )}
         <div className="actions">
           <button type="button" onClick={check} disabled={busy || !target || !guard}>
             Kiểm tra
@@ -130,7 +201,7 @@ export default function ProtectPage() {
 
       {checked && !checked.eligibility.ok && <div className="notice notice-warn">{checked.eligibility.reason}</div>}
 
-      {checked && eligible && !verification && (
+      {checked && eligible && !verification && !proposed && (
         <section className="card">
           <h2>Trước và sau</h2>
           <table className="diff">
@@ -159,19 +230,46 @@ export default function ProtectPage() {
           <div className="actions">
             {account && (
               <WithSigner account={account}>
-                {(signer) => (
-                  <button
-                    type="button"
-                    disabled={busy || !confirmed}
-                    onClick={() => transfer(signer, eligible.target, checked.guard, checked.authorityPda)}
-                  >
-                    Chuyển quyền
-                  </button>
-                )}
+                {(signer) =>
+                  checked.squads ? (
+                    <button
+                      type="button"
+                      disabled={busy || !confirmed}
+                      onClick={() => propose(signer, eligible.target, checked.guard, checked.squads!)}
+                    >
+                      Tạo đề xuất Squads
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy || !confirmed}
+                      onClick={() => transfer(signer, eligible.target, checked.guard, checked.authorityPda)}
+                    >
+                      Chuyển quyền
+                    </button>
+                  )
+                }
               </WithSigner>
             )}
             {!confirmed && confirmInput && <span className="meta">Chưa khớp với “{code.replace(/./g, "•")}”.</span>}
             {status && <span className="meta">{status}</span>}
+          </div>
+        </section>
+      )}
+
+      {proposed && eligible && checked && verification?.status !== "protected" && (
+        <section className="card">
+          <h2>Đã tạo đề xuất Squads #{proposed.transactionIndex.toString()}</h2>
+          <p className="meta">
+            Quyền chỉ chuyển khi đủ {checked.squads?.multisig.threshold} member duyệt và có người thực thi trong Squads.
+          </p>
+          <div className="actions">
+            <a href={squadsAppUrl(proposed.multisig)} target="_blank" rel="noreferrer">
+              Mở trong Squads
+            </a>
+            <button type="button" disabled={busy} onClick={() => recheck(eligible.target, checked.authorityPda)}>
+              Kiểm tra lại
+            </button>
           </div>
         </section>
       )}
@@ -184,7 +282,12 @@ export default function ProtectPage() {
           </a>
         </div>
       )}
-      {verification?.status === "not_protected" && (
+      {verification?.status === "not_protected" && proposed && (
+        <div className="notice notice-warn">
+          Chưa chuyển: chain vẫn đọc ra authority là {verification.holder ?? "không ai"}. Đề xuất Squads có thể còn chờ duyệt hoặc thực thi.
+        </div>
+      )}
+      {verification?.status === "not_protected" && !proposed && (
         <div className="notice notice-error">
           Giao dịch đã xác nhận nhưng chain vẫn đọc ra authority là {verification.holder ?? "không ai"}. Kiểm tra lại trên explorer.
         </div>

@@ -3,7 +3,7 @@
 Web để chủ dự án tra rủi ro của mình (dữ liệu Scanner), tạo Authority Guard, chuyển quyền vào Guard an toàn,
 và diễn tập lockdown trên devnet.
 
-Trạng thái: C2–C7 xong (tra cứu, kết nối ví, tạo Guard, chuyển quyền có xác nhận 4 ký tự, đọc lại chain). Còn C8–C10.
+Trạng thái: C2–C8 xong (tra cứu, kết nối ví, tạo Guard, chuyển quyền có xác nhận 4 ký tự, đọc lại chain, đề xuất qua vault Squads). Còn C9–C10.
 Chưa chạy với ví thật: cần Authority Guard đã deploy lên devnet (người trong đội làm).
 
 ## Chạy

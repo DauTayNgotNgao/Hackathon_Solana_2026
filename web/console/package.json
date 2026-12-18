@@ -15,6 +15,7 @@
     "@quantum-exposure/authority-guard-client": "file:../../programs/authority-guard/client",
     "@solana/kit": "^8.6.0",
     "@solana/react": "^8.6.0",
+    "@sqds/multisig-kit": "^0.1.1",
     "@wallet-standard/react": "^1.0.3",
     "next": "^16.5.3",
     "react": "^19.3.1",

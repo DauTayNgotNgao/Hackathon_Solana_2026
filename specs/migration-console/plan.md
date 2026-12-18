@@ -50,6 +50,16 @@ File chỉ có dữ liệu công khai on-chain và nhãn dự án.
 - Mint: đọc account mint (SPL Token / Token-2022), giải mã mint authority, freeze authority và extension PermanentDelegate.
 - Mỗi trang tối đa vài lời gọi `getMultipleAccounts`.
 
+## 4b. Vault Squads (C8)
+
+- Dùng `@sqds/multisig-kit` (SDK `@solana/kit` chính thức của Squads v4, `SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`).
+- Từ authority không suy ngược ra multisig được, nên người dùng nhập địa chỉ multisig. Console kiểm vault index 0–3:
+  vault PDA phải đúng bằng authority hiện tại, và ví đang kết nối phải là member có quyền Initiate.
+- Console tạo một giao dịch gồm `vaultTransactionCreate` (bên trong là `adopt_program`/`adopt_mint` với vault làm
+  `current_authority` và payer), `proposalCreate`, và `proposalApprove` nếu member có quyền Vote. Các member còn lại
+  duyệt và thực thi trong app Squads. Sau đó người dùng bấm "Kiểm tra lại" để đọc chain (AC5).
+- Vẫn bắt buộc gõ lại 4 ký tự trước khi tạo đề xuất.
+
 ## 5. Kiểm thử
 
 - Đơn vị (Vitest): giải mã ProgramData, mint, Token-2022 extension; kiểm tra 4 ký tự xác nhận; đếm credit.

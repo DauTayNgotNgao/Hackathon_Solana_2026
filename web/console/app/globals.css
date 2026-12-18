@@ -64,3 +64,5 @@ table.diff { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.diff th, table.diff td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 table.diff th { color: var(--muted); font-weight: 500; }
 .ok { background: var(--green-bg); color: var(--green); }
+label.inline { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+label.inline input { width: auto; }

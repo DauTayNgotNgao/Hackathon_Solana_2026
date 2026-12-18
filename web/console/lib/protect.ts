@@ -44,6 +44,13 @@ function mintHolder(live: Extract<LiveAuthority, { kind: "mint" }>, kind: TokenA
   }
 }
 
+/** Ai đang giữ quyền (program: upgrade authority; mint: loại quyền đã chọn). */
+export function currentHolder(live: LiveAuthority, authorityType: TokenAuthority = TokenAuthority.MintTokens): Address | null {
+  if (live.kind === "program_upgradeable") return live.upgradeAuthority;
+  if (live.kind === "mint") return mintHolder(live, authorityType);
+  return null;
+}
+
 /**
  * AC3: chỉ ví đang giữ quyền mới được sang bước chuyển quyền. `wallet` null nghĩa là chưa kết nối ví.
  * `authorityType` chỉ dùng cho mint.
