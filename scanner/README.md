@@ -22,12 +22,13 @@ Dung lượng: mục tiêu dưới 25 GB, cảnh báo ở 40 GB, tự dừng ở
 
 ## Chạy demo (máy mạnh, chạy tay một lần)
 
-Lần đầu, trong PowerShell **tại thư mục `scanner\`** (môi trường ảo `.venv` vẫn nằm ở gốc repo):
+Dùng Python 3.14 trên Windows x64. Từ gốc repo, mở PowerShell và tạo môi trường ảo mới:
 
 ```powershell
 cd scanner
-python -m venv ..\.venv
-..\.venv\Scripts\python -m pip install -r requirements.txt
+py -3.14 -m venv ..\.venv
+..\.venv\Scripts\python -m pip install --only-binary=:all: -r requirements.txt
+..\.venv\Scripts\python -m pip check
 ```
 
 Tạo thư mục `local\` và file `local\secrets\.env`: bấm đúp `scanner\scripts\setup_local.bat`, rồi dán Helius key vào Notepad vừa mở và lưu lại. File `.env` chỉ nằm trên máy, không lên GitHub.

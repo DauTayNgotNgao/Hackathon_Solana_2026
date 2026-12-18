@@ -1,0 +1,67 @@
+# Scanner — tiến độ và cách kiểm tra
+
+[Tiêu chí chấp nhận](spec.md) · [Thiết kế](plan.md)
+
+## Đối chiếu với test
+
+Mỗi dòng dẫn tới một test trong `scanner/tests/`. Dấu chọn ghi nhận ca đã chạy đạt trên dữ liệu tách biệt.
+
+### [Thư mục và fixture](../../scanner/tests/test_load_demo_fixture.py)
+
+- [x] AC1 — `test_monorepo_paths`
+- [x] AC2 — `test_loads_the_same_two_upgrade_authorities_twice`
+- [x] AC2 — `test_refuses_an_existing_non_fixture_db_without_writing`
+
+### [Tính điểm, phân giải và xuất báo cáo](../../scanner/tests/test_fixes.py)
+
+- [x] AC3 — `test_missing_value_remains_blank_in_both_csvs`
+- [x] AC4 — `test_zero_value_remains_a_number_in_both_csvs`
+- [x] AC5 — `test_shared_upgrade_key_counts_project_tvl_once_in_csv`
+- [x] AC6 — `test_missing_project_value_makes_shared_key_total_unknown`
+- [x] AC7 — `test_controller_without_programdata_keeps_known_value`
+- [x] AC8 — `test_controller_with_null_authority_is_verified_immutable`
+- [x] AC10 — `test_resolver_chain`
+- [x] AC11 — `test_self_upgrading_program`
+- [x] AC12 — `test_goki_controls_authority`
+- [x] AC13 — `test_time_lock_boundary_changes_tier_without_changing_score`
+- [x] AC14 — `test_report_header_shows_source_from_snapshot_metadata`
+- [x] AC15 — `test_credits_require_a_valid_snapshot_time`
+
+### [CLI](../../scanner/tests/test_query_risk.py)
+
+- [x] AC9 — `test_revoked_requires_a_matching_observed_programdata_row`
+- [x] AC16 — `test_cli_and_shared_function_agree_with_fixture_csv`
+- [x] AC16 — `test_cli_matches_exported_program_by_exact_id`
+- [x] AC17 — `test_invalid_id_missing_snapshot_and_outside_program`
+
+## Chạy lại trên Windows
+
+Dùng Python 3.14 trên Windows x64. Mở PowerShell tại `scanner/`. Chuẩn bị môi trường ở gốc repo theo [README](../../scanner/README.md). Chạy `python -m pip check` bằng Python trong môi trường vừa cài.
+
+```powershell
+$py = '..\.venv\Scripts\python.exe'
+& $py -m pip check
+```
+
+Chạy test và demo trong cùng phiên PowerShell. Chọn thư mục mới trước khi nạp mẫu vì các module cấu hình có thể tạo thư mục dữ liệu ngay khi import.
+
+```powershell
+$env:PYTHONUTF8 = '1'
+$env:SAMPLE_LIMIT = '100'
+$env:LOCAL_DIR = Join-Path $env:TEMP ('qe-test-' + [guid]::NewGuid())
+& $py -m unittest discover -s tests -v
+$env:LOCAL_DIR = Join-Path $env:TEMP ('qe-fixture-' + [guid]::NewGuid())
+& $py -m demo.load_demo_fixture
+if ($LASTEXITCODE) { throw 'Không nạp được fixture' }
+& $py -m demo.step5_report
+if ($LASTEXITCODE) { throw 'Không xuất được báo cáo' }
+& $py -m demo.query_risk 4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi
+& $py -m demo.query_risk 8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR
+```
+
+| Ca trong `upgrade-fixture-v1` | Risk (USD) | Hạng | Kết quả |
+| --- | ---: | --- | --- |
+| A | 5.000.000 | Vàng | `assessed` |
+| B | `null` | Chưa xác định | `insufficient_data`, lý do `missing_value` |
+
+Test fixture chỉ kiểm tra bước 5. Để kiểm tra cả bước 4, đặt `LOCAL_DIR` trỏ tới bản sao dữ liệu có DuckDB sau bước 3 và chạy lần lượt `& $py -m demo.step4_ml` và `& $py -m demo.step5_report`. So sánh các mục của `programs` trong `data/program_risk.json` theo ID, gồm điểm, hạng, trạng thái và lý do thiếu. Ghi riêng thời điểm tạo báo cáo và commit.
