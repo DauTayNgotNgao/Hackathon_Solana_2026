@@ -15,6 +15,7 @@ import {
 } from "@quantum-exposure/authority-guard-client";
 import { isAddress, type Address, type Instruction, type TransactionSigner } from "@solana/kit";
 import type { CountedRpc } from "./rpc";
+import { DEMO_VECTOR_ADDRESS } from "./drill-key";
 
 export { TokenAuthority };
 
@@ -55,6 +56,9 @@ export function validateGuardForm(form: GuardForm): { ok: true; params: GuardPar
     if (!isAddress(g) || g === DEFAULT_ADDRESS) errors.push(`Guardian "${g}" không phải địa chỉ hợp lệ.`);
   }
   if (new Set(guardians).size !== guardians.length) errors.push("Guardian bị trùng.");
+  if (guardians.includes(DEMO_VECTOR_ADDRESS)) {
+    errors.push("Khoá Falcon demo là khoá công khai, chỉ dùng cho trang diễn tập; không được làm guardian của Guard thật.");
+  }
   if (guardians.includes(operator)) errors.push("Operator không được đồng thời là guardian.");
   if (!Number.isInteger(form.threshold) || form.threshold < 1 || form.threshold > guardians.length) {
     errors.push(`Threshold phải từ 1 đến ${Math.max(guardians.length, 1)}.`);

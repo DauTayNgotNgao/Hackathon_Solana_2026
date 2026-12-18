@@ -32,7 +32,7 @@ quyền đó vào Authority Guard. Đổi authority bằng dòng lệnh rất d�
 ## 4. Ngoài phạm vi (v0.1)
 
 - Mainnet. Console mặc định dùng devnet; bật mainnet cần cờ rõ ràng và cảnh báo "chưa audit".
-- Ký Falcon trong trình duyệt.
+- Ký Falcon trong trình duyệt, trừ trang diễn tập với khoá demo công khai (câu hỏi mở 1, chốt ngày 18/12/2026).
 - Tài khoản người dùng, đăng nhập, lưu dữ liệu riêng.
 
 ## 5. Tiêu chí chấp nhận
@@ -44,9 +44,10 @@ quyền đó vào Authority Guard. Đổi authority bằng dòng lệnh rất d�
 5. Sau khi chuyển quyền trên devnet, bước xác minh đọc ra authority bằng authority PDA của Guard.
 6. Không có chỗ nào trong Console nhận hay lưu khoá riêng.
 7. Mọi lời gọi RPC đều có đếm credit; khi dùng Helius, dừng ở 80% hạn mức (theo `CLAUDE.md`).
-8. Kịch bản diễn tập chạy hết trên devnet chỉ bằng nút bấm, không cần dòng lệnh, trừ bước ký Falcon.
+8. Kịch bản diễn tập chạy hết trên devnet chỉ bằng nút bấm, không cần dòng lệnh (bước ký Falcon dùng khoá demo công khai).
 
 ## 6. Câu hỏi còn mở
 
-1. Bước ký Falcon trong diễn tập: dùng CLI của người dùng hay một khoá demo công khai chỉ dành cho devnet? Bản nháp chọn khoá demo cho devnet và ghi rõ trên giao diện.
+1. ~~Bước ký Falcon trong diễn tập: CLI hay khoá demo công khai?~~ **Chốt 18/12/2026: khoá demo công khai, chỉ devnet**, ghi rõ trên giao diện;
+   form tạo Guard thật từ chối khoá này làm guardian.
 2. Dữ liệu Scanner đưa vào Console bằng file JSON tĩnh hay qua MCP gateway (Phần 2)? Bản nháp dùng JSON tĩnh trước.

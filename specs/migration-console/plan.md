@@ -60,6 +60,21 @@ File chỉ có dữ liệu công khai on-chain và nhãn dự án.
   duyệt và thực thi trong app Squads. Sau đó người dùng bấm "Kiểm tra lại" để đọc chain (AC5).
 - Vẫn bắt buộc gõ lại 4 ký tự trước khi tạo đề xuất.
 
+## 4c. Diễn tập (C9)
+
+- Tài sản diễn tập là một **mint SPL mới** (tạo bằng `createAccountWithSeed` từ ví, không cần khoá phụ), không phải
+  program: deploy program từ trình duyệt quá nặng. Kịch bản giống T3.3 của Guard, chỉ đổi loại quyền.
+- Ví người dùng là operator (coi như khoá đã lộ) và trả phí. Guardian duy nhất là tài khoản Vector của khoá Falcon demo
+  (`lib/drill-key.ts`): khoá riêng sinh lại từ một nhãn công khai bằng `@noble/post-quantum`, ký trong trình duyệt,
+  gửi qua Vector bằng `@blueshift-gg/vector` (Verify → Advance → Passthrough). Giao dịch lockdown 1.071 byte.
+- Cần bản build `--features devnet` của Guard (time lock 60 giây).
+- Lệnh thực thi của kẻ tấn công chỉ **mô phỏng** (`simulateTransaction`, `sigVerify: false`), không bắt ví ký lệnh hỏng.
+- Điều kiện trên devnet (trang tự kiểm, 1 credit): program Guard, program Vector `vectorcLB…`, verifier
+  `Fa1con512…` và tài khoản Vector demo. Ngày 18/12/2026: verifier đã có trên devnet; **Vector chưa có trên devnet lẫn
+  mainnet**. Verifier chỉ nhận tài khoản thuộc đúng `vectorcLB…`, nên không tự deploy bản Vector khác địa chỉ được.
+- Tài khoản Vector demo phải tạo trước một lần: lệnh `Initialize` với identity 1.024 byte nặng khoảng 1.297 byte, vượt
+  giới hạn giao dịch thường (1.232), nên cần giao dịch V1 (SIMD-0385), ví chưa hỗ trợ.
+
 ## 5. Kiểm thử
 
 - Đơn vị (Vitest): giải mã ProgramData, mint, Token-2022 extension; kiểm tra 4 ký tự xác nhận; đếm credit.

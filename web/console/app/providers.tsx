@@ -12,6 +12,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <a href="/">Tra cứu</a>
           <a href="/guard/new/">Tạo Guard</a>
           <a href="/protect/">Chuyển quyền</a>
+          <a href="/drill/">Diễn tập</a>
         </nav>
         <span className="pill">devnet · chưa audit</span>
         <span className="spacer" />

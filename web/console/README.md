@@ -3,7 +3,7 @@
 Web để chủ dự án tra rủi ro của mình (dữ liệu Scanner), tạo Authority Guard, chuyển quyền vào Guard an toàn,
 và diễn tập lockdown trên devnet.
 
-Trạng thái: C2–C8 xong (tra cứu, kết nối ví, tạo Guard, chuyển quyền có xác nhận 4 ký tự, đọc lại chain, đề xuất qua vault Squads). Còn C9–C10.
+Trạng thái: C2–C9 xong (tra cứu, kết nối ví, tạo Guard, chuyển quyền có xác nhận 4 ký tự, đọc lại chain, đề xuất qua vault Squads, trang diễn tập). Còn C10. Trang diễn tập chưa chạy được trên devnet vì program Vector chưa được deploy.
 Chưa chạy với ví thật: cần Authority Guard đã deploy lên devnet (người trong đội làm).
 
 ## Chạy
@@ -20,6 +20,13 @@ npm run build       # trang tĩnh trong out/
 Biến môi trường (đều công khai, nằm trong trang tĩnh; không đặt URL có api-key):
 `NEXT_PUBLIC_LOOKUP_RPC` (mặc định mainnet công khai, chỉ đọc), `NEXT_PUBLIC_ACTION_RPC` (mặc định devnet),
 `NEXT_PUBLIC_RPC_BUDGET` (credit/tháng mỗi endpoint, mặc định 2000; dừng ở 80%).
+
+### Test diễn tập (LiteSVM, chạy trong WSL/Linux)
+
+`test/drill.e2e.test.ts` chỉ chạy khi có `DRILL_FIXTURES`, thư mục chứa `authority_guard.so` (build
+`cargo build-sbf --features devnet`), `vector.so` và `falcon512.so` (từ `tests/authority-guard-falcon/build-fixtures.sh`).
+LiteSVM npm không có bản Windows, nên cài `npm ci` và chạy `DRILL_FIXTURES=... npx vitest run test/drill.e2e.test.ts`
+trên Linux.
 
 - Spec: `specs/migration-console/spec.md`, `plan.md`, `tasks.md`. Việc C1–C3 làm được trước khi có program.
 - Công nghệ: Next.js (xuất trang tĩnh), TypeScript, `@solana/kit`.

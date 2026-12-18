@@ -18,5 +18,7 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
 - [x] C8 Hỗ trợ vault Squads: tạo giao dịch dạng đề xuất cho Squads.
   Kết quả 18/12/2026: `@sqds/multisig-kit` 0.1.1; kiểm vault 0–3 khớp authority, member có Initiate; đề xuất gồm
   vaultTransactionCreate (adopt bên trong) + proposalCreate (+ proposalApprove nếu có Vote). 53/53 test. Chưa thử devnet.
-- [ ] C9 Trang diễn tập trên devnet (AC8).
+- [x] C9 Trang diễn tập trên devnet (AC8). Kết quả 18/12/2026: trang `/drill/`; kịch bản chạy trọn trên LiteSVM
+  với `.so` thật của Guard (build devnet), Vector và verifier Falcon: 3/3 (gồm đối chứng không lockdown thì mất quyền,
+  và chữ ký trên nonce cũ bị từ chối). **Chưa chạy được trên devnet**: chờ Vector được deploy (plan mục 4c).
 - [ ] C10 E2E Playwright cho kịch bản diễn tập.

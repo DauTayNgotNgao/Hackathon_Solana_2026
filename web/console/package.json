@@ -12,9 +12,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@blueshift-gg/vector": "^0.2.0-rc.1",
+    "@noble/post-quantum": "^0.8.0",
     "@quantum-exposure/authority-guard-client": "file:../../programs/authority-guard/client",
+    "@solana-program/system": "^0.16.0",
+    "@solana-program/token": "^0.16.1",
     "@solana/kit": "^8.6.0",
     "@solana/react": "^8.6.0",
+    "@solana/web3.js": "^3.2.1",
     "@sqds/multisig-kit": "^0.1.1",
     "@wallet-standard/react": "^1.0.3",
     "next": "^16.5.3",
@@ -26,6 +31,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "litesvm": "^1.6.4",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0"
   }
