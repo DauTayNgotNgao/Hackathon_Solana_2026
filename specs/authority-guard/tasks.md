@@ -5,11 +5,11 @@ Không deploy và không push (theo `CLAUDE.md`).
 
 ## Đợt 0: kiểm chứng kỹ thuật (làm trước, vì có thể làm đổi thiết kế)
 
-- [ ] T0.1 Clone `blueshift-gg/vector` và `blueshift-gg/vector-falcon512`, build `.so`
+- [x] T0.1 Clone `blueshift-gg/vector` và `blueshift-gg/vector-falcon512`, build `.so`
       (`cargo build-sbf --arch v3`), chạy test của họ. Ghi lại commit đã dùng.
-- [ ] T0.2 Viết program thử nhỏ: Vector Falcon `Passthrough` gọi vào một lệnh đếm. Đo CU và kích thước giao dịch.
+- [x] T0.2 Viết program thử nhỏ: Vector Falcon `Passthrough` gọi vào một lệnh đếm. Đo CU và kích thước giao dịch.
 - [x] T0.3 Thử CPI `Upgrade` và `SetAuthorityChecked` của loader v3 với PDA làm authority, trên LiteSVM.
-- [ ] T0.4 Thử chuỗi sâu nhất: Vector → Guard → loader `Upgrade`. Xác nhận không vượt độ sâu CPI.
+- [x] T0.4 Thử chuỗi sâu nhất: Vector → Guard → loader `Upgrade`. Xác nhận không vượt độ sâu CPI.
 - [x] T0.5 Kiểm tra `AuthorityType::PermanentDelegate` của Token-2022 (trả lời câu hỏi mở số 2).
 
 ## Đợt 1: khung program
@@ -45,9 +45,30 @@ Kết quả Đợt 2 (18/12/2026): 34/34 test đạt (22 Đợt 1, 12 Đợt 2 t
 
 ## Đợt 3: guardian Falcon thật
 
-- [ ] T3.1 `tools/falcon-keygen`: sinh khoá Falcon-512, lưu khoá riêng trong `local/secrets/` (không commit).
-- [ ] T3.2 Script TypeScript tạo tài khoản Vector Falcon và gửi `lockdown` qua `Passthrough`. Test AC8 trên LiteSVM.
-- [ ] T3.3 Kịch bản demo đầy đủ trên LiteSVM: operator bị "lộ khoá" → đề xuất chuyển quyền → guardian Falcon lockdown → đề xuất của kẻ tấn công thất bại.
+- [ ] T3.1 (dời sang Đợt 4, làm cùng demo) `tools/falcon-keygen`: sinh khoá Falcon-512, lưu khoá riêng trong `local/secrets/` (không commit).
+- [x] T3.2 Script TypeScript tạo tài khoản Vector Falcon và gửi `lockdown` qua `Passthrough`. Test AC8 trên LiteSVM.
+- [x] T3.3 Kịch bản demo đầy đủ trên LiteSVM: operator bị "lộ khoá" → đề xuất chuyển quyền → guardian Falcon lockdown → đề xuất của kẻ tấn công thất bại.
+
+Kết quả Đợt 0 còn lại và Đợt 3 (18/12/2026): 7/7 test trong `tests/authority-guard-falcon/` đạt, chạy trên Mollusk
+với Vector (commit `72b1f6e`) và verifier Falcon-512 (commit `e1fed62`, build bằng `build-fixtures.sh`). Chữ ký Falcon
+được verifier kiểm thật; khoá sinh trong test bằng `pqcrypto-falcon`, không ghi ra đĩa.
+- T0.1: verifier Falcon-512 build được với `cargo build-sbf --arch v3`, test của họ đạt 19/19. `vector.so` build lại
+  từ commit `72b1f6e` trùng từng byte với bản trong crate `vector-testing`.
+- T0.2: đo trực tiếp với Guard thay vì program đếm. Giao dịch legacy, không lookup table:
+
+  | Lệnh của guardian qua Vector | CU | Cỡ giao dịch |
+  |---|---|---|
+  | `lockdown` | ~169K | 1.069 byte |
+  | `approve`, `cancel` | ~170K–180K | 1.102 byte |
+  | `propose` (Vector → Guard → System) | ~179K–189K | 1.202 byte |
+
+  Giao dịch có 3 lệnh không phải builtin nên hạn mức CU mặc định là 600K, không cần lệnh compute budget.
+  **Rủi ro:** `propose` chỉ còn dư 30 byte so với 1.232. Thêm lệnh priority fee (khoảng 44 byte) là vượt; khi đó
+  phải dùng giao dịch v0 với address lookup table. Vector SDK đã hỗ trợ giao dịch V1 (4.096 byte) nhưng mainnet chưa bật.
+- T0.4: `execute` không cần chữ ký, nên không bao giờ phải đi qua Vector. Chuỗi sâu nhất qua Vector là
+  Vector → Guard → System (`propose`), đã chạy được. `execute` → loader đã thử ở Đợt 2 và ở T3.3.
+- T3.2: viết bằng Rust thay vì TypeScript (xem plan.md mục 5); client TypeScript làm ở Đợt 4.
+- T3.3: `t3_3_falcon_guardians_rescue_program_from_compromised_operator`.
 
 ## Đợt 4: hoàn thiện
 

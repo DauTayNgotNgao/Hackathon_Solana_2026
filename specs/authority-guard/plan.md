@@ -145,9 +145,15 @@ Phí giao dịch vẫn do một ví Ed25519 trả. Nếu ví này bị lượng 
   TypeScript vì Vector và verifier Falcon cũng có harness test bằng Rust, và không cần thêm Node trong môi trường build.
   Crate test dựng instruction bằng discriminator Anchor và Borsh, đọc account theo offset ở data-contract,
   nên cũng kiểm luôn hợp đồng byte mà Watcher dùng.
-- **Chạy:** trong WSL Ubuntu, `anchor build` rồi `cargo test --manifest-path tests/authority-guard/Cargo.toml`.
-- **Khoá Falcon trong test:** sinh bằng `pqcrypto-falcon` (Rust) qua một binary nhỏ `tools/falcon-keygen`,
-  hoặc dùng fixture có sẵn trong repo của Vector.
+- **Guardian Falcon thật:** crate riêng `tests/authority-guard-falcon/`, chạy trên Mollusk vì harness `vector-testing`
+  của Vector dùng Mollusk, và Vector cần `solana-address >= 2.9.1` trong khi `litesvm 0.18` cần bản thấp hơn.
+  `Cargo.lock` lấy từ repo verifier Falcon-512 để Mollusk build được. Verifier build bằng `build-fixtures.sh`
+  vào `target/vendor/` (gitignore), không commit `.so`.
+- **Chạy:** trong WSL Ubuntu, `anchor build` rồi `cargo test --manifest-path tests/authority-guard/Cargo.toml`;
+  với guardian Falcon: `tests/authority-guard-falcon/build-fixtures.sh` rồi
+  `cargo test --release --manifest-path tests/authority-guard-falcon/Cargo.toml`.
+- **Khoá Falcon trong test:** sinh mới trong bộ nhớ bằng `pqcrypto-falcon` mỗi lần chạy, không ghi ra đĩa.
+  `tools/falcon-keygen` (khoá dùng cho demo) làm ở Đợt 4.
 - **Devnet:** chỉ thành viên trong đội chạy deploy, theo `CLAUDE.md`. AI không chạy lệnh deploy.
 - Mỗi tiêu chí trong `spec.md` mục 6 ứng với ít nhất một test có tên `ac<N>_...`.
 

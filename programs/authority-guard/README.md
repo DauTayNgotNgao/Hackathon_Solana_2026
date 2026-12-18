@@ -12,7 +12,9 @@ guardian dùng Falcon-512 qua Blueshift Vector có thể huỷ lệnh hoặc b�
 Đợt 1 và Đợt 2 xong: `init_guard`, `adopt_program`, `adopt_mint`, `propose`, `approve`, `cancel`, `lockdown`,
 `execute` (kể cả đường nhanh), và mọi hành động: `Noop`, `UpgradeProgram`, `SetProgramAuthority`,
 `SetTokenAuthority` (SPL Token, Token-2022, gồm permanent delegate), `UpdateConfig`, `Unlock`.
-Còn Đợt 3 (guardian Falcon qua Vector) và Đợt 4 (client TypeScript dùng chung với Console).
+Đợt 3 xong: guardian là tài khoản Vector Falcon-512 thật, `lockdown`, `cancel`, `approve`, `propose` qua
+`Passthrough` (test `tests/authority-guard-falcon/`). Program không phải sửa gì: guardian chỉ là một Pubkey.
+Còn Đợt 4 (client TypeScript dùng chung với Console, khoá demo, devnet).
 
 Account cho CPI truyền qua `remaining_accounts` của `execute`, ví dụ `UpgradeProgram` cần program, programdata,
 buffer, spill, sysvar rent, sysvar clock và loader v3. `propose` một `UpgradeProgram` cần truyền buffer, và buffer
@@ -26,7 +28,14 @@ Cần `build-essential`, Rust (rustup), Solana CLI (Agave) và Anchor 0.32.3.
 cd <repo>
 anchor build                                                   # target/deploy/authority_guard.so, target/idl/authority_guard.json
 cargo test --manifest-path tests/authority-guard/Cargo.toml    # LiteSVM, không cần mạng, 0 credit
+
+# Guardian Falcon-512 thật qua Vector (Mollusk). Lần đầu tải và build verifier vào target/vendor:
+tests/authority-guard-falcon/build-fixtures.sh
+cargo test --release --manifest-path tests/authority-guard-falcon/Cargo.toml -- --nocapture   # in CU và cỡ giao dịch
 ```
+
+- Lệnh của guardian qua Vector tốn khoảng 170K–190K CU và 1.069–1.202 byte (giao dịch legacy). `propose` của
+  guardian chỉ dư 30 byte: thêm lệnh priority fee thì phải dùng address lookup table.
 
 - `anchor build` lần đầu tự tạo `target/deploy/authority_guard-keypair.json` nếu chưa có. Keypair không commit.
   Program ID trong `declare_id!` và `Anchor.toml` phải khớp keypair dùng khi deploy (`anchor keys sync`).
