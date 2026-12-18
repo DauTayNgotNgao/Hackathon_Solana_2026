@@ -1,0 +1,17 @@
+[toolchain]
+anchor_version = "0.32.3"
+
+[features]
+resolution = true
+skip-lint = false
+
+# Program ID local. Khi đội deploy devnet (người làm, không phải AI), thay bằng ID thật ở đây và trong declare_id!.
+[programs.localnet]
+authority_guard = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test --manifest-path tests/authority-guard/Cargo.toml"

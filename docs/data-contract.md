@@ -38,8 +38,61 @@ Cần chốt giữa người làm Scanner và người làm Console trước khi
 
 ## 3. Account của Authority Guard (Guard program tạo; Console và Watcher đọc)
 
-Định nghĩa trong `specs/authority-guard/plan.md` mục 2. Khi đã có code, IDL do Anchor sinh ra là nguồn chuẩn.
+Định nghĩa trong `specs/authority-guard/plan.md` mục 2. IDL do Anchor sinh ra (`target/idl/authority_guard.json`) là nguồn chuẩn.
 Đổi thứ tự hoặc kiểu trường là thay đổi phá vỡ: báo người làm Watcher và Console.
+Test `tests/authority-guard` đọc account theo đúng các offset dưới đây, nên đổi layout mà quên sửa bảng thì test hỏng.
+
+Program ID local: `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf` (chưa deploy; đội thay khi deploy devnet).
+Mọi số nguyên là little-endian. 8 byte đầu là discriminator Anchor: `sha256("account:Guard")[..8]` và `sha256("account:Proposal")[..8]`.
+
+### Guard: 273 byte, seeds `["guard", creator, guard_id u64 LE]`
+
+| Offset | Trường | Kiểu |
+| ---: | --- | --- |
+| 8 | `creator` | Pubkey |
+| 40 | `guard_id` | u64 |
+| 48 | `operator` | Pubkey |
+| 80 | `guardians` | [Pubkey; 5], ô trống toàn số 0 |
+| 240 | `guardian_count` | u8 |
+| 241 | `guardian_threshold` | u8 |
+| 242 | `operator_delay` | i64, giây |
+| 250 | `guardian_delay` | i64, giây |
+| 258 | `mode` | u8: 0 Normal, 1 Lockdown |
+| 259 | `mode_epoch` | u32 |
+| 263 | `proposal_count` | u64, cũng là index của đề xuất kế tiếp |
+| 271 | `authority_bump` | u8 |
+| 272 | `bump` | u8 |
+
+`mode_epoch` tăng khi: bật lockdown, unlock, hoặc `UpdateConfig` đổi operator, guardian hay threshold.
+Đổi riêng delay thì không tăng. Đề xuất có `mode_epoch` khác Guard thì không bao giờ thực thi được nữa.
+
+Authority PDA: seeds `["authority", guard]`, không có account. Đây là địa chỉ được ghi làm upgrade/mint authority.
+
+### Proposal: 332 byte, seeds `["proposal", guard, index u64 LE]`
+
+| Offset | Trường | Kiểu |
+| ---: | --- | --- |
+| 8 | `guard` | Pubkey |
+| 40 | `index` | u64 |
+| 48 | `proposer` | Pubkey |
+| 80 | `by_guardian` | bool |
+| 81 | `mode_epoch` | u32 |
+| 85 | `created_at` | i64, Unix giây |
+| 93 | `eta` | i64, Unix giây |
+| 101 | `approvals` | u8, bitmap theo vị trí trong `Guard.guardians` |
+| 102 | `status` | u8: 0 Pending, 1 Executed, 2 Cancelled |
+| 103 | `fast_track` | bool, true khi thực thi trước `eta` nhờ đủ phiếu mọi guardian |
+| 104 | `executed_at` | i64, 0 nếu chưa thực thi |
+| 112 | `bump` | u8 |
+| 113 | `action` | Borsh enum, phần còn lại là số 0 |
+
+Tag của `action` (byte 113): 0 `Noop`, 1 `UpgradeProgram`, 2 `SetProgramAuthority`, 3 `SetTokenAuthority`,
+4 `UpdateConfig`, 5 `Unlock`. Chi tiết trường của từng biến thể xem IDL.
+
+Lọc gợi ý cho Watcher: `memcmp` offset 8 = Guard để lấy mọi Proposal của một Guard; `dataSlice` offset 81 dài 32
+đủ đọc epoch, thời gian, phiếu, trạng thái, đường nhanh và giờ thực thi.
+
+Mã lỗi: 6000 + vị trí trong `GuardError` (`programs/authority-guard/src/errors.rs`). Chỉ thêm lỗi mới vào cuối.
 
 ## 4. Scanner nhận diện Guard
 

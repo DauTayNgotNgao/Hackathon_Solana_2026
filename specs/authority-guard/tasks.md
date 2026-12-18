@@ -14,11 +14,17 @@ Không deploy và không push (theo `CLAUDE.md`).
 
 ## Đợt 1: khung program
 
-- [ ] T1.1 `Anchor.toml`, `programs/authority-guard`, account `Guard` và `Proposal`, lỗi.
-- [ ] T1.2 `init_guard` và kiểm tra tham số. Test cho các giới hạn ở spec mục 5.4.
-- [ ] T1.3 `propose`, `approve`, `cancel`, `execute` với một hành động giả (`Noop`). Test AC1, AC2, AC9, AC10.
-- [ ] T1.4 `lockdown`, `mode_epoch`. Test AC3, AC4.
-- [ ] T1.5 Đường nhanh trong `execute`, trường `fast_track` và `executed_at`. Test AC12, AC13.
+- [x] T1.1 `Anchor.toml`, `programs/authority-guard`, account `Guard` và `Proposal`, lỗi.
+- [x] T1.2 `init_guard` và kiểm tra tham số. Test cho các giới hạn ở spec mục 5.4.
+- [x] T1.3 `propose`, `approve`, `cancel`, `execute` với một hành động giả (`Noop`). Test AC1, AC2, AC9, AC10.
+- [x] T1.4 `lockdown`, `mode_epoch`. Test AC3, AC4.
+- [x] T1.5 Đường nhanh trong `execute`, trường `fast_track` và `executed_at`. Test AC12, AC13.
+
+Kết quả Đợt 1 (18/12/2026, nhánh `feat/guard-anchor-skeleton`): Anchor 0.32.3, Solana CLI 4.4.2, Rust 1.100 trong WSL Ubuntu.
+`anchor build` tạo `target/deploy/authority_guard.so` (263 KB) và `target/idl/authority_guard.json`.
+`cargo test --manifest-path tests/authority-guard/Cargo.toml`: 23/23 đạt trên LiteSVM (AC1–AC4, AC9–AC13, giới hạn tham số,
+layout byte). Thử làm hỏng điều kiện đường nhanh (`guardian_count >= 1`) thì `ac13_fast_track_refused_with_single_guardian` báo lỗi.
+Đợt 0 chưa làm: T0.3 và T0.5 sẽ làm cùng T2.1–T2.4; T0.1, T0.2, T0.4 làm cùng Đợt 3.
 
 ## Đợt 2: hành động thật
 
@@ -26,7 +32,7 @@ Không deploy và không push (theo `CLAUDE.md`).
 - [ ] T2.2 `UpgradeProgram`. Test AC7.
 - [ ] T2.3 `SetProgramAuthority`.
 - [ ] T2.4 `adopt_mint` và `SetTokenAuthority` cho SPL Token và Token-2022.
-- [ ] T2.5 `UpdateConfig` và `unlock`. Test AC11.
+- [x] T2.5 `UpdateConfig` và `unlock`. Test AC11. (`unlock` là hành động `Unlock` qua proposal của guardian, không phải lệnh riêng.)
 
 ## Đợt 3: guardian Falcon thật
 

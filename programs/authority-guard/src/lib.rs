@@ -1,0 +1,248 @@
+//! Authority Guard: giữ upgrade/mint authority thay dự án.
+//!
+//! Lệnh của operator (khoá Ed25519) phải chờ time lock. Guardian (tài khoản Vector, ví dụ Falcon-512)
+//! có thể huỷ đề xuất hoặc bật lockdown. Đủ toàn bộ guardian (từ 2 trở lên) thì đi đường nhanh.
+//! Đặc tả: specs/authority-guard/. **Chưa audit. Không dùng trên mainnet.**
+
+use anchor_lang::prelude::*;
+
+pub mod actions;
+pub mod errors;
+pub mod state;
+
+use actions::Action;
+use errors::GuardError;
+use state::*;
+
+declare_id!("AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf");
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq, Eq, Debug)]
+pub struct InitGuardParams {
+    pub operator: Pubkey,
+    pub guardians: Vec<Pubkey>,
+    pub guardian_threshold: u8,
+    pub operator_delay: i64,
+    pub guardian_delay: i64,
+}
+
+#[program]
+pub mod authority_guard {
+    use super::*;
+
+    /// Tạo Guard. Authority PDA `["authority", guard]` không có account, chỉ là địa chỉ để nhận quyền.
+    pub fn init_guard(ctx: Context<InitGuard>, guard_id: u64, params: InitGuardParams) -> Result<()> {
+        validate_config(
+            &params.operator,
+            &params.guardians,
+            params.guardian_threshold,
+            params.operator_delay,
+            params.guardian_delay,
+        )?;
+        let guard_key = ctx.accounts.guard.key();
+        let (_, authority_bump) =
+            Pubkey::find_program_address(&[AUTHORITY_SEED, guard_key.as_ref()], ctx.program_id);
+
+        let guard = &mut ctx.accounts.guard;
+        guard.creator = ctx.accounts.creator.key();
+        guard.guard_id = guard_id;
+        guard.operator = params.operator;
+        guard.set_guardians(&params.guardians);
+        guard.guardian_threshold = params.guardian_threshold;
+        guard.operator_delay = params.operator_delay;
+        guard.guardian_delay = params.guardian_delay;
+        guard.mode = MODE_NORMAL;
+        guard.mode_epoch = 0;
+        guard.proposal_count = 0;
+        guard.authority_bump = authority_bump;
+        guard.bump = ctx.bumps.guard;
+        Ok(())
+    }
+
+    /// Normal: chỉ operator đề xuất. Lockdown: chỉ guardian đề xuất, phiếu của người đề xuất được tính luôn.
+    pub fn propose(ctx: Context<Propose>, action: Action) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let signer = ctx.accounts.proposer.key();
+        let guard = &mut ctx.accounts.guard;
+
+        let (by_guardian, approvals, delay) = if guard.mode == MODE_NORMAL {
+            require_keys_eq!(signer, guard.operator, GuardError::NotOperator);
+            (false, 0u8, guard.operator_delay)
+        } else {
+            let index = guard
+                .guardian_index(&signer)
+                .ok_or(GuardError::NotGuardian)?;
+            (true, 1u8 << index, guard.guardian_delay)
+        };
+        action.check(guard, by_guardian)?;
+
+        let index = guard.proposal_count;
+        guard.proposal_count = index.checked_add(1).ok_or(GuardError::Overflow)?;
+
+        let proposal = &mut ctx.accounts.proposal;
+        proposal.guard = guard.key();
+        proposal.index = index;
+        proposal.proposer = signer;
+        proposal.by_guardian = by_guardian;
+        proposal.mode_epoch = guard.mode_epoch;
+        proposal.created_at = now;
+        proposal.eta = now.checked_add(delay).ok_or(GuardError::Overflow)?;
+        proposal.approvals = approvals;
+        proposal.status = STATUS_PENDING;
+        proposal.fast_track = false;
+        proposal.executed_at = 0;
+        proposal.bump = ctx.bumps.proposal;
+        proposal.action = action;
+        Ok(())
+    }
+
+    /// Guardian thêm phiếu. Dùng cho threshold ở Lockdown và cho đường nhanh ở Normal.
+    pub fn approve(ctx: Context<Approve>) -> Result<()> {
+        let guard = &ctx.accounts.guard;
+        let proposal = &mut ctx.accounts.proposal;
+        let index = guard
+            .guardian_index(&ctx.accounts.guardian.key())
+            .ok_or(GuardError::NotGuardian)?;
+        require!(proposal.status == STATUS_PENDING, GuardError::NotPending);
+        require!(proposal.mode_epoch == guard.mode_epoch, GuardError::StaleProposal);
+        let bit = 1u8 << index;
+        require!(proposal.approvals & bit == 0, GuardError::AlreadyApproved);
+        proposal.approvals |= bit;
+        Ok(())
+    }
+
+    /// Guardian huỷ được mọi đề xuất đang chờ. Operator chỉ huỷ đề xuất của chính mình khi ở Normal.
+    pub fn cancel(ctx: Context<Cancel>) -> Result<()> {
+        let guard = &ctx.accounts.guard;
+        let proposal = &mut ctx.accounts.proposal;
+        let signer = ctx.accounts.signer.key();
+        require!(proposal.status == STATUS_PENDING, GuardError::NotPending);
+        let by_own_operator = guard.mode == MODE_NORMAL
+            && !proposal.by_guardian
+            && signer == guard.operator
+            && signer == proposal.proposer;
+        require!(
+            guard.guardian_index(&signer).is_some() || by_own_operator,
+            GuardError::NotAllowedToCancel
+        );
+        proposal.status = STATUS_CANCELLED;
+        Ok(())
+    }
+
+    /// Một guardian là đủ. Tăng mode_epoch nên mọi đề xuất cũ mất hiệu lực.
+    pub fn lockdown(ctx: Context<Lockdown>) -> Result<()> {
+        let guard = &mut ctx.accounts.guard;
+        require!(
+            guard.guardian_index(&ctx.accounts.guardian.key()).is_some(),
+            GuardError::NotGuardian
+        );
+        require!(guard.mode == MODE_NORMAL, GuardError::GuardLocked);
+        guard.mode = MODE_LOCKDOWN;
+        guard.bump_epoch()
+    }
+
+    /// Ai cũng gọi được khi đủ điều kiện (người gọi chỉ trả phí).
+    pub fn execute(ctx: Context<Execute>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let guard = &mut ctx.accounts.guard;
+        let proposal = &mut ctx.accounts.proposal;
+        require!(proposal.status == STATUS_PENDING, GuardError::NotPending);
+        require!(proposal.mode_epoch == guard.mode_epoch, GuardError::StaleProposal);
+
+        let approvals = proposal.approval_count();
+        let all_guardians =
+            !proposal.by_guardian
+                && guard.mode == MODE_NORMAL
+                && guard.guardian_count >= 2
+                && approvals == guard.guardian_count;
+        let fast_track = all_guardians && now < proposal.eta;
+        if !fast_track {
+            require!(now >= proposal.eta, GuardError::TooEarly);
+            if proposal.by_guardian {
+                require!(guard.mode == MODE_LOCKDOWN, GuardError::GuardNotLocked);
+                require!(
+                    approvals >= guard.guardian_threshold,
+                    GuardError::NotEnoughApprovals
+                );
+            } else {
+                require!(guard.mode == MODE_NORMAL, GuardError::GuardLocked);
+            }
+        }
+
+        // Đánh dấu trước khi làm hành động, để không thực thi lặp.
+        proposal.status = STATUS_EXECUTED;
+        proposal.executed_at = now;
+        proposal.fast_track = fast_track;
+        let action = proposal.action.clone();
+        action.apply(guard, proposal.by_guardian)
+    }
+}
+
+#[derive(Accounts)]
+#[instruction(guard_id: u64)]
+pub struct InitGuard<'info> {
+    #[account(mut)]
+    pub creator: Signer<'info>,
+    #[account(
+        init,
+        payer = creator,
+        space = 8 + Guard::INIT_SPACE,
+        seeds = [GUARD_SEED, creator.key().as_ref(), &guard_id.to_le_bytes()],
+        bump
+    )]
+    pub guard: Account<'info, Guard>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct Propose<'info> {
+    #[account(mut)]
+    pub guard: Account<'info, Guard>,
+    #[account(
+        init,
+        payer = payer,
+        space = Proposal::SPACE,
+        seeds = [PROPOSAL_SEED, guard.key().as_ref(), &guard.proposal_count.to_le_bytes()],
+        bump
+    )]
+    pub proposal: Account<'info, Proposal>,
+    /// Operator (Normal) hoặc guardian (Lockdown). Có thể là PDA Vector ký qua Passthrough.
+    pub proposer: Signer<'info>,
+    /// Trả rent cho Proposal. Tách khỏi proposer vì tài khoản Vector không trả rent được.
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct Approve<'info> {
+    pub guard: Account<'info, Guard>,
+    #[account(mut, has_one = guard)]
+    pub proposal: Account<'info, Proposal>,
+    pub guardian: Signer<'info>,
+}
+
+#[derive(Accounts)]
+pub struct Cancel<'info> {
+    pub guard: Account<'info, Guard>,
+    #[account(mut, has_one = guard)]
+    pub proposal: Account<'info, Proposal>,
+    pub signer: Signer<'info>,
+}
+
+#[derive(Accounts)]
+pub struct Lockdown<'info> {
+    #[account(mut)]
+    pub guard: Account<'info, Guard>,
+    pub guardian: Signer<'info>,
+}
+
+#[derive(Accounts)]
+pub struct Execute<'info> {
+    #[account(mut)]
+    pub guard: Account<'info, Guard>,
+    #[account(mut, has_one = guard)]
+    pub proposal: Account<'info, Proposal>,
+    /// CHECK: chỉ là địa chỉ PDA ký thay trong CPI (Đợt 2). Seeds và bump được kiểm ở đây.
+    #[account(seeds = [AUTHORITY_SEED, guard.key().as_ref()], bump = guard.authority_bump)]
+    pub authority: UncheckedAccount<'info>,
+}

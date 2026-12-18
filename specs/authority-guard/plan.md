@@ -10,7 +10,7 @@ programs/authority-guard/      # Anchor program
   src/state.rs                 # Guard, Proposal
   src/actions.rs               # enum Action và các CPI
   src/errors.rs
-tests/authority-guard/         # test TypeScript chạy LiteSVM
+tests/authority-guard/         # test Rust chạy LiteSVM (crate riêng, không nằm trong workspace của program)
   fixtures/                    # .so của vector, vector-falcon512, program mẫu (không commit .so lớn; tải bằng script)
 specs/authority-guard/         # spec.md, plan.md, tasks.md
 ```
@@ -52,21 +52,45 @@ Seeds: `["proposal", guard, index: u64 LE]`.
 | `proposer` | Pubkey | |
 | `by_guardian` | bool | |
 | `mode_epoch` | u32 | Chụp lại lúc tạo |
-| `action` | Action | Borsh enum |
 | `created_at`, `eta` | i64 | |
 | `approvals` | u8 | Bitmap theo vị trí guardian |
 | `status` | u8 | 0 Pending, 1 Executed, 2 Cancelled |
 | `fast_track` | bool | true nếu đã thực thi theo đường nhanh |
 | `executed_at` | i64 | 0 nếu chưa thực thi |
+| `bump` | u8 | |
+| `action` | Action | Borsh enum, **đặt cuối** |
+
+`action` có độ dài thay đổi nên nằm cuối account. Mọi trường trước nó có offset cố định, nên Watcher đọc được
+`status`, `approvals`, `eta` bằng `dataSlice` hoặc lọc `memcmp`. Offset từng byte ghi ở `docs/data-contract.md` mục 3.
+Account Proposal luôn cấp đủ chỗ cho Action dài nhất.
 
 Quy tắc ở `execute`: `status == Pending`, `proposal.mode_epoch == guard.mode_epoch`, và một trong hai:
-- **Đường thường:** `now ≥ eta`; nếu `by_guardian` thì số bit trong `approvals` phải ≥ threshold;
+- **Đường thường:** `now ≥ eta`; nếu `by_guardian` thì `guard.mode == Lockdown` và số bit trong `approvals` phải ≥ threshold;
   nếu không phải guardian thì `guard.mode == Normal`.
 - **Đường nhanh:** `!by_guardian`, `guard.mode == Normal`, `guardian_count ≥ 2`,
-  `popcount(approvals) == guardian_count`. Khi đó ghi `fast_track = true`.
+  `popcount(approvals) == guardian_count`. `fast_track = true` chỉ khi thực thi trước `eta`
+  (đủ phiếu nhưng đã quá `eta` thì vẫn là đường thường).
 
-Khi `UpdateConfig` thay danh sách guardian, Guard cũng tăng `mode_epoch`. Mọi đề xuất đang chờ mất hiệu lực
-và phải tạo lại, để phiếu cũ của một guardian đã bị gỡ không còn được tính. Nhờ `mode_epoch`, lockdown vô hiệu hoá mọi đề xuất cũ mà không phải duyệt từng cái.
+`propose` tự tính phiếu của guardian đã tạo đề xuất. `approve` yêu cầu đề xuất còn Pending và cùng `mode_epoch`.
+
+Khi `UpdateConfig` thay danh sách guardian, **operator hoặc threshold**, Guard tăng `mode_epoch`. Mọi đề xuất đang chờ
+mất hiệu lực và phải tạo lại: phiếu cũ của một guardian đã bị gỡ không còn được tính, và đề xuất của operator cũ
+(có thể chính là khoá đã lộ) không còn thực thi được. Đổi riêng delay thì không tăng epoch. Nhờ `mode_epoch`,
+lockdown vô hiệu hoá mọi đề xuất cũ mà không phải duyệt từng cái.
+
+### Action
+
+| Biến thể | Ai đề xuất | Ghi chú |
+| --- | --- | --- |
+| `Noop` | Operator hoặc guardian | Không làm gì. Dùng để kiểm thử luồng và diễn tập. |
+| `UpgradeProgram { program, buffer, spill }` | như trên | Đợt 2 |
+| `SetProgramAuthority { program, new_authority }` | như trên | Đợt 2 |
+| `SetTokenAuthority { mint, authority_type, new_authority }` | như trên | Đợt 2. `authority_type`: MintTokens, FreezeAccount, PermanentDelegate |
+| `UpdateConfig { change }` | như trên | `change` gồm các trường tuỳ chọn: operator, guardians, guardian_threshold, operator_delay, guardian_delay |
+| `Unlock { new_operator }` | Chỉ guardian, khi Lockdown | Về Normal, tăng `mode_epoch`, có thể thay operator |
+
+Hành động chưa làm xong thì `propose` từ chối ngay (`ActionNotSupported`), để không có đề xuất kẹt không thực thi được.
+Operator không được nằm trong danh sách guardian.
 
 ## 3. CPI cho từng hành động
 
@@ -98,8 +122,12 @@ Phí giao dịch vẫn do một ví Ed25519 trả. Nếu ví này bị lượng 
 
 ## 5. Kiểm thử
 
-- **Đơn vị và tích hợp:** LiteSVM (TypeScript), nạp `.so` của Guard, Vector, verifier Falcon-512
-  và một program mẫu `hello`. Không cần mạng, không tốn credit Helius.
+- **Đơn vị và tích hợp:** LiteSVM (crate Rust `litesvm`) trong `tests/authority-guard/`, nạp `.so` của Guard, Vector,
+  verifier Falcon-512 và một program mẫu `hello`. Không cần mạng, không tốn credit Helius. Chọn Rust thay vì
+  TypeScript vì Vector và verifier Falcon cũng có harness test bằng Rust, và không cần thêm Node trong môi trường build.
+  Crate test dựng instruction bằng discriminator Anchor và Borsh, đọc account theo offset ở data-contract,
+  nên cũng kiểm luôn hợp đồng byte mà Watcher dùng.
+- **Chạy:** trong WSL Ubuntu, `anchor build` rồi `cargo test --manifest-path tests/authority-guard/Cargo.toml`.
 - **Khoá Falcon trong test:** sinh bằng `pqcrypto-falcon` (Rust) qua một binary nhỏ `tools/falcon-keygen`,
   hoặc dùng fixture có sẵn trong repo của Vector.
 - **Devnet:** chỉ thành viên trong đội chạy deploy, theo `CLAUDE.md`. AI không chạy lệnh deploy.

@@ -1,0 +1,30 @@
+[package]
+name = "authority-guard"
+version = "0.1.0"
+description = "Giữ upgrade/mint authority sau time lock, guardian hậu lượng tử có thể huỷ và lockdown. Chưa audit."
+edition = "2021"
+rust-version = "1.84"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "authority_guard"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+# Cho phép operator_delay tối thiểu 60 giây thay vì 24 giờ. Chỉ dùng cho devnet và demo.
+devnet = []
+
+[dependencies]
+anchor-lang = "0.32.3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
