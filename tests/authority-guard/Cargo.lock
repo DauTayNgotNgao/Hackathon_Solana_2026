@@ -378,6 +378,7 @@ dependencies = [
  "bs58",
  "litesvm",
  "sha2 0.10.9",
+ "solana-account",
  "solana-address 2.8.0",
  "solana-clock 3.2.1",
  "solana-instruction 3.5.1",

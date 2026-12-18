@@ -7,10 +7,12 @@
 use anchor_lang::prelude::*;
 
 pub mod actions;
+pub mod cpi;
 pub mod errors;
 pub mod state;
 
-use actions::Action;
+use actions::{Action, TokenAuthority};
+use cpi::{ExecAccounts, LOADER_V3};
 use errors::GuardError;
 use state::*;
 
@@ -74,6 +76,20 @@ pub mod authority_guard {
             (true, 1u8 << index, guard.guardian_delay)
         };
         action.check(guard, by_guardian)?;
+        if let Action::UpgradeProgram { buffer, .. } = &action {
+            // Buffer phải do Authority PDA giữ ngay từ lúc đề xuất: Guard không có lệnh ghi buffer,
+            // nên code được duyệt chính là code sẽ được cài.
+            let authority = cpi::authority_address(&guard.key(), guard.authority_bump, ctx.program_id)?;
+            let info = ctx
+                .remaining_accounts
+                .iter()
+                .find(|a| a.key == buffer)
+                .ok_or(GuardError::MissingAccount)?;
+            require!(
+                cpi::read_buffer_authority(info)? == Some(authority),
+                GuardError::BufferNotFrozen
+            );
+        }
 
         let index = guard.proposal_count;
         guard.proposal_count = index.checked_add(1).ok_or(GuardError::Overflow)?;
@@ -140,9 +156,52 @@ pub mod authority_guard {
         guard.bump_epoch()
     }
 
+    /// Người giữ upgrade authority hiện tại chuyển quyền vào Authority PDA của Guard (SetAuthorityChecked).
+    pub fn adopt_program(ctx: Context<AdoptProgram>) -> Result<()> {
+        let a = &ctx.accounts;
+        let exec = ExecAccounts {
+            guard: a.guard.key(),
+            authority: a.authority.to_account_info(),
+            authority_bump: a.guard.authority_bump,
+            remaining: &[],
+        };
+        cpi::adopt_program(
+            &exec,
+            &a.program.to_account_info(),
+            &a.programdata.to_account_info(),
+            &a.current_authority.to_account_info(),
+            &a.loader.to_account_info(),
+        )
+    }
+
+    /// Người giữ một quyền của mint (mint, freeze, permanent delegate) chuyển quyền đó vào Authority PDA.
+    pub fn adopt_mint(ctx: Context<AdoptMint>, authority_type: TokenAuthority) -> Result<()> {
+        let a = &ctx.accounts;
+        let exec = ExecAccounts {
+            guard: a.guard.key(),
+            authority: a.authority.to_account_info(),
+            authority_bump: a.guard.authority_bump,
+            remaining: &[],
+        };
+        cpi::adopt_mint(
+            &exec,
+            &a.mint.to_account_info(),
+            &a.current_authority.to_account_info(),
+            &a.token_program.to_account_info(),
+            authority_type,
+        )
+    }
+
     /// Ai cũng gọi được khi đủ điều kiện (người gọi chỉ trả phí).
-    pub fn execute(ctx: Context<Execute>) -> Result<()> {
+    /// Account cho CPI (program, programdata, buffer, mint, token program, loader, sysvar...) đi qua remaining_accounts.
+    pub fn execute<'info>(ctx: Context<'_, '_, 'info, 'info, Execute<'info>>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
+        let exec = ExecAccounts {
+            guard: ctx.accounts.guard.key(),
+            authority: ctx.accounts.authority.to_account_info(),
+            authority_bump: ctx.accounts.guard.authority_bump,
+            remaining: ctx.remaining_accounts,
+        };
         let guard = &mut ctx.accounts.guard;
         let proposal = &mut ctx.accounts.proposal;
         require!(proposal.status == STATUS_PENDING, GuardError::NotPending);
@@ -173,7 +232,7 @@ pub mod authority_guard {
         proposal.executed_at = now;
         proposal.fast_track = fast_track;
         let action = proposal.action.clone();
-        action.apply(guard, proposal.by_guardian)
+        action.apply(guard, proposal.by_guardian, &exec)
     }
 }
 
@@ -237,12 +296,43 @@ pub struct Lockdown<'info> {
 }
 
 #[derive(Accounts)]
+pub struct AdoptProgram<'info> {
+    pub guard: Account<'info, Guard>,
+    /// CHECK: owner (loader v3), loại account và địa chỉ programdata được kiểm trong cpi::adopt_program.
+    pub program: UncheckedAccount<'info>,
+    /// CHECK: phải khớp programdata ghi trong account program; kiểm trong cpi::adopt_program.
+    #[account(mut)]
+    pub programdata: UncheckedAccount<'info>,
+    pub current_authority: Signer<'info>,
+    /// CHECK: Authority PDA, seeds và bump được kiểm ở đây.
+    #[account(seeds = [AUTHORITY_SEED, guard.key().as_ref()], bump = guard.authority_bump)]
+    pub authority: UncheckedAccount<'info>,
+    /// CHECK: đúng địa chỉ BPF Upgradeable Loader.
+    #[account(address = LOADER_V3)]
+    pub loader: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct AdoptMint<'info> {
+    pub guard: Account<'info, Guard>,
+    /// CHECK: owner phải là token_program; layout kiểm trong cpi::adopt_mint.
+    #[account(mut)]
+    pub mint: UncheckedAccount<'info>,
+    pub current_authority: Signer<'info>,
+    /// CHECK: Authority PDA, seeds và bump được kiểm ở đây.
+    #[account(seeds = [AUTHORITY_SEED, guard.key().as_ref()], bump = guard.authority_bump)]
+    pub authority: UncheckedAccount<'info>,
+    /// CHECK: chỉ nhận SPL Token hoặc Token-2022, kiểm trong cpi::adopt_mint.
+    pub token_program: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
 pub struct Execute<'info> {
     #[account(mut)]
     pub guard: Account<'info, Guard>,
     #[account(mut, has_one = guard)]
     pub proposal: Account<'info, Proposal>,
-    /// CHECK: chỉ là địa chỉ PDA ký thay trong CPI (Đợt 2). Seeds và bump được kiểm ở đây.
+    /// CHECK: chỉ là địa chỉ PDA ký thay trong CPI. Seeds và bump được kiểm ở đây.
     #[account(seeds = [AUTHORITY_SEED, guard.key().as_ref()], bump = guard.authority_bump)]
     pub authority: UncheckedAccount<'info>,
 }

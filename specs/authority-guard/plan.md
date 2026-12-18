@@ -83,13 +83,12 @@ lockdown vô hiệu hoá mọi đề xuất cũ mà không phải duyệt từng
 | Biến thể | Ai đề xuất | Ghi chú |
 | --- | --- | --- |
 | `Noop` | Operator hoặc guardian | Không làm gì. Dùng để kiểm thử luồng và diễn tập. |
-| `UpgradeProgram { program, buffer, spill }` | như trên | Đợt 2 |
-| `SetProgramAuthority { program, new_authority }` | như trên | Đợt 2 |
-| `SetTokenAuthority { mint, authority_type, new_authority }` | như trên | Đợt 2. `authority_type`: MintTokens, FreezeAccount, PermanentDelegate |
+| `UpgradeProgram { program, buffer, spill }` | như trên | Buffer phải do Authority PDA giữ từ lúc đề xuất (mục 3) |
+| `SetProgramAuthority { program, new_authority }` | như trên | |
+| `SetTokenAuthority { mint, authority_type, new_authority }` | như trên | `authority_type`: MintTokens, FreezeAccount, PermanentDelegate |
 | `UpdateConfig { change }` | như trên | `change` gồm các trường tuỳ chọn: operator, guardians, guardian_threshold, operator_delay, guardian_delay |
 | `Unlock { new_operator }` | Chỉ guardian, khi Lockdown | Về Normal, tăng `mode_epoch`, có thể thay operator |
 
-Hành động chưa làm xong thì `propose` từ chối ngay (`ActionNotSupported`), để không có đề xuất kẹt không thực thi được.
 Operator không được nằm trong danh sách guardian.
 
 ## 3. CPI cho từng hành động
@@ -104,6 +103,25 @@ Operator không được nằm trong danh sách guardian.
 Cần kiểm chứng bằng test trước khi viết tiếp:
 - Loader v3 cho gọi `Upgrade` và `SetAuthorityChecked` qua CPI với PDA làm authority.
 - Token-2022 có `AuthorityType::PermanentDelegate` và cho đổi qua `SetAuthority`.
+
+### Quy tắc chi tiết (Đợt 2)
+
+- **Account của hành động** đi qua `remaining_accounts` của `execute`, thứ tự tuỳ ý; Guard tìm theo địa chỉ và
+  kiểm tra từng cái khớp với Action đã lưu. Programdata luôn là địa chỉ tính lại từ `program`, không tin địa chỉ client gửi.
+  Thiếu account thì báo `MissingAccount`.
+- **Buffer phải "đóng băng" từ lúc đề xuất.** `propose` một `UpgradeProgram` cần truyền buffer trong `remaining_accounts`
+  và buffer phải có authority là Authority PDA. Guard không có lệnh Write hay Close buffer, nên từ lúc đó nội dung buffer
+  không ai đổi được: mã băm Watcher tính lúc đề xuất chính là code sẽ được thực thi. Nếu không đóng băng, kẻ tấn công
+  có thể đề xuất một buffer sạch rồi thay nội dung trước `eta`.
+- **adopt_*** kiểm tra trước CPI: owner của program/programdata là loader v3, mint thuộc đúng token program được truyền,
+  và authority hiện tại khớp người ký (báo `NotCurrentAuthority` thay vì để CPI lỗi khó hiểu). Program đã bất biến thì không adopt được.
+- **SetProgramAuthority**: nếu `new_authority` ký cùng giao dịch `execute` thì dùng `SetAuthorityChecked`; nếu không
+  (ví dụ người nhận là PDA của chương trình khác) thì dùng `SetAuthority`. Đề xuất phải chờ `operator_delay`, đủ để guardian kiểm tra địa chỉ.
+- **SetTokenAuthority**: `MintTokens` (mã 0), `FreezeAccount` (1), `PermanentDelegate` (8, chỉ Token-2022, đọc ở
+  extension TLV loại 12). `new_authority = None` là bỏ hẳn quyền đó.
+- Sau mỗi CPI đổi quyền, đọc lại account và báo `AuthorityNotChanged` nếu kết quả khác mong đợi.
+- Program và token được tạo trong test bằng cách ghi account trực tiếp vào LiteSVM (programdata, buffer, mint có
+  extension), dùng ELF của SPL Memo và SPL Token có sẵn trong LiteSVM làm code cũ và code mới.
 
 ## 4. Guardian bằng Vector
 

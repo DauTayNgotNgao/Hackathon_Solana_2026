@@ -8,9 +8,9 @@ Không deploy và không push (theo `CLAUDE.md`).
 - [ ] T0.1 Clone `blueshift-gg/vector` và `blueshift-gg/vector-falcon512`, build `.so`
       (`cargo build-sbf --arch v3`), chạy test của họ. Ghi lại commit đã dùng.
 - [ ] T0.2 Viết program thử nhỏ: Vector Falcon `Passthrough` gọi vào một lệnh đếm. Đo CU và kích thước giao dịch.
-- [ ] T0.3 Thử CPI `Upgrade` và `SetAuthorityChecked` của loader v3 với PDA làm authority, trên LiteSVM.
+- [x] T0.3 Thử CPI `Upgrade` và `SetAuthorityChecked` của loader v3 với PDA làm authority, trên LiteSVM.
 - [ ] T0.4 Thử chuỗi sâu nhất: Vector → Guard → loader `Upgrade`. Xác nhận không vượt độ sâu CPI.
-- [ ] T0.5 Kiểm tra `AuthorityType::PermanentDelegate` của Token-2022 (trả lời câu hỏi mở số 2).
+- [x] T0.5 Kiểm tra `AuthorityType::PermanentDelegate` của Token-2022 (trả lời câu hỏi mở số 2).
 
 ## Đợt 1: khung program
 
@@ -24,15 +24,24 @@ Kết quả Đợt 1 (18/12/2026, nhánh `feat/guard-anchor-skeleton`): Anchor 0
 `anchor build` tạo `target/deploy/authority_guard.so` (263 KB) và `target/idl/authority_guard.json`.
 `cargo test --manifest-path tests/authority-guard/Cargo.toml`: 23/23 đạt trên LiteSVM (AC1–AC4, AC9–AC13, giới hạn tham số,
 layout byte). Thử làm hỏng điều kiện đường nhanh (`guardian_count >= 1`) thì `ac13_fast_track_refused_with_single_guardian` báo lỗi.
-Đợt 0 chưa làm: T0.3 và T0.5 sẽ làm cùng T2.1–T2.4; T0.1, T0.2, T0.4 làm cùng Đợt 3.
+T0.1, T0.2, T0.4 (Vector và Falcon) làm cùng Đợt 3.
 
 ## Đợt 2: hành động thật
 
-- [ ] T2.1 `adopt_program`. Test AC5, AC6.
-- [ ] T2.2 `UpgradeProgram`. Test AC7.
-- [ ] T2.3 `SetProgramAuthority`.
-- [ ] T2.4 `adopt_mint` và `SetTokenAuthority` cho SPL Token và Token-2022.
+- [x] T2.1 `adopt_program`. Test AC5, AC6.
+- [x] T2.2 `UpgradeProgram`. Test AC7.
+- [x] T2.3 `SetProgramAuthority`.
+- [x] T2.4 `adopt_mint` và `SetTokenAuthority` cho SPL Token và Token-2022.
 - [x] T2.5 `UpdateConfig` và `unlock`. Test AC11. (`unlock` là hành động `Unlock` qua proposal của guardian, không phải lệnh riêng.)
+
+Kết quả Đợt 2 (18/12/2026): 34/34 test đạt (22 Đợt 1, 12 Đợt 2 trong `tests/actions.rs`).
+- T0.3: loader v3 nhận `SetAuthorityChecked`, `SetAuthority` và `Upgrade` qua CPI với Authority PDA ký bằng seeds.
+- AC7: program đích chạy ELF của SPL Memo, nâng cấp qua Guard sang ELF của SPL Token. Sau nâng cấp, cùng lệnh "hello"
+  trả `Error: Invalid instruction` của SPL Token: code mới đang chạy. Buffer bị đóng, lamports về spill.
+- T0.5: Token-2022 cho đổi `PermanentDelegate` (AuthorityType 8, extension TLV 12) bằng `SetAuthority`, cả lúc adopt
+  lẫn qua đề xuất. Trả lời câu hỏi mở số 2 của spec: làm được về kỹ thuật.
+- Bỏ kiểm tra "buffer đóng băng" trong `propose` thì `upgrade_buffer_must_be_frozen_when_proposed` báo lỗi.
+- Chưa đo compute unit; chưa chạy trên local validator (chỉ LiteSVM).
 
 ## Đợt 3: guardian Falcon thật
 

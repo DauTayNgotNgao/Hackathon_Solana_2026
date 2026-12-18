@@ -1,5 +1,6 @@
 use anchor_lang::prelude::*;
 
+use crate::cpi::{self, ExecAccounts};
 use crate::errors::GuardError;
 use crate::state::{validate_config, Guard, MAX_GUARDIANS, MODE_LOCKDOWN, MODE_NORMAL};
 
@@ -83,15 +84,15 @@ impl Action {
                 }
                 Ok(())
             }
-            // Đợt 2: cần CPI tới loader v3 và SPL Token. Từ chối ngay để không có đề xuất kẹt.
+            // Account của program/mint được kiểm lúc execute (buffer kiểm thêm lúc propose, xem lib.rs).
             Action::UpgradeProgram { .. }
             | Action::SetProgramAuthority { .. }
-            | Action::SetTokenAuthority { .. } => err!(GuardError::ActionNotSupported),
+            | Action::SetTokenAuthority { .. } => Ok(()),
         }
     }
 
     /// Chỉ gọi sau khi execute đã kiểm tra đủ điều kiện và đã đánh dấu đề xuất là Executed.
-    pub fn apply(&self, guard: &mut Guard, by_guardian: bool) -> Result<()> {
+    pub fn apply(&self, guard: &mut Guard, by_guardian: bool, exec: &ExecAccounts) -> Result<()> {
         self.check(guard, by_guardian)?;
         match self {
             Action::Noop => Ok(()),
@@ -117,7 +118,15 @@ impl Action {
                 guard.mode = MODE_NORMAL;
                 guard.bump_epoch()
             }
-            _ => err!(GuardError::ActionNotSupported),
+            Action::UpgradeProgram { program, buffer, spill } => {
+                cpi::upgrade_program(exec, program, buffer, spill)
+            }
+            Action::SetProgramAuthority { program, new_authority } => {
+                cpi::set_program_authority(exec, program, new_authority)
+            }
+            Action::SetTokenAuthority { mint, authority_type, new_authority } => {
+                cpi::set_token_authority(exec, mint, *authority_type, *new_authority)
+            }
         }
     }
 }

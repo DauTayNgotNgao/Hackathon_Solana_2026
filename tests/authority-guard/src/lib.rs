@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use borsh::BorshSerialize;
 use litesvm::LiteSVM;
 use sha2::{Digest, Sha256};
-use solana_address::Address;
+pub use solana_address::Address;
 use solana_clock::Clock;
 use solana_instruction::{AccountMeta, Instruction};
 
@@ -44,8 +44,17 @@ pub mod err {
     pub const INVALID_GUARDIAN_DELAY: u32 = 6014;
     pub const ACTION_NOT_ALLOWED: u32 = 6015;
     pub const ACTION_NOT_SUPPORTED: u32 = 6016;
+    pub const NOT_CURRENT_AUTHORITY: u32 = 6018;
+    pub const INVALID_TARGET_ACCOUNT: u32 = 6019;
+    pub const MISSING_ACCOUNT: u32 = 6020;
+    pub const BUFFER_NOT_FROZEN: u32 = 6021;
+    pub const AUTHORITY_NOT_CHANGED: u32 = 6022;
     /// Lỗi của Anchor khi has_one không khớp.
     pub const CONSTRAINT_HAS_ONE: u32 = 2001;
+    /// Lỗi của Anchor khi account không đúng địa chỉ yêu cầu.
+    pub const CONSTRAINT_ADDRESS: u32 = 2012;
+    /// Lỗi của Anchor khi account Signer không ký.
+    pub const ACCOUNT_NOT_SIGNER: u32 = 3010;
 }
 
 pub const MODE_NORMAL: u8 = 0;
@@ -358,10 +367,12 @@ impl Env {
         self.svm.get_sysvar::<Clock>().unix_timestamp
     }
 
+    /// Tiến thời gian `seconds` giây và sang slot kế tiếp (code vừa nâng cấp chỉ chạy được từ slot sau).
     pub fn warp(&mut self, seconds: i64) {
+        let slot = self.svm.get_sysvar::<Clock>().slot;
+        self.svm.warp_to_slot(slot + 1);
         let mut clock: Clock = self.svm.get_sysvar();
         clock.unix_timestamp += seconds;
-        clock.slot += 1;
         self.svm.set_sysvar(&clock);
     }
 
@@ -495,5 +506,210 @@ impl Fixture {
 
     pub fn guardian(&self, i: usize) -> Keypair {
         self.guardians[i].insecure_clone()
+    }
+}
+
+// ================= Đợt 2: program upgradeable, buffer, mint =================
+
+pub const LOADER_V3: &str = "BPFLoaderUpgradeab1e11111111111111111111111";
+pub const TOKEN_PROGRAM: &str = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+pub const TOKEN_2022_PROGRAM: &str = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+pub const MEMO_PROGRAM: &str = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+
+pub fn addr_of(base58: &str) -> Address {
+    let bytes: [u8; 32] = bs58::decode(base58).into_vec().unwrap().try_into().unwrap();
+    Address::new_from_array(bytes)
+}
+
+pub fn loader() -> Address {
+    addr_of(LOADER_V3)
+}
+
+pub fn programdata_address(program: &Address) -> Address {
+    Address::find_program_address(&[program.as_ref()], &loader()).0
+}
+
+/// Account cần truyền thêm cho execute UpgradeProgram, theo thứ tự bất kỳ.
+pub fn upgrade_accounts(program: &Address, buffer: &Address, spill: &Address) -> Vec<AccountMeta> {
+    vec![
+        AccountMeta::new(*program, false),
+        AccountMeta::new(programdata_address(program), false),
+        AccountMeta::new(*buffer, false),
+        AccountMeta::new(*spill, false),
+        AccountMeta::new_readonly(solana_sdk_ids::sysvar::rent::ID, false),
+        AccountMeta::new_readonly(solana_sdk_ids::sysvar::clock::ID, false),
+        AccountMeta::new_readonly(loader(), false),
+    ]
+}
+
+const BIG: u64 = 1_000_000_000_000;
+
+fn put(env: &mut Env, at: &Address, owner: &Address, data: Vec<u8>, executable: bool) {
+    let account = solana_account::Account { lamports: BIG, data, owner: *owner, executable, rent_epoch: 0 };
+    env.svm.set_account(*at, account).unwrap();
+}
+
+/// ELF của một program có sẵn trong LiteSVM (loader v2 hoặc v3).
+pub fn program_elf(env: &Env, program: &Address) -> Vec<u8> {
+    let account = env.svm.get_account(program).expect("program có sẵn trong LiteSVM");
+    if account.owner == loader() {
+        env.data(&programdata_address(program))[45..].to_vec()
+    } else {
+        account.data
+    }
+}
+
+/// Dựng một program upgradeable: programdata (slot 0, authority, ELF, chừa chỗ tới max_len) rồi account program.
+pub fn install_upgradeable(env: &mut Env, program: &Address, elf: &[u8], authority: Option<&Address>, max_len: usize) {
+    let programdata = programdata_address(program);
+    let mut data = 3u32.to_le_bytes().to_vec();
+    data.extend_from_slice(&0u64.to_le_bytes());
+    match authority {
+        Some(a) => {
+            data.push(1);
+            data.extend_from_slice(a.as_ref());
+        }
+        None => {
+            data.push(0);
+            data.extend_from_slice(&[0; 32]);
+        }
+    }
+    data.extend_from_slice(elf);
+    data.resize(45 + max_len.max(elf.len()), 0);
+    put(env, &programdata, &loader(), data, false);
+
+    let mut program_data = 2u32.to_le_bytes().to_vec();
+    program_data.extend_from_slice(programdata.as_ref());
+    put(env, program, &loader(), program_data, true);
+}
+
+/// Buffer của loader v3 chứa ELF mới.
+pub fn write_buffer(env: &mut Env, buffer: &Address, authority: Option<&Address>, elf: &[u8]) {
+    let mut data = 1u32.to_le_bytes().to_vec();
+    match authority {
+        Some(a) => {
+            data.push(1);
+            data.extend_from_slice(a.as_ref());
+        }
+        None => {
+            data.push(0);
+            data.extend_from_slice(&[0; 32]);
+        }
+    }
+    data.extend_from_slice(elf);
+    put(env, buffer, &loader(), data, false);
+}
+
+/// Upgrade authority đọc từ ProgramData (byte 12 là tag Option, 13..45 là khoá).
+pub fn programdata_authority(env: &Env, program: &Address) -> Option<Address> {
+    let data = env.data(&programdata_address(program));
+    (data[12] == 1).then(|| Address::new_from_array(data[13..45].try_into().unwrap()))
+}
+
+fn spl_coption(key: Option<&Address>) -> Vec<u8> {
+    let mut out = Vec::with_capacity(36);
+    match key {
+        Some(k) => {
+            out.extend_from_slice(&1u32.to_le_bytes());
+            out.extend_from_slice(k.as_ref());
+        }
+        None => out.extend_from_slice(&[0; 36]),
+    }
+    out
+}
+
+/// Mint SPL Token hoặc Token-2022. `permanent_delegate = Some(..)` thêm extension PermanentDelegate (chỉ Token-2022).
+pub fn create_mint(
+    env: &mut Env,
+    mint: &Address,
+    token_program: &Address,
+    mint_authority: Option<&Address>,
+    freeze_authority: Option<&Address>,
+    permanent_delegate: Option<Option<&Address>>,
+) {
+    let mut data = spl_coption(mint_authority);
+    data.extend_from_slice(&0u64.to_le_bytes()); // supply
+    data.push(6); // decimals
+    data.push(1); // is_initialized
+    data.extend_from_slice(&spl_coption(freeze_authority));
+    if let Some(delegate) = permanent_delegate {
+        data.resize(165, 0);
+        data.push(1); // AccountType::Mint
+        data.extend_from_slice(&12u16.to_le_bytes()); // ExtensionType::PermanentDelegate
+        data.extend_from_slice(&32u16.to_le_bytes());
+        data.extend_from_slice(delegate.map(|d| d.to_bytes()).unwrap_or([0; 32]).as_ref());
+    }
+    put(env, mint, token_program, data, false);
+}
+
+/// Đọc lại authority của mint: 0 MintTokens, 1 FreezeAccount, 8 PermanentDelegate.
+pub fn mint_authority(env: &Env, mint: &Address, kind: TokenAuthority) -> Option<Address> {
+    let d = env.data(mint);
+    let read = |at: usize| {
+        (u32::from_le_bytes(d[at..at + 4].try_into().unwrap()) == 1)
+            .then(|| Address::new_from_array(d[at + 4..at + 36].try_into().unwrap()))
+    };
+    match kind {
+        TokenAuthority::MintTokens => read(0),
+        TokenAuthority::FreezeAccount => read(46),
+        TokenAuthority::PermanentDelegate => {
+            // Extension đầu tiên ngay sau byte loại account.
+            assert_eq!(u16::from_le_bytes([d[166], d[167]]), 12);
+            let key: [u8; 32] = d[170..202].try_into().unwrap();
+            (key != [0; 32]).then(|| Address::new_from_array(key))
+        }
+    }
+}
+
+pub fn ix_adopt_program(guard: &Address, program: &Address, current: &Address, current_signs: bool) -> Instruction {
+    ix(
+        "adopt_program",
+        (),
+        vec![
+            AccountMeta::new_readonly(*guard, false),
+            AccountMeta::new_readonly(*program, false),
+            AccountMeta::new(programdata_address(program), false),
+            AccountMeta::new_readonly(*current, current_signs),
+            AccountMeta::new_readonly(authority_address(guard), false),
+            AccountMeta::new_readonly(loader(), false),
+        ],
+    )
+}
+
+pub fn ix_adopt_mint(guard: &Address, mint: &Address, current: &Address, token_program: &Address, kind: TokenAuthority) -> Instruction {
+    ix(
+        "adopt_mint",
+        kind,
+        vec![
+            AccountMeta::new_readonly(*guard, false),
+            AccountMeta::new(*mint, false),
+            AccountMeta::new_readonly(*current, true),
+            AccountMeta::new_readonly(authority_address(guard), false),
+            AccountMeta::new_readonly(*token_program, false),
+        ],
+    )
+}
+
+impl Fixture {
+    /// propose kèm account thêm (buffer cho UpgradeProgram).
+    pub fn propose_with(&mut self, proposer: &Keypair, action: Action, extra: Vec<AccountMeta>) -> Result<Address, TransactionError> {
+        let index = self.next_index();
+        let payer = self.env.payer.pubkey();
+        let mut ix = ix_propose(&self.guard, index, &proposer.pubkey(), &payer, &action);
+        ix.accounts.extend(extra);
+        let proposer = proposer.insecure_clone();
+        self.env.send(&[ix], &[&proposer])?;
+        Ok(proposal_address(&self.guard, index))
+    }
+
+    /// execute kèm account cho CPI. `signers` dùng khi người nhận quyền cùng ký (SetAuthorityChecked).
+    pub fn execute_with(&mut self, proposal: &Address, extra: Vec<AccountMeta>, signers: &[&Keypair]) -> Result<(), TransactionError> {
+        let mut ix = ix_execute(&self.guard, proposal);
+        ix.accounts.extend(extra);
+        self.env.send(&[ix], signers)
+    }
+
+    pub fn authority(&self) -> Address {
+        authority_address(&self.guard)
     }
 }

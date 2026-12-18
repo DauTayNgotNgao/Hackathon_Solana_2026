@@ -39,4 +39,14 @@ pub enum GuardError {
     ActionNotSupported,
     #[msg("Tràn số")]
     Overflow,
+    #[msg("Người ký không phải authority hiện tại")]
+    NotCurrentAuthority,
+    #[msg("Account đích sai owner, sai loại hoặc không khớp hành động")]
+    InvalidTargetAccount,
+    #[msg("Thiếu account cần cho hành động")]
+    MissingAccount,
+    #[msg("Buffer phải có authority là Authority PDA từ lúc đề xuất")]
+    BufferNotFrozen,
+    #[msg("Đọc lại sau CPI: authority chưa đổi như mong đợi")]
+    AuthorityNotChanged,
 }

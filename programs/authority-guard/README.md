@@ -9,9 +9,14 @@ guardian dùng Falcon-512 qua Blueshift Vector có thể huỷ lệnh hoặc b�
 
 ## Trạng thái
 
-Đợt 1 xong: `init_guard`, `propose`, `approve`, `cancel`, `lockdown`, `execute`, đường nhanh, và hai hành động
-`Noop`, `UpdateConfig`, `Unlock`. Các hành động `UpgradeProgram`, `SetProgramAuthority`, `SetTokenAuthority`
-(cần CPI) thuộc Đợt 2: hiện `propose` từ chối chúng bằng `ActionNotSupported`.
+Đợt 1 và Đợt 2 xong: `init_guard`, `adopt_program`, `adopt_mint`, `propose`, `approve`, `cancel`, `lockdown`,
+`execute` (kể cả đường nhanh), và mọi hành động: `Noop`, `UpgradeProgram`, `SetProgramAuthority`,
+`SetTokenAuthority` (SPL Token, Token-2022, gồm permanent delegate), `UpdateConfig`, `Unlock`.
+Còn Đợt 3 (guardian Falcon qua Vector) và Đợt 4 (client TypeScript dùng chung với Console).
+
+Account cho CPI truyền qua `remaining_accounts` của `execute`, ví dụ `UpgradeProgram` cần program, programdata,
+buffer, spill, sysvar rent, sysvar clock và loader v3. `propose` một `UpgradeProgram` cần truyền buffer, và buffer
+phải có authority là Authority PDA (xem `specs/authority-guard/plan.md` mục 3).
 
 ## Build và test (WSL Ubuntu)
 

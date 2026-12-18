@@ -139,4 +139,5 @@ Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đ
 1. Có cần cho operator tự thoát lockdown sau một thời gian rất dài (ví dụ 90 ngày) để phòng mất hết khoá guardian không?
    Bản nháp hiện trả lời là không.
 2. Có làm v0.1 cho Token-2022 permanent delegate không, hay chỉ làm upgrade, mint và freeze?
+   Kỹ thuật: làm được (T0.5, test `t0_5_token_2022_permanent_delegate_can_move_into_guard`). Code hiện đã hỗ trợ; đội chốt có giữ trong v0.1 không.
 3. Dùng Anchor hay Pinocchio? Bản nháp dùng Anchor cho nhanh.

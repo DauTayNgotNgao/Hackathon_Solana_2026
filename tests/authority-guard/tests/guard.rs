@@ -419,24 +419,6 @@ fn ac13_fast_track_refused_in_lockdown() {
     assert!(!f.env.proposal(&p).fast_track);
 }
 
-// ---------- Hành động chưa hỗ trợ ở Đợt 1 ----------
-
-#[test]
-fn unsupported_actions_are_rejected_at_propose() {
-    let mut f = Fixture::new(2, 1);
-    let op = f.operator.insecure_clone();
-    let k = key(&Keypair::new().pubkey());
-    let actions = [
-        Action::UpgradeProgram { program: k, buffer: k, spill: k },
-        Action::SetProgramAuthority { program: k, new_authority: k },
-        Action::SetTokenAuthority { mint: k, authority_type: TokenAuthority::MintTokens, new_authority: None },
-    ];
-    for action in actions {
-        expect_err(f.propose(&op, action).map(|_| ()), err::ACTION_NOT_SUPPORTED);
-    }
-    assert_eq!(f.env.guard(&f.guard).proposal_count, 0);
-}
-
 // ---------- Hợp đồng byte cho Watcher ----------
 
 #[test]
