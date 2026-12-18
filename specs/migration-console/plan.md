@@ -12,7 +12,8 @@
 
 ```
 web/console/
-  app/                 # các trang: /, /project/[id], /guard/new, /guard/[address], /drill
+  app/                 # các trang: / (tra cứu), /guard/new/, /protect/?target=&guard=, /drill/ (C9)
+                       # trang tĩnh không có route động: tham số đi qua query string
   lib/rpc.ts           # bọc RPC, đếm credit, dừng ở 80%
   lib/authorities.ts   # đọc upgrade/mint/freeze authority trực tiếp từ chain
   lib/scanner.ts       # đọc program_risk.json của Scanner

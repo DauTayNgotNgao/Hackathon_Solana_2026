@@ -48,3 +48,19 @@ ul.matches li { padding: 8px 0; border-bottom: 1px solid var(--line); display: f
 ul.matches li:last-child { border-bottom: 0; }
 .link { background: none; color: var(--accent); padding: 0; text-align: left; }
 footer.usage { font-size: 12px; color: var(--muted); margin-top: 32px; }
+nav { display: flex; gap: 14px; font-size: 14px; }
+nav a { color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); }
+.spacer { flex: 1; }
+.wallet { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.wallet button { padding: 6px 12px; }
+label { display: block; font-size: 14px; margin: 14px 0 4px; font-weight: 500; }
+.hint { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+input, textarea, select { width: 100%; padding: 9px 11px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+textarea { min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.actions { margin-top: 18px; display: flex; gap: 10px; align-items: center; }
+table.diff { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.diff th, table.diff td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+table.diff th { color: var(--muted); font-weight: 500; }
+.ok { background: var(--green-bg); color: var(--green); }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { Shell } from "./providers";
 
 export const metadata: Metadata = {
   title: "Migration Console · Quantum Exposure",
@@ -11,11 +12,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
       <body>
-        <header className="top">
-          <span className="brand">Migration Console</span>
-          <span className="pill">devnet · chưa audit</span>
-        </header>
-        <main>{children}</main>
+        <Shell>{children}</Shell>
       </body>
     </html>
   );

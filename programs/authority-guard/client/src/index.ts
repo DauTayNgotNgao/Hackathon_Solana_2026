@@ -16,9 +16,9 @@ import {
   type Address,
   type Instruction,
 } from "@solana/kit";
-import { AUTHORITY_GUARD_PROGRAM_ADDRESS, type ActionArgs, type Guard, type Proposal } from "./generated/index.js";
+import { AUTHORITY_GUARD_PROGRAM_ADDRESS, type ActionArgs, type Guard, type Proposal } from "./generated";
 
-export * from "./generated/index.js";
+export * from "./generated";
 
 export const LOADER_V3 = "BPFLoaderUpgradeab1e11111111111111111111111" as Address;
 export const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address;

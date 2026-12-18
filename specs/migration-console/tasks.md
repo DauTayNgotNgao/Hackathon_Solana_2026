@@ -8,10 +8,13 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
 - [x] C3 Trang tra cứu: đọc JSON Scanner và đọc authority trực tiếp (AC1, AC2).
   Kết quả 18/12/2026: 24/24 test Vitest (đếm credit, giải mã ProgramData/mint/Token-2022, schema `program_risk.json`,
   AC1, AC2). `next build` xuất trang tĩnh được. Thử thật trên RPC công khai mainnet: Jupiter và USDC đọc đúng, 3 lời gọi.
-- [ ] C4 Kết nối ví, kiểm tra quyền (AC3).
-- [ ] C5 Trang tạo Guard, dùng client sinh từ IDL.
-- [ ] C6 Trang chuyển quyền có xác nhận 4 ký tự (AC4, AC6).
-- [ ] C7 Trang xác minh (AC5).
+- [x] C4 Kết nối ví, kiểm tra quyền (AC3).
+- [x] C5 Trang tạo Guard, dùng client sinh từ IDL.
+- [x] C6 Trang chuyển quyền có xác nhận 4 ký tự (AC4, AC6).
+- [x] C7 Trang xác minh (AC5).
+  Kết quả 18/12/2026: 48/48 test Vitest (thêm kiểm tham số Guard, dựng lệnh bằng client IDL, AC3, AC4, AC5 với chain giả).
+  `next build` xuất 4 trang. Chưa thử với ví thật trên devnet: cần program đã deploy (T4.3 của Guard).
+  C7 nằm chung trang `/protect/` (đọc lại chain ngay sau khi gửi); trang xem Guard theo địa chỉ để làm cùng C9.
 - [ ] C8 Hỗ trợ vault Squads: tạo giao dịch dạng đề xuất cho Squads.
 - [ ] C9 Trang diễn tập trên devnet (AC8).
 - [ ] C10 E2E Playwright cho kịch bản diễn tập.
