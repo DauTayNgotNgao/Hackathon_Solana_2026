@@ -1,0 +1,17 @@
+[package]
+name = "falcon-keygen"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Sinh khoá Falcon-512 cho guardian Authority Guard: khoá riêng vào LOCAL_DIR/secrets, in ra phần công khai và địa chỉ Vector"
+
+# Crate riêng như tests/authority-guard-falcon (Vector cần solana-address >= 2.9.1).
+[workspace]
+
+[dependencies]
+# Cùng commit với tests/authority-guard-falcon.
+vector-signer = { git = "https://github.com/blueshift-gg/vector", rev = "72b1f6e21c4629d34d9511669b40011e9e2831f5" }
+vector-falcon512 = { git = "https://github.com/blueshift-gg/vector-falcon512", rev = "e1fed6245a3ff64dd0774d28388070a20a17266a" }
+pqcrypto-falcon = "0.4"
+pqcrypto-traits = "0.3"
+sha2 = "0.10"

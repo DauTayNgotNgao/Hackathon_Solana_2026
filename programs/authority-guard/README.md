@@ -62,3 +62,16 @@ cargo test --release --manifest-path tests/authority-guard-falcon/Cargo.toml -- 
   thư viện tương thích. Nếu `anchor build` báo `feature edition2024 is required`, tạo lại lockfile:
   tạm đặt `resolver = "3"` ở `Cargo.toml` gốc, chạy `cargo generate-lockfile`, rồi đổi lại `resolver = "2"`.
 - Feature `devnet` cho phép `operator_delay` tối thiểu 60 giây để demo (chưa thử build với feature này).
+
+## Sinh khoá guardian Falcon (T3.1)
+
+Chạy trên máy của guardian (Linux/WSL, cần Rust):
+
+```bash
+cd programs/authority-guard/tools/falcon-keygen
+cargo run --release -- new guardian-1    # khoá riêng: local/secrets/falcon/guardian-1.key (không commit)
+cargo run --release -- show guardian-1   # in lại phần công khai và địa chỉ Vector
+```
+
+Dùng **địa chỉ Vector** in ra làm guardian khi tạo Guard. Tài khoản Vector phải được tạo (`Initialize`, giao dịch V1)
+trước khi guardian ký được. Mất file khoá riêng là mất quyền guardian đó: hãy sao lưu an toàn.

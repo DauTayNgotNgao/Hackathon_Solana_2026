@@ -45,7 +45,10 @@ Kết quả Đợt 2 (18/12/2026): 34/34 test đạt (22 Đợt 1, 12 Đợt 2 t
 
 ## Đợt 3: guardian Falcon thật
 
-- [ ] T3.1 (dời sang Đợt 4, làm cùng demo) `tools/falcon-keygen`: sinh khoá Falcon-512, lưu khoá riêng trong `local/secrets/` (không commit).
+- [x] T3.1 (dời sang Đợt 4, làm cùng demo) `tools/falcon-keygen`: sinh khoá Falcon-512, lưu khoá riêng trong `local/secrets/` (không commit).
+  Kết quả 19/12/2026: `programs/authority-guard/tools/falcon-keygen` (Rust, pqcrypto như test Falcon). Khoá riêng vào
+  `LOCAL_DIR/secrets/falcon/<tên>.key` (quyền 600), phần công khai và địa chỉ Vector vào `LOCAL_DIR/keys/<tên>.pub.json`;
+  không in khoá riêng, không ghi đè. 5/5 test (thư mục tạm). Người dùng tự chạy; AI không đọc `local/secrets/`.
 - [x] T3.2 Script TypeScript tạo tài khoản Vector Falcon và gửi `lockdown` qua `Passthrough`. Test AC8 trên LiteSVM.
 - [x] T3.3 Kịch bản demo đầy đủ trên LiteSVM: operator bị "lộ khoá" → đề xuất chuyển quyền → guardian Falcon lockdown → đề xuất của kẻ tấn công thất bại.
 
