@@ -77,6 +77,11 @@ File chỉ có dữ liệu công khai on-chain và nhãn dự án.
 
 ## 5. Kiểm thử
 
+- E2E (C10): `e2e/start-validator.sh` chạy `solana-test-validator` nạp ba program và tài khoản Vector demo
+  (`e2e/demo-vector-account.mjs`); `npm run e2e` build trang với `NEXT_PUBLIC_ACTION_RPC` trỏ vào validator rồi chạy
+  Playwright. Ví giả (`e2e/fake-wallet.ts`) theo Wallet Standard, khoá Ed25519 do test sinh ra, ký bằng WebCrypto.
+
+
 - Đơn vị (Vitest): giải mã ProgramData, mint, Token-2022 extension; kiểm tra 4 ký tự xác nhận; đếm credit.
 - Tích hợp: chạy với LiteSVM hoặc local validator cho luồng tạo Guard và chuyển quyền.
 - E2E (Playwright) cho kịch bản diễn tập, dùng ví thử trên devnet do người trong đội cấp.

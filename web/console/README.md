@@ -3,7 +3,7 @@
 Web để chủ dự án tra rủi ro của mình (dữ liệu Scanner), tạo Authority Guard, chuyển quyền vào Guard an toàn,
 và diễn tập lockdown trên devnet.
 
-Trạng thái: C2–C9 xong (tra cứu, kết nối ví, tạo Guard, chuyển quyền có xác nhận 4 ký tự, đọc lại chain, đề xuất qua vault Squads, trang diễn tập). Còn C10. Trang diễn tập chưa chạy được trên devnet vì program Vector chưa được deploy.
+Trạng thái: C2–C9 xong (tra cứu, kết nối ví, tạo Guard, chuyển quyền có xác nhận 4 ký tự, đọc lại chain, đề xuất qua vault Squads, trang diễn tập). C10 (E2E Playwright) chạy trên local validator. Trang diễn tập chưa chạy được trên devnet vì program Vector chưa được deploy.
 Chưa chạy với ví thật: cần Authority Guard đã deploy lên devnet (người trong đội làm).
 
 ## Chạy
@@ -27,6 +27,12 @@ Biến môi trường (đều công khai, nằm trong trang tĩnh; không đặt
 `cargo build-sbf --features devnet`), `vector.so` và `falcon512.so` (từ `tests/authority-guard-falcon/build-fixtures.sh`).
 LiteSVM npm không có bản Windows, nên cài `npm ci` và chạy `DRILL_FIXTURES=... npx vitest run test/drill.e2e.test.ts`
 trên Linux.
+
+### E2E Playwright (C10)
+
+1. Trong WSL: `DRILL_FIXTURES=~/drill-fixtures bash e2e/start-validator.sh` (local validator, cổng 8899).
+2. Ở máy chạy trình duyệt (Windows cũng được): `npx playwright install chromium` một lần, rồi
+   `E2E_RPC=http://127.0.0.1:8899 npm run e2e`. Lệnh này build lại `out/` trỏ vào validator.
 
 - Spec: `specs/migration-console/spec.md`, `plan.md`, `tasks.md`. Việc C1–C3 làm được trước khi có program.
 - Công nghệ: Next.js (xuất trang tĩnh), TypeScript, `@solana/kit`.

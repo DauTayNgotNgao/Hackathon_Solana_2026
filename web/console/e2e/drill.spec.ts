@@ -1,0 +1,52 @@
+// C10: E2E diễn tập trên local validator (Guard build devnet, Vector, verifier Falcon thật), ví giả Wallet Standard.
+// Cần validator đang chạy (e2e/start-validator.sh) và trang build với NEXT_PUBLIC_ACTION_RPC trỏ vào nó (npm run e2e).
+import { generateKeyPairSync } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { getAddressDecoder } from "@solana/kit";
+import { fakeWalletScript } from "./fake-wallet";
+
+const RPC = process.env.E2E_RPC || "http://127.0.0.1:8899";
+
+async function rpc(method: string, params: unknown[]) {
+  const res = await fetch(RPC, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  }).then((r) => r.json());
+  if (res.error) throw new Error(`${method}: ${res.error.message}`);
+  return res.result;
+}
+
+test("diễn tập: kẻ tấn công bị chặn sau khi guardian Falcon lockdown", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const pkcs8 = [...privateKey.export({ format: "der", type: "pkcs8" })];
+  const raw = [...publicKey.export({ format: "der", type: "spki" })].slice(-32);
+  const address = getAddressDecoder().decode(new Uint8Array(raw));
+  await rpc("requestAirdrop", [address, 5_000_000_000, { commitment: "confirmed" }]);
+  await expect.poll(async () => (await rpc("getBalance", [address, { commitment: "confirmed" }])).value, { timeout: 30_000 }).toBeGreaterThan(0);
+
+  await page.addInitScript(fakeWalletScript({ pkcs8, publicKey: raw, address, rpc: RPC, chain: "solana:devnet" }));
+  await page.goto("/drill/");
+
+  await expect(page.getByText("✓ Tài khoản Vector của khoá demo")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("✗")).toHaveCount(0);
+  await page.getByRole("button", { name: "E2E Wallet" }).click();
+
+  await page.getByRole("button", { name: "Chuẩn bị" }).click();
+  await expect(page.getByText(/^Guard .* · Mint /)).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("button", { name: "Gửi đề xuất của kẻ tấn công" }).click();
+  await expect(page.getByText(/Time lock còn \d+ giây/)).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("button", { name: "Bật lockdown" }).click();
+  await expect(page.getByText("Guard đang ở chế độ lockdown.")).toBeVisible({ timeout: 60_000 });
+
+  await expect(page.getByText("Đã hết time lock.")).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("button", { name: "Thử thực thi" }).click();
+  await expect(page.getByText(/^Bị từ chối/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("lockdown KHÔNG chặn được")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Đọc lại mint authority" }).click();
+  await expect(page.getByText(/Diễn tập thành công/)).toBeVisible({ timeout: 30_000 });
+});

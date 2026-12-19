@@ -1,0 +1,93 @@
+/**
+ * Ví giả theo Wallet Standard, chỉ dùng trong E2E. Khoá Ed25519 do test sinh ra (không phải khoá của ai), truyền vào
+ * trang qua addInitScript; ví ký bằng WebCrypto rồi gửi giao dịch tới RPC của local validator.
+ * Console vẫn chỉ thấy ví qua Wallet Standard như mọi ví thật.
+ */
+export function fakeWalletScript(args: { pkcs8: number[]; publicKey: number[]; address: string; rpc: string; chain: string }) {
+  return `(${install.toString()})(${JSON.stringify(args)});`;
+}
+
+function install(args: { pkcs8: number[]; publicKey: number[]; address: string; rpc: string; chain: string }) {
+  const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const b58decode = (s: string) => {
+    let n = 0n;
+    for (const c of s) n = n * 58n + BigInt(ALPHABET.indexOf(c));
+    const bytes: number[] = [];
+    while (n > 0n) {
+      bytes.unshift(Number(n % 256n));
+      n /= 256n;
+    }
+    for (const c of s) {
+      if (c !== "1") break;
+      bytes.unshift(0);
+    }
+    return new Uint8Array(bytes);
+  };
+  const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+  const keyPromise = crypto.subtle.importKey("pkcs8", new Uint8Array(args.pkcs8), { name: "Ed25519" }, false, ["sign"]);
+
+  async function signWire(wire: Uint8Array): Promise<Uint8Array> {
+    const count = wire[0];
+    if (count >= 0x80) throw new Error("ví giả: quá nhiều chữ ký");
+    const message = wire.subarray(1 + 64 * count);
+    // Ví chỉ ký ở vị trí fee payer (khoá tài khoản đầu tiên của message).
+    const keysStart = message[0] & 0x80 ? 4 : 3;
+    const firstKey = message.subarray(keysStart + 1, keysStart + 33);
+    if (b64(firstKey) !== b64(new Uint8Array(args.publicKey))) throw new Error("ví giả: fee payer không phải ví này");
+    const signature = new Uint8Array(await crypto.subtle.sign("Ed25519", await keyPromise, new Uint8Array(message)));
+    const signed = new Uint8Array(wire);
+    signed.set(signature, 1);
+    return signed;
+  }
+
+  const account = {
+    address: args.address,
+    publicKey: new Uint8Array(args.publicKey),
+    chains: [args.chain],
+    features: ["solana:signAndSendTransaction", "solana:signTransaction"],
+    label: "E2E",
+  };
+  const wallet = {
+    version: "1.0.0",
+    name: "E2E Wallet",
+    icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4=",
+    chains: [args.chain],
+    accounts: [account],
+    features: {
+      "standard:connect": { version: "1.0.0", connect: async () => ({ accounts: [account] }) },
+      "standard:disconnect": { version: "1.0.0", disconnect: async () => {} },
+      "standard:events": { version: "1.0.0", on: () => () => {} },
+      "solana:signTransaction": {
+        version: "1.0.0",
+        supportedTransactionVersions: ["legacy", 0],
+        signTransaction: async (...inputs: Array<{ transaction: Uint8Array }>) =>
+          Promise.all(inputs.map(async (i) => ({ signedTransaction: await signWire(i.transaction) }))),
+      },
+      "solana:signAndSendTransaction": {
+        version: "1.0.0",
+        supportedTransactionVersions: ["legacy", 0],
+        signAndSendTransaction: async (...inputs: Array<{ transaction: Uint8Array }>) =>
+          Promise.all(
+            inputs.map(async (i) => {
+              const signed = await signWire(i.transaction);
+              const res = await fetch(args.rpc, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: 1,
+                  method: "sendTransaction",
+                  params: [b64(signed), { encoding: "base64", preflightCommitment: "confirmed" }],
+                }),
+              }).then((r) => r.json());
+              if (res.error) throw new Error(`ví giả: ${res.error.message} ${JSON.stringify(res.error.data?.logs ?? [])}`);
+              return { signature: b58decode(res.result) };
+            }),
+          ),
+      },
+    },
+  };
+  const register = (api: { register: (w: unknown) => void }) => api.register(wallet);
+  window.addEventListener("wallet-standard:app-ready", (e) => register((e as CustomEvent).detail));
+  window.dispatchEvent(new CustomEvent("wallet-standard:register-wallet", { detail: register }));
+}

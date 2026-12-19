@@ -21,4 +21,6 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
 - [x] C9 Trang diễn tập trên devnet (AC8). Kết quả 18/12/2026: trang `/drill/`; kịch bản chạy trọn trên LiteSVM
   với `.so` thật của Guard (build devnet), Vector và verifier Falcon: 3/3 (gồm đối chứng không lockdown thì mất quyền,
   và chữ ký trên nonce cũ bị từ chối). **Chưa chạy được trên devnet**: chờ Vector được deploy (plan mục 4c).
-- [ ] C10 E2E Playwright cho kịch bản diễn tập.
+- [x] C10 E2E Playwright cho kịch bản diễn tập. Kết quả 18/12/2026: chạy trên local validator (WSL) với Guard
+  build devnet, Vector và verifier Falcon thật, ví giả Wallet Standard; Chromium bấm đủ 5 bước, 1/1 đạt (1,1 phút).
+  Chưa chạy trên devnet (chờ Vector).
