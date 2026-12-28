@@ -9,6 +9,6 @@ ledger="${E2E_LEDGER:-$HOME/.cache/qe-e2e-ledger}"
 node "$here/demo-vector-account.mjs" "$fixtures/demo-vector.json"
 exec solana-test-validator --reset --quiet --ledger "$ledger" \
   --bpf-program AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf "$fixtures/authority_guard.so" \
-  --bpf-program vectorcLBXJ2TuoKuUygkEi6FWqvBnbHDEDWoYamfjV "$fixtures/vector.so" \
+  --bpf-program vector6ET6FCE7SuVSX4sySruk7LmVKbgrHKfGZMeny "$fixtures/vector.so" \
   --bpf-program Fa1con512JSkR6QYzxz7Sm3GVs6ETLwoSyexMSrMcHMb "$fixtures/falcon512.so" \
-  --account BZ7LBNq5C4oLAS2PiFcwmnAeTXCkBPuVabdY2ZhhKixP "$fixtures/demo-vector.json"
+  --account 4x98yVJe7uKg91LMKEM7DYmjcD5XzhGWg1V5YXpGuEbk "$fixtures/demo-vector.json"

@@ -69,9 +69,12 @@ File chỉ có dữ liệu công khai on-chain và nhãn dự án.
   gửi qua Vector bằng `@blueshift-gg/vector` (Verify → Advance → Passthrough). Giao dịch lockdown 1.071 byte.
 - Cần bản build `--features devnet` của Guard (time lock 60 giây).
 - Lệnh thực thi của kẻ tấn công chỉ **mô phỏng** (`simulateTransaction`, `sigVerify: false`), không bắt ví ký lệnh hỏng.
-- Điều kiện trên devnet (trang tự kiểm, 1 credit): program Guard, program Vector `vectorcLB…`, verifier
-  `Fa1con512…` và tài khoản Vector demo. Ngày 18/12/2026: verifier đã có trên devnet; **Vector chưa có trên devnet lẫn
-  mainnet**. Verifier chỉ nhận tài khoản thuộc đúng `vectorcLB…`, nên không tự deploy bản Vector khác địa chỉ được.
+- Điều kiện trên devnet (trang tự kiểm, 1 credit): program Guard, program Vector 2.0 `vector6ET…`, verifier
+  `Fa1con512…` và tài khoản Vector demo (`4x98yVJe…`). Ngày 28/12/2026: Vector 2.0 và verifier đã có trên devnet lẫn
+  mainnet; bản dump từ hai cụm trùng từng byte với `vector.so` của crate `vector-testing` 0.2.0-rc.2 và với verifier
+  build từ tag `v0.1.0-rc.2`. Bản cũ `vectorcLB…` (18/12) không bao giờ được deploy; đã bỏ.
+- Vector 2.0 bắt buộc mỗi chữ ký có hạn (`validUntil`). Console lấy slot của chính lần đọc nonce (không tốn thêm
+  credit) cộng `DEFAULT_VALID_SLOTS` (300 slot, khoảng 2 phút).
 - Tài khoản Vector demo phải tạo trước một lần: lệnh `Initialize` với identity 1.024 byte nặng khoảng 1.297 byte, vượt
   giới hạn giao dịch thường (1.232), nên cần giao dịch V1 (SIMD-0385), ví chưa hỗ trợ.
 

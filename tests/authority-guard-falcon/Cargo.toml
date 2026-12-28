@@ -10,10 +10,10 @@ description = "Authority Guard với guardian Falcon-512 qua Vector, chạy trê
 
 [dependencies]
 mollusk-svm = "0.16.0"
-# Ghim đúng commit mà verifier Falcon-512 dùng (vector-falcon512 Cargo.toml).
-vector-testing = { git = "https://github.com/blueshift-gg/vector", rev = "72b1f6e21c4629d34d9511669b40011e9e2831f5" }
-vector-signer = { git = "https://github.com/blueshift-gg/vector", rev = "72b1f6e21c4629d34d9511669b40011e9e2831f5" }
-vector-falcon512 = { git = "https://github.com/blueshift-gg/vector-falcon512", rev = "e1fed6245a3ff64dd0774d28388070a20a17266a" }
+# Vector 2.0 (vector6ET…, đã có trên devnet và mainnet) và verifier Falcon-512 0.1.0-rc.2, đúng bản verifier ghim.
+vector-testing = "=0.2.0-rc.2"
+vector-signer = "=0.2.0-rc.2"
+vector-falcon512 = "=0.1.0-rc.2"
 pqcrypto-falcon = "0.4"
 pqcrypto-traits = "0.3"
 solana-account = "4.3.1"

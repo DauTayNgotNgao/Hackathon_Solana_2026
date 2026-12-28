@@ -34,7 +34,7 @@ import { getInitializeMint2Instruction, TOKEN_PROGRAM_ADDRESS } from "@solana-pr
 import { falcon512 } from "@noble/post-quantum/falcon.js";
 import { sha256, sha512 } from "@noble/hashes/sha2.js";
 import { PublicKey, TransactionInstruction } from "@solana/web3.js";
-import { execute as vectorExecute, vector, verifierKey } from "@blueshift-gg/vector";
+import { DEFAULT_VALID_SLOTS, execute as vectorExecute, vector, verifierKey } from "@blueshift-gg/vector";
 import {
   executeRemainingAccounts,
   findProposalPda,
@@ -48,7 +48,7 @@ import { DEMO_IDENTITY_HEX, DEMO_PUBLIC_KEY_SHA256, DEMO_SEED_LABEL, DEMO_VECTOR
 import { buildAdoptMint, buildInitGuard, authorityPdaOf, TokenAuthority } from "./guard";
 import type { CountedRpc } from "./rpc";
 
-export const VECTOR_PROGRAM = address("vectorcLBXJ2TuoKuUygkEi6FWqvBnbHDEDWoYamfjV");
+export const VECTOR_PROGRAM = address("vector6ET6FCE7SuVSX4sySruk7LmVKbgrHKfGZMeny");
 export const FALCON_VERIFIER = address("Fa1con512JSkR6QYzxz7Sm3GVs6ETLwoSyexMSrMcHMb");
 export const DEMO_GUARDIAN = address(DEMO_VECTOR_ADDRESS);
 /** Cần bản build `--features devnet` của Guard (time lock tối thiểu 60 giây). */
@@ -120,12 +120,20 @@ export async function checkReadiness(rpc: CountedRpc, guardProgram: Address): Pr
   };
 }
 
-/** Nonce hiện tại của tài khoản Vector demo (1 credit). Mỗi chữ ký Falcon ký trên nonce này. */
-export async function readDemoNonce(rpc: CountedRpc): Promise<Uint8Array> {
-  const { value } = await rpc.getMultipleAccounts([DEMO_GUARDIAN], { encoding: "base64", dataSlice: { offset: 0, length: 32 } }).send();
+/**
+ * Nonce hiện tại của tài khoản Vector demo và hạn của chữ ký (1 credit). Mỗi chữ ký Falcon ký trên nonce này.
+ * Vector 2.0 bắt buộc có hạn: lấy slot của chính lần đọc này cộng DEFAULT_VALID_SLOTS (300 slot, khoảng 2 phút).
+ */
+export async function readDemoNonce(rpc: CountedRpc): Promise<{ nonce: Uint8Array; validUntil: bigint }> {
+  const { context, value } = await rpc
+    .getMultipleAccounts([DEMO_GUARDIAN], { encoding: "base64", dataSlice: { offset: 0, length: 32 } })
+    .send();
   const account = value[0];
   if (!account || account.owner !== VECTOR_PROGRAM) throw new Error("Tài khoản Vector của khoá demo chưa có trên mạng này.");
-  return new Uint8Array(getBase64Encoder().encode(account.data[0]));
+  return {
+    nonce: new Uint8Array(getBase64Encoder().encode(account.data[0])),
+    validUntil: BigInt(context.slot) + BigInt(DEFAULT_VALID_SLOTS),
+  };
 }
 
 export async function drillMintAddress(wallet: Address, guardId: bigint): Promise<Address> {
@@ -203,7 +211,12 @@ function fromWeb3(ix: TransactionInstruction): Instruction {
  * Bước 3: guardian Falcon bật lockdown qua Vector (Verify → Advance → Passthrough). Ký Falcon ngay trong trình duyệt
  * bằng khoá demo; ví người dùng chỉ trả phí.
  */
-export async function buildGuardianLockdown(guard: Address, nonce: Uint8Array, feePayer: Address): Promise<Instruction[]> {
+export async function buildGuardianLockdown(
+  guard: Address,
+  nonce: Uint8Array,
+  feePayer: Address,
+  validUntil: bigint,
+): Promise<Instruction[]> {
   const lockdown = getLockdownInstruction({ guard, guardian: createNoopSigner(DEMO_GUARDIAN) });
   const { secretKey } = demoFalconKeys();
   const account = vector(demoVectorKey());
@@ -212,6 +225,7 @@ export async function buildGuardianLockdown(guard: Address, nonce: Uint8Array, f
     signers: [{ ...account.at(nonce), sign: (message) => falcon512.sign(message, secretKey) }],
     feePayer: new PublicKey(feePayer),
     instructions: [toWeb3(lockdown)],
+    validUntil,
   });
   return instructions.map(fromWeb3);
 }

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { getAddressEncoder, getProgramDerivedAddress } from "@solana/kit";
 import { sha256 } from "@noble/hashes/sha2.js";
 
-const VECTOR = "vectorcLBXJ2TuoKuUygkEi6FWqvBnbHDEDWoYamfjV";
+const VECTOR = "vector6ET6FCE7SuVSX4sySruk7LmVKbgrHKfGZMeny";
 const FALCON = "Fa1con512JSkR6QYzxz7Sm3GVs6ETLwoSyexMSrMcHMb";
 const src = readFileSync(new URL("../lib/drill-key.ts", import.meta.url), "utf8");
 const pick = (name) => src.match(new RegExp(`${name} =\\s*([^;]+);`))[1].replace(/["+\s]/g, "");

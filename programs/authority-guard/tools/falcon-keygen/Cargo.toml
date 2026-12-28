@@ -9,9 +9,9 @@ description = "Sinh khoá Falcon-512 cho guardian Authority Guard: khoá riêng 
 [workspace]
 
 [dependencies]
-# Cùng commit với tests/authority-guard-falcon.
-vector-signer = { git = "https://github.com/blueshift-gg/vector", rev = "72b1f6e21c4629d34d9511669b40011e9e2831f5" }
-vector-falcon512 = { git = "https://github.com/blueshift-gg/vector-falcon512", rev = "e1fed6245a3ff64dd0774d28388070a20a17266a" }
+# Cùng phiên bản với tests/authority-guard-falcon.
+vector-signer = "=0.2.0-rc.2"
+vector-falcon512 = "=0.1.0-rc.2"
 pqcrypto-falcon = "0.4"
 pqcrypto-traits = "0.3"
 sha2 = "0.10"

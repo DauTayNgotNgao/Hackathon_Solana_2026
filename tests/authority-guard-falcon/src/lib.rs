@@ -27,7 +27,7 @@ pub use solana_address::Address;
 pub use solana_instruction::{AccountMeta, Instruction};
 use solana_program_error::ProgramError;
 use vector_falcon512::{Falcon512, ID as FALCON512};
-use vector_signer::{execute, find_vector_pda, Account as Vector, Options, ID as VECTOR};
+use vector_signer::{execute, find_vector_pda, Account as Vector, Options, DEFAULT_VALID_SLOTS, ID as VECTOR};
 use vector_testing::{account_len, build_vector_account, load_vector, NONCE};
 
 pub const GUARD_PROGRAM: &str = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf";
@@ -278,7 +278,8 @@ impl Env {
         mollusk.compute_budget.compute_unit_limit = 1_400_000;
         mollusk.sysvars.clock.unix_timestamp = START_TIME;
 
-        let payer = Address::new_unique();
+        // Vector 2.0 SDK chỉ dựng giao dịch khi fee payer là khoá thật (nằm trên curve Ed25519).
+        let payer = std::iter::repeat_with(Address::new_unique).find(|a| a.is_on_curve()).unwrap();
         let mut accounts = HashMap::new();
         accounts.insert(payer, Account::new(100_000_000_000, 0, &system_program()));
         for program in [guard_program(), FALCON512, VECTOR] {
@@ -372,7 +373,9 @@ impl Env {
         let mut signers = [Vector::new(g.key.clone()).at(nonce, ()).sign_with(move |message: &[u8]| {
             Ok(falcon512::detached_sign(message, sk).as_bytes().to_vec())
         })];
-        execute(&mut signers, &self.payer, inner, &Options::default()).expect("Vector SDK dựng được giao dịch").instructions
+        // Vector 2.0 bắt buộc có hạn: slot hiện tại + 300 (khoảng 2 phút), như mặc định của SDK.
+        let options = Options { before: &[], after: &[], valid_until: self.mollusk.sysvars.clock.slot + DEFAULT_VALID_SLOTS };
+        execute(&mut signers, &self.payer, inner, &options).expect("Vector SDK dựng được giao dịch").instructions
     }
 
     /// Guardian `g` ký bằng khoá của mình và gửi `inner` qua Vector.

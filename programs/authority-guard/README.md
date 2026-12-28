@@ -53,6 +53,8 @@ tests/authority-guard-falcon/build-fixtures.sh
 cargo test --release --manifest-path tests/authority-guard-falcon/Cargo.toml -- --nocapture   # in CU và cỡ giao dịch
 ```
 
+- Dùng Vector 2.0 (`vector6ET6FCE7SuVSX4sySruk7LmVKbgrHKfGZMeny`, có trên devnet và mainnet từ 28/12/2026) và
+  verifier Falcon-512 0.1.0-rc.2 (`Fa1con512…`, chưa audit). Mỗi chữ ký Vector 2.0 có hạn (`valid_until`).
 - Lệnh của guardian qua Vector tốn khoảng 170K–190K CU và 1.069–1.202 byte (giao dịch legacy). `propose` của
   guardian chỉ dư 30 byte: thêm lệnh priority fee thì phải dùng address lookup table.
 

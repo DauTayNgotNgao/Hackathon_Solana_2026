@@ -24,3 +24,7 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
 - [x] C10 E2E Playwright cho kịch bản diễn tập. Kết quả 18/12/2026: chạy trên local validator (WSL) với Guard
   build devnet, Vector và verifier Falcon thật, ví giả Wallet Standard; Chromium bấm đủ 5 bước, 1/1 đạt (1,1 phút).
   Chưa chạy trên devnet (chờ Vector).
+- Cập nhật 28/12/2026, Vector 2.0 (`vector6ET…`, SDK `@blueshift-gg/vector` 0.2.0-rc.2): đổi địa chỉ program và địa
+  chỉ tài khoản demo (`4x98yVJe…`, Rust `find_vector_pda` và script JS cho cùng kết quả), thêm `validUntil`. Test
+  diễn tập LiteSVM chạy với `.so` dump từ devnet: 4/4 (thêm ca chữ ký quá hạn bị từ chối). E2E Playwright trên local
+  validator: 1/1. Unit test 58/58. Còn chặn devnet: deploy Guard (T4.3) và tạo tài khoản Vector demo (cần giao dịch v1).

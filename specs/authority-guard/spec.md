@@ -126,7 +126,7 @@ Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đ
 
 | Rủi ro | Mức | Cách xử lý |
 | --- | --- | --- |
-| Verifier Falcon-512 của Vector ghi "Unaudited, and not deployed" | Cao | Chỉ dùng trên localnet/devnet, tự deploy bản build của mình; ghi rõ trong demo |
+| Verifier Falcon-512 của Vector chưa audit (28/12/2026: Vector 2.0 và verifier đã có trên devnet và mainnet; ML-DSA-44 đang audit) | Cao | Chỉ dùng trên localnet/devnet; ghi rõ trong demo; cân nhắc guardian ML-DSA-44 khi audit xong |
 | Mỗi lần kiểm Falcon tốn khoảng 174K CU | Trung bình | Thêm lệnh tăng compute budget; đo thực tế |
 | Giao dịch giới hạn 1.232 byte; chữ ký Falcon dài 666 byte | Trung bình | Dùng address lookup table; giữ ít account trong lệnh của guardian |
 | Độ sâu CPI: Vector → Guard → loader | Trung bình | Có test riêng; nếu vượt giới hạn thì đổi thiết kế |

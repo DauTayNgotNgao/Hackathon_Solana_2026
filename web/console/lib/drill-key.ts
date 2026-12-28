@@ -14,8 +14,8 @@ export const DEMO_SEED_LABEL = "quantum-exposure:drill:falcon512:v1";
 /** SHA-256 của khoá công khai 897 byte, để phát hiện thư viện Falcon đổi cách sinh khoá. */
 export const DEMO_PUBLIC_KEY_SHA256 = "7606ed507cd3b2bf4658fda592b142dd406dd496e1542b4ab1b0d2aaf10b11e5";
 
-/** Tài khoản Vector của khoá demo (verifier Fa1con512…). */
-export const DEMO_VECTOR_ADDRESS = "BZ7LBNq5C4oLAS2PiFcwmnAeTXCkBPuVabdY2ZhhKixP";
+/** Tài khoản Vector 2.0 (vector6ET…) của khoá demo, verifier Fa1con512…. */
+export const DEMO_VECTOR_ADDRESS = "4x98yVJe7uKg91LMKEM7DYmjcD5XzhGWg1V5YXpGuEbk";
 
 /** Identity 1.024 byte (hex). */
 export const DEMO_IDENTITY_HEX =

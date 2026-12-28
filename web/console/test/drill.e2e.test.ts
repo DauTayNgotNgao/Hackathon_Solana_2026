@@ -101,6 +101,7 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
   }
 
   const nonceOf = () => new Uint8Array(svm.getAccount(DEMO_GUARDIAN).data.slice(0, 32));
+  const validUntil = () => svm.getClock().slot + 300n; // như DEFAULT_VALID_SLOTS của Vector 2.0
   const guardOf = (guard: Address) => decodeGuard({ ...svm.getAccount(guard), address: guard } as never).data;
   const mintAuthority = (mint: Address) => {
     const d: Uint8Array = svm.getAccount(mint).data;
@@ -121,7 +122,7 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
     expect((await send([propose])).code).toBeNull();
 
     const before = nonceOf();
-    const lockdown = await buildGuardianLockdown(guard, before, wallet.address);
+    const lockdown = await buildGuardianLockdown(guard, before, wallet.address, validUntil());
     const sent = await send(lockdown);
     expect(sent.code, sent.logs).toBeNull();
     expect(guardOf(guard).mode).toBe(MODE_LOCKDOWN);
@@ -159,8 +160,22 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
     await setupWorld();
     const { guard, instructions } = await buildDrillSetup(wallet, 0n);
     expect((await send(instructions)).code).toBeNull();
-    const stale = await buildGuardianLockdown(guard, new Uint8Array(32).fill(9), wallet.address);
+    const stale = await buildGuardianLockdown(guard, new Uint8Array(32).fill(9), wallet.address, validUntil());
     expect((await send(stale)).code).not.toBeNull();
     expect(guardOf(guard).mode).not.toBe(MODE_LOCKDOWN);
+  });
+
+  it("chữ ký Falcon đã quá hạn (validUntil) bị Vector 2.0 từ chối", async () => {
+    await setupWorld();
+    const { guard, instructions } = await buildDrillSetup(wallet, 0n);
+    expect((await send(instructions)).code).toBeNull();
+    const expired = await buildGuardianLockdown(guard, nonceOf(), wallet.address, svm.getClock().slot - 1n);
+    expect((await send(expired)).code).not.toBeNull();
+    expect(guardOf(guard).mode).not.toBe(MODE_LOCKDOWN);
+    // Cùng nonce, còn hạn: chạy được.
+    const fresh = await buildGuardianLockdown(guard, nonceOf(), wallet.address, validUntil());
+    const sent = await send(fresh);
+    expect(sent.code, sent.logs).toBeNull();
+    expect(guardOf(guard).mode).toBe(MODE_LOCKDOWN);
   });
 });

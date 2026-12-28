@@ -119,8 +119,8 @@ export default function DrillPage() {
 
   const lockdown = (signer: TransactionSendingSigner, w: World) =>
     run("Guardian đang ký Falcon…", async () => {
-      const nonce = await readDemoNonce(rpc);
-      const instructions = await buildGuardianLockdown(w.guard, nonce, signer.address);
+      const { nonce, validUntil } = await readDemoNonce(rpc);
+      const instructions = await buildGuardianLockdown(w.guard, nonce, signer.address, validUntil);
       await sendAndConfirm(signer, instructions);
       setLocked(true);
     });

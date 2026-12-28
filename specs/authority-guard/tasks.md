@@ -72,6 +72,10 @@ với Vector (commit `72b1f6e`) và verifier Falcon-512 (commit `e1fed62`, build
   Vector → Guard → System (`propose`), đã chạy được. `execute` → loader đã thử ở Đợt 2 và ở T3.3.
 - T3.2: viết bằng Rust thay vì TypeScript (xem plan.md mục 5); client TypeScript làm ở Đợt 4.
 - T3.3: `t3_3_falcon_guardians_rescue_program_from_compromised_operator`.
+- Cập nhật 28/12/2026: chuyển sang Vector 2.0 (`vector6ET…`; crate `vector-signer`/`vector-testing` 0.2.0-rc.2,
+  `vector-falcon512` 0.1.0-rc.2 từ crates.io). `vector.so` trong `vector-testing` và verifier build từ tag
+  `v0.1.0-rc.2` trùng từng byte với bản dump từ devnet và mainnet. Đổi trong test: thêm `valid_until` (slot + 300) và
+  fee payer phải nằm trên curve (SDK 2.0 từ chối payer ngoài curve). 7/7 đạt, chạy 3 lần; CU và cỡ giao dịch như cũ.
 
 ## Đợt 4: hoàn thiện
 
