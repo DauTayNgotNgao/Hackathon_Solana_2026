@@ -1,6 +1,7 @@
 // C10, C11: E2E diễn tập trên local validator (Guard build devnet, Vector, verifier Falcon thật), ví giả Wallet Standard.
 // Cần validator đang chạy (e2e/start-validator.sh) và trang build với NEXT_PUBLIC_ACTION_RPC trỏ vào nó (npm run e2e).
 import { generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { getAddressDecoder } from "@solana/kit";
 import { fakeWalletScript } from "./fake-wallet";
@@ -19,20 +20,30 @@ async function rpc(method: string, params: unknown[]) {
 
 test("diễn tập: kẻ tấn công bị chặn sau khi guardian Falcon lockdown", async ({ page }) => {
   test.setTimeout(240_000);
-  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-  const pkcs8 = [...privateKey.export({ format: "der", type: "pkcs8" })];
-  const raw = [...publicKey.export({ format: "der", type: "spki" })].slice(-32);
+  let pkcs8: number[], raw: number[];
+  if (process.env.E2E_WALLET_FILE) {
+    // Chạy trên devnet thật: faucet hay chặn, nên dùng ví test đã nạp sẵn (file nằm ngoài repo, không commit).
+    ({ pkcs8, publicKey: raw } = JSON.parse(readFileSync(process.env.E2E_WALLET_FILE, "utf8")));
+  } else {
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    pkcs8 = [...privateKey.export({ format: "der", type: "pkcs8" })];
+    raw = [...publicKey.export({ format: "der", type: "spki" })].slice(-32);
+  }
   const address = getAddressDecoder().decode(new Uint8Array(raw));
-  await rpc("requestAirdrop", [address, 5_000_000_000, { commitment: "confirmed" }]);
+  if (!process.env.E2E_WALLET_FILE) await rpc("requestAirdrop", [address, 5_000_000_000, { commitment: "confirmed" }]);
   await expect.poll(async () => (await rpc("getBalance", [address, { commitment: "confirmed" }])).value, { timeout: 30_000 }).toBeGreaterThan(0);
 
   await page.addInitScript(fakeWalletScript({ pkcs8, publicKey: raw, address, rpc: RPC, chain: "solana:devnet" }));
   await page.goto("/drill/");
 
   // Devnet mới chưa có tài khoản Vector demo: tạo bằng nút của trang, giao dịch v1 (C11).
-  await expect(page.getByText("✗ Tài khoản Vector của khoá demo")).toBeVisible({ timeout: 30_000 });
+  // Trên devnet thật, tài khoản có thể đã được tạo ở lần chạy trước.
+  const demoAccount = page.getByText(/[✓✗] Tài khoản Vector của khoá demo/);
+  await expect(demoAccount).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "E2E Wallet" }).click();
-  await page.getByRole("button", { name: /Tạo tài khoản Vector demo/ }).click();
+  if ((await demoAccount.textContent())?.startsWith("✗")) {
+    await page.getByRole("button", { name: /Tạo tài khoản Vector demo/ }).click();
+  }
   await expect(page.getByText("✓ Tài khoản Vector của khoá demo")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("✗")).toHaveCount(0);
 
