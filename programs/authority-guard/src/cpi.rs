@@ -129,6 +129,28 @@ fn require_token_program(token_program: &Pubkey) -> Result<()> {
     Ok(())
 }
 
+/// Mã `AuthorityType` của SPL Token/Token-2022, và với quyền nằm trong extension: loại extension cùng vị trí
+/// 32 byte authority trong phần dữ liệu của extension (OptionalNonZeroPubkey: toàn số 0 là không có).
+fn token_authority_spec(kind: TokenAuthority) -> (u8, Option<(u16, usize)>) {
+    match kind {
+        TokenAuthority::MintTokens => (0, None),
+        TokenAuthority::FreezeAccount => (1, None),
+        TokenAuthority::PermanentDelegate => (8, Some((EXTENSION_PERMANENT_DELEGATE, 0))),
+        TokenAuthority::CloseMint => (6, Some((3, 0))),
+        TokenAuthority::TransferFeeConfig => (4, Some((1, 0))),
+        TokenAuthority::WithheldWithdraw => (5, Some((1, 32))),
+        TokenAuthority::InterestRate => (7, Some((10, 0))),
+        TokenAuthority::TransferHookProgramId => (10, Some((14, 0))),
+        TokenAuthority::MetadataPointer => (12, Some((18, 0))),
+        TokenAuthority::GroupPointer => (13, Some((20, 0))),
+        TokenAuthority::GroupMemberPointer => (14, Some((22, 0))),
+        TokenAuthority::ScaledUiAmount => (15, Some((25, 0))),
+        TokenAuthority::Pause => (16, Some((26, 0))),
+        TokenAuthority::ConfidentialTransferMint => (9, Some((4, 0))),
+        TokenAuthority::ConfidentialTransferFeeConfig => (11, Some((16, 0))),
+    }
+}
+
 /// Authority hiện tại của một mint. Kiểm owner là token program hợp lệ và mint đã khởi tạo.
 pub fn read_mint_authority(mint: &AccountInfo, kind: TokenAuthority) -> Result<Option<Pubkey>> {
     require_token_program(mint.owner)?;
@@ -140,18 +162,20 @@ pub fn read_mint_authority(mint: &AccountInfo, kind: TokenAuthority) -> Result<O
             && data.len() > ACCOUNT_TYPE_OFFSET
             && data[ACCOUNT_TYPE_OFFSET] == ACCOUNT_TYPE_MINT);
     require!(is_mint_layout && data[45] == 1, GuardError::InvalidTargetAccount);
-    match kind {
-        TokenAuthority::MintTokens => coption(&data, 0),
-        TokenAuthority::FreezeAccount => coption(&data, 46),
-        TokenAuthority::PermanentDelegate => {
+    match (kind, token_authority_spec(kind).1) {
+        (TokenAuthority::MintTokens, _) => coption(&data, 0),
+        (TokenAuthority::FreezeAccount, _) => coption(&data, 46),
+        (_, Some((extension, offset))) => {
             require_keys_eq!(*mint.owner, TOKEN_2022_PROGRAM, GuardError::InvalidTargetAccount);
-            permanent_delegate(&data)
+            extension_authority(&data, extension, offset)
         }
+        (_, None) => err!(GuardError::InvalidTargetAccount),
     }
 }
 
-/// Extension PermanentDelegate của Token-2022: TLV sau byte loại account (165).
-fn permanent_delegate(data: &[u8]) -> Result<Option<Pubkey>> {
+/// Authority nằm trong một extension của mint Token-2022: TLV sau byte loại account (165).
+/// Mint không có extension đó thì báo lỗi: không có quyền để giữ.
+fn extension_authority(data: &[u8], extension: u16, offset: usize) -> Result<Option<Pubkey>> {
     require!(
         data.len() > ACCOUNT_TYPE_OFFSET && data[ACCOUNT_TYPE_OFFSET] == ACCOUNT_TYPE_MINT,
         GuardError::InvalidTargetAccount
@@ -160,14 +184,14 @@ fn permanent_delegate(data: &[u8]) -> Result<Option<Pubkey>> {
     while at + 4 <= data.len() {
         let kind = u16::from_le_bytes([data[at], data[at + 1]]);
         let len = u16::from_le_bytes([data[at + 2], data[at + 3]]) as usize;
-        let value = data.get(at + 4..at + 4 + len).ok_or(GuardError::InvalidTargetAccount)?;
-        if kind == EXTENSION_PERMANENT_DELEGATE {
-            require!(len == 32, GuardError::InvalidTargetAccount);
-            let key = Pubkey::new_from_array(value.try_into().unwrap());
-            return Ok((key != Pubkey::default()).then_some(key));
-        }
         if kind == 0 {
             break;
+        }
+        let value = data.get(at + 4..at + 4 + len).ok_or(GuardError::InvalidTargetAccount)?;
+        if kind == extension {
+            let raw = value.get(offset..offset + 32).ok_or(GuardError::InvalidTargetAccount)?;
+            let key = Pubkey::new_from_array(raw.try_into().unwrap());
+            return Ok((key != Pubkey::default()).then_some(key));
         }
         at += 4 + len;
     }
@@ -175,11 +199,7 @@ fn permanent_delegate(data: &[u8]) -> Result<Option<Pubkey>> {
 }
 
 fn token_authority_code(kind: TokenAuthority) -> u8 {
-    match kind {
-        TokenAuthority::MintTokens => 0,
-        TokenAuthority::FreezeAccount => 1,
-        TokenAuthority::PermanentDelegate => 8,
-    }
+    token_authority_spec(kind).0
 }
 
 fn token_set_authority_ix(

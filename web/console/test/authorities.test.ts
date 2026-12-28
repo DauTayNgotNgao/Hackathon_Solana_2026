@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeMint, readLiveAuthority, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from "@/lib/authorities";
+import { TokenAuthority } from "@/lib/guard";
 import { addressBytes, mint, testRpc, upgradeable } from "./helpers";
 
 const PROGRAM = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
@@ -77,10 +78,10 @@ describe("đọc authority trực tiếp (AC2)", () => {
     });
     const decoded = decodeMint(data)!;
     expect(decoded.permanentDelegate).toBeNull();
-    expect(decoded.otherAuthorities.map((a) => [a.extension, a.holder])).toEqual([
-      ["TransferFeeConfig", KEY_A],
-      ["MintCloseAuthority", KEY_B],
-      ["PausableConfig", KEY_A],
+    expect(decoded.otherAuthorities.map((a) => [a.extension, a.holder, a.authority])).toEqual([
+      ["TransferFeeConfig", KEY_A, TokenAuthority.TransferFeeConfig],
+      ["MintCloseAuthority", KEY_B, TokenAuthority.CloseMint],
+      ["PausableConfig", KEY_A, TokenAuthority.Pause],
     ]);
   });
 

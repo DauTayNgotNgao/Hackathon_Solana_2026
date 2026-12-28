@@ -106,16 +106,32 @@ describe("G7: quyền của mint còn nằm ngoài Guard", () => {
     const live = {
       ...(mintLive(WALLET, OTHER, PDA) as Extract<LiveAuthority, { kind: "mint" }>),
       otherAuthorities: [
-        { extension: "MintCloseAuthority", label: "đóng mint", holder: WALLET },
-        { extension: "PausableConfig", label: "tạm dừng", holder: PDA },
+        { extension: "MintCloseAuthority", label: "đóng mint", holder: WALLET, authority: TokenAuthority.CloseMint },
+        { extension: "PausableConfig", label: "tạm dừng", holder: PDA, authority: TokenAuthority.Pause },
+        { extension: "TokenMetadata", label: "đổi tên", holder: OTHER },
       ],
     };
     const gaps = mintGaps(live, TokenAuthority.MintTokens, PDA);
-    expect(gaps).toHaveLength(2);
+    expect(gaps).toHaveLength(3);
     expect(gaps[0]).toContain(`freeze authority vẫn do ${OTHER}`);
-    expect(gaps[1]).toContain("MintCloseAuthority");
-    // permanent delegate đã ở PDA, PausableConfig cũng ở PDA: không báo.
-    expect(gaps.join(" ")).not.toContain("PausableConfig");
+    // Quyền Guard giữ được: nhắc chuyển thêm. Quyền Guard chưa giữ được: nói rõ.
+    expect(gaps[1]).toMatch(/close authority .* Bảo vệ quyền này/);
+    expect(gaps[2]).toMatch(/Guard chưa giữ được .*TokenMetadata/);
+    // permanent delegate và pause đã ở PDA: không báo.
+    expect(gaps.join(" ")).not.toContain("pause");
+    // Đang chuyển chính quyền đóng mint thì không nhắc lại quyền đó.
+    expect(mintGaps(live, TokenAuthority.CloseMint, PDA).join(" ")).not.toContain("close authority");
+  });
+
+  it("chuyển được quyền đóng mint của Token-2022 (đọc từ extension)", () => {
+    const live = {
+      ...(mintLive(null, null, OTHER) as Extract<LiveAuthority, { kind: "mint" }>),
+      otherAuthorities: [{ extension: "MintCloseAuthority", label: "đóng mint", holder: WALLET, authority: TokenAuthority.CloseMint }],
+    };
+    expect(checkEligibility(live, WALLET, TokenAuthority.CloseMint)).toMatchObject({
+      ok: true, target: { kind: "mint", authorityType: TokenAuthority.CloseMint },
+    });
+    expect(checkEligibility(live, WALLET, TokenAuthority.Pause)).toEqual({ ok: false, reason: "Mint không có pause authority: không có gì để bảo vệ." });
   });
 
   it("program thì không có gì để báo", () => {

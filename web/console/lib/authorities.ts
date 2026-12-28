@@ -2,6 +2,7 @@
  * Đọc authority trực tiếp từ chain (plan mục 4). Tối đa 2 lời gọi `getMultipleAccounts` mỗi lần tra:
  * account đích, rồi `dataSlice` 41 byte của ProgramData nếu là program upgradeable.
  */
+import { TokenAuthority } from "@quantum-exposure/authority-guard-client";
 import { getAddressDecoder, getBase64Encoder, isAddress, type Address } from "@solana/kit";
 import type { CountedRpc } from "./rpc";
 
@@ -72,28 +73,37 @@ const ACCOUNT_TYPE_MINT = 1;
 const EXTENSION_PERMANENT_DELEGATE = 12;
 const NO_KEY = "11111111111111111111111111111111" as Address;
 
-/** Một quyền của mint Token-2022 mà Authority Guard chưa giữ được (security-review.md G7). */
-export type OtherAuthority = { extension: string; label: string; holder: Address };
+/**
+ * Một quyền nằm trong extension của mint Token-2022. `authority` là kiểu quyền tương ứng của Authority Guard;
+ * không có nghĩa là Guard chưa giữ được quyền này (security-review.md G7).
+ */
+export type OtherAuthority = { extension: string; label: string; holder: Address; authority?: TokenAuthority };
 
 /**
  * Extension của mint có authority, theo `ExtensionType` của Token-2022. Mỗi authority là 32 byte
- * (OptionalNonZeroPubkey: toàn số 0 là không có) ở đầu phần dữ liệu của extension.
+ * (OptionalNonZeroPubkey: toàn số 0 là không có), lần lượt từ đầu phần dữ liệu của extension.
  */
-const EXTENSION_AUTHORITIES: Record<number, { extension: string; labels: string[] }> = {
-  1: { extension: "TransferFeeConfig", labels: ["đổi phí chuyển token", "rút phí đã giữ lại"] },
-  3: { extension: "MintCloseAuthority", labels: ["đóng mint khi supply bằng 0, rồi tạo lại mint khác ở cùng địa chỉ"] },
-  4: { extension: "ConfidentialTransferMint", labels: ["đổi cấu hình confidential transfer"] },
-  10: { extension: "InterestBearingConfig", labels: ["đổi lãi suất hiển thị"] },
-  14: { extension: "TransferHook", labels: ["đổi program chạy mỗi lần chuyển token"] },
-  16: { extension: "ConfidentialTransferFee", labels: ["đổi khoá rút phí confidential"] },
-  18: { extension: "MetadataPointer", labels: ["đổi nơi lưu metadata"] },
-  19: { extension: "TokenMetadata", labels: ["đổi tên, ký hiệu, ảnh của token"] },
-  20: { extension: "GroupPointer", labels: ["đổi nơi lưu group"] },
-  21: { extension: "TokenGroup", labels: ["đổi thông tin group"] },
-  22: { extension: "GroupMemberPointer", labels: ["đổi nơi lưu member"] },
-  25: { extension: "ScaledUiAmountConfig", labels: ["đổi hệ số hiển thị số dư"] },
-  26: { extension: "PausableConfig", labels: ["tạm dừng mọi lần chuyển, mint và burn"] },
-  28: { extension: "PermissionedBurn", labels: ["duyệt việc burn token"] },
+const EXTENSION_AUTHORITIES: Record<number, { extension: string; fields: { label: string; authority?: TokenAuthority }[] }> = {
+  1: {
+    extension: "TransferFeeConfig",
+    fields: [
+      { label: "đổi phí chuyển token", authority: TokenAuthority.TransferFeeConfig },
+      { label: "rút phí đã giữ lại", authority: TokenAuthority.WithheldWithdraw },
+    ],
+  },
+  3: { extension: "MintCloseAuthority", fields: [{ label: "đóng mint khi supply bằng 0, rồi tạo lại mint khác ở cùng địa chỉ", authority: TokenAuthority.CloseMint }] },
+  4: { extension: "ConfidentialTransferMint", fields: [{ label: "đổi cấu hình confidential transfer", authority: TokenAuthority.ConfidentialTransferMint }] },
+  10: { extension: "InterestBearingConfig", fields: [{ label: "đổi lãi suất hiển thị", authority: TokenAuthority.InterestRate }] },
+  14: { extension: "TransferHook", fields: [{ label: "đổi program chạy mỗi lần chuyển token", authority: TokenAuthority.TransferHookProgramId }] },
+  16: { extension: "ConfidentialTransferFee", fields: [{ label: "đổi khoá rút phí confidential", authority: TokenAuthority.ConfidentialTransferFeeConfig }] },
+  18: { extension: "MetadataPointer", fields: [{ label: "đổi nơi lưu metadata", authority: TokenAuthority.MetadataPointer }] },
+  19: { extension: "TokenMetadata", fields: [{ label: "đổi tên, ký hiệu, ảnh của token" }] },
+  20: { extension: "GroupPointer", fields: [{ label: "đổi nơi lưu group", authority: TokenAuthority.GroupPointer }] },
+  21: { extension: "TokenGroup", fields: [{ label: "đổi thông tin group" }] },
+  22: { extension: "GroupMemberPointer", fields: [{ label: "đổi nơi lưu member", authority: TokenAuthority.GroupMemberPointer }] },
+  25: { extension: "ScaledUiAmountConfig", fields: [{ label: "đổi hệ số hiển thị số dư", authority: TokenAuthority.ScaledUiAmount }] },
+  26: { extension: "PausableConfig", fields: [{ label: "tạm dừng mọi lần chuyển, mint và burn", authority: TokenAuthority.Pause }] },
+  28: { extension: "PermissionedBurn", fields: [{ label: "duyệt việc burn token" }] },
 };
 
 /** Mint SPL Token / Token-2022, kèm các extension có authority (TLV sau byte loại account ở 165). */
@@ -122,10 +132,10 @@ export function decodeMint(data: Uint8Array): {
       }
       const known = EXTENSION_AUTHORITIES[type];
       if (known) {
-        known.labels.forEach((label, i) => {
+        known.fields.forEach(({ label, authority }, i) => {
           if (length < 32 * (i + 1)) return;
           const holder = readAddress(data, at + 4 + 32 * i);
-          if (holder !== NO_KEY) otherAuthorities.push({ extension: known.extension, label, holder });
+          if (holder !== NO_KEY) otherAuthorities.push({ extension: known.extension, label, holder, authority });
         });
       }
       at += 4 + length;

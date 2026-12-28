@@ -8,6 +8,8 @@ import {
   beforeAfter,
   checkEligibility,
   mintGaps,
+  TOKEN_AUTHORITIES,
+  authorityLabel,
   confirmationCode,
   currentHolder,
   explorerUrl,
@@ -178,9 +180,12 @@ export default function ProtectPage() {
         <input id="guard" value={guard} onChange={(e) => setGuard(e.target.value)} placeholder="Địa chỉ Guard (tạo ở trang Tạo Guard)" />
         <label htmlFor="kind">Nếu là mint, chuyển quyền nào</label>
         <select id="kind" value={authorityType} onChange={(e) => setAuthorityType(Number(e.target.value) as TokenAuthority)}>
-          <option value={TokenAuthority.MintTokens}>Mint authority</option>
-          <option value={TokenAuthority.FreezeAccount}>Freeze authority</option>
-          <option value={TokenAuthority.PermanentDelegate}>Permanent delegate (Token-2022)</option>
+          {TOKEN_AUTHORITIES.map((kind) => (
+            <option key={kind} value={kind}>
+              {authorityLabel(kind)}
+              {kind >= TokenAuthority.PermanentDelegate ? " (Token-2022)" : ""}
+            </option>
+          ))}
         </select>
         <label className="inline">
           <input type="checkbox" checked={useSquads} onChange={(e) => setUseSquads(e.target.checked)} /> Quyền đang ở vault Squads

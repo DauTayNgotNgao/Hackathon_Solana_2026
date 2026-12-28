@@ -49,4 +49,6 @@ pub enum GuardError {
     BufferNotFrozen,
     #[msg("Đọc lại sau CPI: authority chưa đổi như mong đợi")]
     AuthorityNotChanged,
+    #[msg("Thoát lockdown phải kèm operator mới, khác operator hiện tại")]
+    UnlockNeedsNewOperator,
 }

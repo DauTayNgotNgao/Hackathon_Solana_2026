@@ -100,6 +100,8 @@ sinh bằng Codama (`npm run generate`), thêm PDA của Proposal, account phụ
   diễn tập Console với bản build devnet 4/4.
 - [x] T5.6 G7: Console cảnh báo quyền Token-2022 nằm ngoài Guard; G8: kiểm tên trường khoá riêng chặt hơn (28/12/2026).
   Console 72/72, typecheck sạch.
-- [ ] T5.7 G7: cho Guard giữ thêm quyền Token-2022 (trước hết là đóng mint): chờ chốt; cần sửa `TokenAuthority`,
-  `docs/data-contract.md` và bộ giải mã của Watcher.
+- [x] T5.7 G7: Guard giữ thêm 12 quyền extension Token-2022 (28/12/2026, AC16). `docs/data-contract.md` cập nhật;
+  bộ giải mã Watcher cập nhật trên nhánh `feat/watcher-guard-live`.
+- [x] T5.8 G2 ở program: Unlock bắt buộc operator mới (28/12/2026, AC15, lỗi 6023).
+  Test: LiteSVM 42/42; Falcon 7/7; client TS 5/5 (IDL và client sinh lại); Console 73/73; diễn tập devnet 4/4.
 - [ ] T5.5 Review của người có kinh nghiệm, rồi audit trước mainnet.

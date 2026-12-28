@@ -11,7 +11,8 @@ guardian dùng Falcon-512 qua Blueshift Vector có thể huỷ lệnh hoặc b�
 
 Đợt 1 và Đợt 2 xong: `init_guard`, `adopt_program`, `adopt_mint`, `propose`, `approve`, `cancel`, `lockdown`,
 `execute` (kể cả đường nhanh), và mọi hành động: `Noop`, `UpgradeProgram`, `SetProgramAuthority`,
-`SetTokenAuthority` (SPL Token, Token-2022, gồm permanent delegate), `UpdateConfig`, `Unlock`.
+`SetTokenAuthority` (SPL Token, Token-2022, gồm permanent delegate và từ 28/12/2026 mọi quyền extension có
+`SetAuthority`: đóng mint, phí, transfer hook, pause…), `UpdateConfig`, `Unlock` (bắt buộc kèm operator mới).
 Luật huỷ (28/12/2026, AC14): guardian huỷ được mọi đề xuất của operator, nhưng chỉ huỷ được đề xuất guardian do chính
 mình tạo, để một khoá guardian bị lộ không chặn được việc bỏ nó ra. Xem `specs/authority-guard/security-review.md`.
 

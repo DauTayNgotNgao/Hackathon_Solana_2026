@@ -61,6 +61,8 @@ export const AUTHORITY_GUARD_ERROR__MISSING_ACCOUNT = 0x1784; // 6020
 export const AUTHORITY_GUARD_ERROR__BUFFER_NOT_FROZEN = 0x1785; // 6021
 /** AuthorityNotChanged: Đọc lại sau CPI: authority chưa đổi như mong đợi */
 export const AUTHORITY_GUARD_ERROR__AUTHORITY_NOT_CHANGED = 0x1786; // 6022
+/** UnlockNeedsNewOperator: Thoát lockdown phải kèm operator mới, khác operator hiện tại */
+export const AUTHORITY_GUARD_ERROR__UNLOCK_NEEDS_NEW_OPERATOR = 0x1787; // 6023
 
 export type AuthorityGuardError =
   | typeof AUTHORITY_GUARD_ERROR__ACTION_NOT_ALLOWED
@@ -85,7 +87,8 @@ export type AuthorityGuardError =
   | typeof AUTHORITY_GUARD_ERROR__NOT_PENDING
   | typeof AUTHORITY_GUARD_ERROR__OVERFLOW
   | typeof AUTHORITY_GUARD_ERROR__STALE_PROPOSAL
-  | typeof AUTHORITY_GUARD_ERROR__TOO_EARLY;
+  | typeof AUTHORITY_GUARD_ERROR__TOO_EARLY
+  | typeof AUTHORITY_GUARD_ERROR__UNLOCK_NEEDS_NEW_OPERATOR;
 
 let authorityGuardErrorMessages:
   Record<AuthorityGuardError, string> | undefined;
@@ -114,6 +117,7 @@ if (process.env["NODE_ENV"] !== "production") {
     [AUTHORITY_GUARD_ERROR__OVERFLOW]: `Tràn số`,
     [AUTHORITY_GUARD_ERROR__STALE_PROPOSAL]: `Đề xuất thuộc epoch cũ, đã mất hiệu lực`,
     [AUTHORITY_GUARD_ERROR__TOO_EARLY]: `Chưa tới giờ thực thi`,
+    [AUTHORITY_GUARD_ERROR__UNLOCK_NEEDS_NEW_OPERATOR]: `Thoát lockdown phải kèm operator mới, khác operator hiện tại`,
   };
 }
 

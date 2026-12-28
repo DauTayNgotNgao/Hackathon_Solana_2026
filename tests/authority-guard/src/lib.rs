@@ -49,6 +49,7 @@ pub mod err {
     pub const MISSING_ACCOUNT: u32 = 6020;
     pub const BUFFER_NOT_FROZEN: u32 = 6021;
     pub const AUTHORITY_NOT_CHANGED: u32 = 6022;
+    pub const UNLOCK_NEEDS_NEW_OPERATOR: u32 = 6023;
     /// Lỗi của Anchor khi has_one không khớp.
     pub const CONSTRAINT_HAS_ONE: u32 = 2001;
     /// Lỗi của Anchor khi account không đúng địa chỉ yêu cầu.
@@ -114,11 +115,23 @@ pub struct InitGuardParams {
     pub guardian_delay: i64,
 }
 
-#[derive(BorshSerialize, Clone, Copy)]
+#[derive(BorshSerialize, Clone, Copy, Debug)]
 pub enum TokenAuthority {
     MintTokens,
     FreezeAccount,
     PermanentDelegate,
+    CloseMint,
+    TransferFeeConfig,
+    WithheldWithdraw,
+    InterestRate,
+    TransferHookProgramId,
+    MetadataPointer,
+    GroupPointer,
+    GroupMemberPointer,
+    ScaledUiAmount,
+    Pause,
+    ConfidentialTransferMint,
+    ConfidentialTransferFeeConfig,
 }
 
 #[derive(BorshSerialize, Clone, Default)]
@@ -647,6 +660,39 @@ pub fn create_mint(
     put(env, mint, token_program, data, false);
 }
 
+/// Mint Token-2022 với các extension cho trước: (loại extension, dữ liệu thô đúng kích thước).
+pub fn create_mint_2022(env: &mut Env, mint: &Address, mint_authority: Option<&Address>, extensions: &[(u16, Vec<u8>)]) {
+    let mut data = spl_coption(mint_authority);
+    data.extend_from_slice(&0u64.to_le_bytes()); // supply
+    data.push(6); // decimals
+    data.push(1); // is_initialized
+    data.extend_from_slice(&spl_coption(None));
+    data.resize(165, 0);
+    data.push(1); // AccountType::Mint
+    for (kind, value) in extensions {
+        data.extend_from_slice(&kind.to_le_bytes());
+        data.extend_from_slice(&(value.len() as u16).to_le_bytes());
+        data.extend_from_slice(value);
+    }
+    put(env, mint, &addr_of(TOKEN_2022_PROGRAM), data, false);
+}
+
+/// 32 byte authority trong extension `kind` của mint, ở vị trí `offset` của phần dữ liệu.
+pub fn extension_authority(env: &Env, mint: &Address, kind: u16, offset: usize) -> Option<Address> {
+    let d = env.data(mint);
+    let mut at = 166;
+    while at + 4 <= d.len() {
+        let k = u16::from_le_bytes([d[at], d[at + 1]]);
+        let len = u16::from_le_bytes([d[at + 2], d[at + 3]]) as usize;
+        if k == kind {
+            let key: [u8; 32] = d[at + 4 + offset..at + 36 + offset].try_into().unwrap();
+            return (key != [0; 32]).then(|| Address::new_from_array(key));
+        }
+        at += 4 + len;
+    }
+    panic!("mint không có extension {kind}");
+}
+
 /// Đọc lại authority của mint: 0 MintTokens, 1 FreezeAccount, 8 PermanentDelegate.
 pub fn mint_authority(env: &Env, mint: &Address, kind: TokenAuthority) -> Option<Address> {
     let d = env.data(mint);
@@ -663,6 +709,7 @@ pub fn mint_authority(env: &Env, mint: &Address, kind: TokenAuthority) -> Option
             let key: [u8; 32] = d[170..202].try_into().unwrap();
             (key != [0; 32]).then(|| Address::new_from_array(key))
         }
+        _ => panic!("quyền trong extension khác: dùng extension_authority"),
     }
 }
 

@@ -27,7 +27,22 @@ const AUTHORITY_LABEL: Record<TokenAuthority, string> = {
   [TokenAuthority.MintTokens]: "mint authority",
   [TokenAuthority.FreezeAccount]: "freeze authority",
   [TokenAuthority.PermanentDelegate]: "permanent delegate",
+  [TokenAuthority.CloseMint]: "close authority (đóng mint)",
+  [TokenAuthority.TransferFeeConfig]: "transfer fee config authority",
+  [TokenAuthority.WithheldWithdraw]: "withdraw withheld authority",
+  [TokenAuthority.InterestRate]: "interest rate authority",
+  [TokenAuthority.TransferHookProgramId]: "transfer hook authority",
+  [TokenAuthority.MetadataPointer]: "metadata pointer authority",
+  [TokenAuthority.GroupPointer]: "group pointer authority",
+  [TokenAuthority.GroupMemberPointer]: "group member pointer authority",
+  [TokenAuthority.ScaledUiAmount]: "scaled UI amount authority",
+  [TokenAuthority.Pause]: "pause authority",
+  [TokenAuthority.ConfidentialTransferMint]: "confidential transfer authority",
+  [TokenAuthority.ConfidentialTransferFeeConfig]: "confidential transfer fee authority",
 };
+
+/** Mọi kiểu quyền của mint mà Guard giữ được, theo thứ tự hiện trong Console. */
+export const TOKEN_AUTHORITIES = Object.values(TokenAuthority).filter((v): v is TokenAuthority => typeof v === "number");
 
 export function authorityLabel(kind: TokenAuthority): string {
   return AUTHORITY_LABEL[kind];
@@ -41,6 +56,8 @@ function mintHolder(live: Extract<LiveAuthority, { kind: "mint" }>, kind: TokenA
       return live.freezeAuthority;
     case TokenAuthority.PermanentDelegate:
       return live.permanentDelegate;
+    default:
+      return live.otherAuthorities.find((other) => other.authority === kind)?.holder ?? null;
   }
 }
 
@@ -91,7 +108,7 @@ export function checkEligibility(
 
 /**
  * Những quyền khác của mint vẫn nằm ngoài Guard sau lần adopt này (security-review.md G7).
- * Guard chỉ giữ mint, freeze và permanent delegate; các quyền extension khác của Token-2022 thì chưa.
+ * Mỗi quyền phải chuyển riêng. Metadata, group và permissioned burn của Token-2022 thì Guard chưa giữ được.
  */
 export function mintGaps(live: LiveAuthority, authorityType: TokenAuthority, authorityPda: Address): string[] {
   if (live.kind !== "mint") return [];
@@ -104,8 +121,10 @@ export function mintGaps(live: LiveAuthority, authorityType: TokenAuthority, aut
     }
   }
   for (const other of live.otherAuthorities) {
-    if (other.holder === authorityPda) continue;
-    gaps.push(`Guard chưa giữ được quyền ${other.label} (${other.extension}); quyền này vẫn do ${other.holder} giữ.`);
+    if (other.holder === authorityPda || other.authority === authorityType) continue;
+    gaps.push(other.authority === undefined
+      ? `Guard chưa giữ được quyền ${other.label} (${other.extension}); quyền này vẫn do ${other.holder} giữ.`
+      : `${authorityLabel(other.authority)} (${other.label}) vẫn do ${other.holder} giữ. Bảo vệ quyền này bằng một lần chuyển nữa.`);
   }
   return gaps;
 }

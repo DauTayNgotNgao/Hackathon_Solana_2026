@@ -171,7 +171,9 @@
     {
       "name": "cancel",
       "docs": [
-        "Guardian huỷ được mọi đề xuất đang chờ. Operator chỉ huỷ đề xuất của chính mình khi ở Normal."
+        "Guardian huỷ được mọi đề xuất của operator, nhưng với đề xuất của guardian thì chỉ huỷ được đề xuất của chính",
+        "mình: nếu không, một khoá guardian bị lộ huỷ mãi được mọi đề xuất bỏ nó ra (security-review.md G1, AC14).",
+        "Operator chỉ huỷ đề xuất của chính mình khi ở Normal."
       ],
       "discriminator": [
         232,
@@ -576,6 +578,11 @@
       "code": 6022,
       "name": "AuthorityNotChanged",
       "msg": "Đọc lại sau CPI: authority chưa đổi như mong đợi"
+    },
+    {
+      "code": 6023,
+      "name": "UnlockNeedsNewOperator",
+      "msg": "Thoát lockdown phải kèm operator mới, khác operator hiện tại"
     }
   ],
   "types": [
@@ -889,6 +896,10 @@
     },
     {
       "name": "TokenAuthority",
+      "docs": [
+        "Quyền của mint mà Guard giữ được. Thứ tự là một phần của định dạng Proposal: chỉ thêm vào cuối.",
+        "Từ `CloseMint` trở đi là quyền nằm trong extension của Token-2022 (security-review.md G7)."
+      ],
       "type": {
         "kind": "enum",
         "variants": [
@@ -900,6 +911,42 @@
           },
           {
             "name": "PermanentDelegate"
+          },
+          {
+            "name": "CloseMint"
+          },
+          {
+            "name": "TransferFeeConfig"
+          },
+          {
+            "name": "WithheldWithdraw"
+          },
+          {
+            "name": "InterestRate"
+          },
+          {
+            "name": "TransferHookProgramId"
+          },
+          {
+            "name": "MetadataPointer"
+          },
+          {
+            "name": "GroupPointer"
+          },
+          {
+            "name": "GroupMemberPointer"
+          },
+          {
+            "name": "ScaledUiAmount"
+          },
+          {
+            "name": "Pause"
+          },
+          {
+            "name": "ConfidentialTransferMint"
+          },
+          {
+            "name": "ConfidentialTransferFeeConfig"
           }
         ]
       }

@@ -61,12 +61,12 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 | --- | --- | --- | --- |
 | `init_guard` | Người tạo | Có từ 1 đến 5 guardian; threshold hợp lệ; delay nằm trong giới hạn | Tạo Guard và authority PDA |
 | `adopt_program` | Upgrade authority hiện tại | Program đúng loại upgradeable | Authority PDA thành upgrade authority (dùng `SetAuthorityChecked`) |
-| `adopt_mint` | Authority hiện tại của mint | Đúng token program | Authority PDA nhận quyền (MintTokens / FreezeAccount / PermanentDelegate) |
+| `adopt_mint` | Authority hiện tại của mint | Đúng token program; với quyền trong extension: mint Token-2022 có extension đó | Authority PDA nhận quyền (MintTokens / FreezeAccount, và với Token-2022: PermanentDelegate, CloseMint, TransferFeeConfig, WithheldWithdraw, InterestRate, TransferHookProgramId, MetadataPointer, GroupPointer, GroupMemberPointer, ScaledUiAmount, Pause, ConfidentialTransferMint, ConfidentialTransferFeeConfig) |
 | `propose` | Operator (Normal) hoặc guardian (Lockdown) | Hành động thuộc danh sách cho phép | Tạo Proposal, `eta = now + delay` |
 | `approve` | Guardian | Proposal đang chờ; chưa duyệt trước đó | Thêm phiếu |
 | `cancel` | Guardian bất kỳ với đề xuất của operator; guardian chỉ huỷ đề xuất guardian do chính mình tạo; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
 | `lockdown` | Guardian bất kỳ (một người là đủ) | Đang ở Normal | Chuyển sang Lockdown; mọi đề xuất của operator đều không thực thi được nữa |
-| `unlock` | Qua một proposal của guardian | Đủ threshold, quá `guardian_delay` | Về Normal, có thể kèm operator mới |
+| `unlock` | Qua một proposal của guardian | Đủ threshold, quá `guardian_delay`; bắt buộc có operator mới, khác operator hiện tại | Về Normal với operator mới |
 | `execute` | Bất kỳ ai | `now ≥ eta`, đủ phiếu, chế độ vẫn hợp lệ; hoặc đủ điều kiện đường nhanh (5.5) | Thực hiện CPI |
 
 Lý do một guardian là đủ để bật lockdown: lockdown chỉ đóng băng, không chuyển được tài sản.
@@ -125,6 +125,11 @@ Mỗi tiêu chí là một test bắt buộc.
 13. Đường nhanh bị từ chối khi: Guard chỉ có 1 guardian, thiếu dù chỉ một phiếu, hoặc Guard đang Lockdown.
 14. Một guardian không huỷ được đề xuất của guardian khác, nên khi một khoá guardian bị lộ, đủ threshold guardian
     còn lại vẫn bỏ được guardian đó và thoát lockdown. Guardian vẫn huỷ được đề xuất guardian của chính mình.
+15. Đề xuất `Unlock` không có operator mới, hoặc operator mới trùng operator hiện tại, bị từ chối (G2: lockdown thường
+    vì khoá operator bị lộ, nên thoát lockdown phải đổi khoá).
+16. Mọi quyền của mint Token-2022 có `SetAuthority` (đóng mint, phí, lãi suất, transfer hook, metadata/group pointer,
+    scaled UI, pause, confidential transfer) chuyển được vào Guard và ra khỏi Guard qua đề xuất; mint thiếu extension
+    hoặc là SPL Token thì bị từ chối (G7). Metadata, group và permissioned burn chưa hỗ trợ.
 
 Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đảm nhiệm (xem `specs/guard-watcher/`).
 

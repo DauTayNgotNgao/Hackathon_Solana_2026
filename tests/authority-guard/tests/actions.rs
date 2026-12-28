@@ -397,3 +397,88 @@ fn g5_token_account_is_not_taken_for_a_mint() {
     create_mint(&mut f.env, &real, &token_2022(), Some(&owner.pubkey()), None, Some(Some(&owner.pubkey())));
     adopt_mint(&mut f, &real, &owner, &token_2022(), TokenAuthority::MintTokens).unwrap();
 }
+
+// ---------- AC16 (security-review.md G7): quyền trong extension Token-2022 ----------
+
+/// Extension có authority dùng trong test: (quyền, loại extension, vị trí authority, kích thước dữ liệu).
+const EXTENSIONS: [(TokenAuthority, u16, usize, usize); 4] = [
+    (TokenAuthority::CloseMint, 3, 0, 32),
+    (TokenAuthority::WithheldWithdraw, 1, 32, 108),
+    (TokenAuthority::TransferHookProgramId, 14, 0, 64),
+    (TokenAuthority::MetadataPointer, 18, 0, 64),
+];
+
+fn extension_data(owner: &Address, offset: usize, len: usize) -> Vec<u8> {
+    let mut data = vec![0u8; len];
+    data[offset..offset + 32].copy_from_slice(owner.as_ref());
+    data
+}
+
+#[test]
+fn ac16_token_2022_extension_authorities_move_into_guard_and_out_via_proposal() {
+    let mut f = Fixture::new(2, 1);
+    let owner = Keypair::new();
+    let mint = Keypair::new().pubkey();
+    let extensions: Vec<_> = EXTENSIONS.iter().map(|&(_, kind, offset, len)| (kind, extension_data(&owner.pubkey(), offset, len))).collect();
+    create_mint_2022(&mut f.env, &mint, Some(&owner.pubkey()), &extensions);
+
+    for &(authority, kind, offset, _) in &EXTENSIONS {
+        let stranger = Keypair::new();
+        expect_err(adopt_mint(&mut f, &mint, &stranger, &token_2022(), authority), err::NOT_CURRENT_AUTHORITY);
+        adopt_mint(&mut f, &mint, &owner, &token_2022(), authority).unwrap_or_else(|e| panic!("{authority:?}: {e:?}"));
+        assert_eq!(extension_authority(&f.env, &mint, kind, offset), Some(f.authority()), "{authority:?}");
+    }
+
+    // Qua Guard: chuyển quyền đóng mint sang khoá mới, bỏ hẳn quyền metadata pointer.
+    let next = Keypair::new().pubkey();
+    let close = f.operator_propose(Action::SetTokenAuthority {
+        mint: key(&mint), authority_type: TokenAuthority::CloseMint, new_authority: Some(key(&next)),
+    });
+    let drop = f.operator_propose(Action::SetTokenAuthority {
+        mint: key(&mint), authority_type: TokenAuthority::MetadataPointer, new_authority: None,
+    });
+    f.env.warp(OPERATOR_DELAY);
+    let accounts = vec![AccountMeta::new(mint, false), AccountMeta::new_readonly(token_2022(), false)];
+    f.execute_with(&close, accounts.clone(), &[]).unwrap();
+    f.execute_with(&drop, accounts, &[]).unwrap();
+    assert_eq!(extension_authority(&f.env, &mint, 3, 0), Some(next));
+    assert_eq!(extension_authority(&f.env, &mint, 18, 0), None);
+    // Quyền còn lại vẫn ở Guard.
+    assert_eq!(extension_authority(&f.env, &mint, 14, 0), Some(f.authority()));
+}
+
+#[test]
+fn ac16_missing_extension_or_spl_token_is_rejected() {
+    let mut f = Fixture::new(2, 1);
+    let owner = Keypair::new();
+    // Mint Token-2022 không có extension MintCloseAuthority.
+    let mint = Keypair::new().pubkey();
+    create_mint_2022(&mut f.env, &mint, Some(&owner.pubkey()), &[(14, extension_data(&owner.pubkey(), 0, 64))]);
+    expect_err(adopt_mint(&mut f, &mint, &owner, &token_2022(), TokenAuthority::CloseMint), err::INVALID_TARGET_ACCOUNT);
+    // SPL Token không có extension.
+    let spl = Keypair::new().pubkey();
+    create_mint(&mut f.env, &spl, &token(), Some(&owner.pubkey()), None, None);
+    expect_err(adopt_mint(&mut f, &spl, &owner, &token(), TokenAuthority::TransferHookProgramId), err::INVALID_TARGET_ACCOUNT);
+}
+
+#[test]
+fn ac16_more_token_2022_extension_authorities() {
+    let cases: [(TokenAuthority, u16, usize, usize); 8] = [
+        (TokenAuthority::TransferFeeConfig, 1, 0, 108),
+        (TokenAuthority::ConfidentialTransferMint, 4, 0, 65),
+        (TokenAuthority::ConfidentialTransferFeeConfig, 16, 0, 129),
+        (TokenAuthority::InterestRate, 10, 0, 52),
+        (TokenAuthority::GroupPointer, 20, 0, 64),
+        (TokenAuthority::GroupMemberPointer, 22, 0, 64),
+        (TokenAuthority::ScaledUiAmount, 25, 0, 56),
+        (TokenAuthority::Pause, 26, 0, 33),
+    ];
+    for (authority, kind, offset, len) in cases {
+        let mut f = Fixture::new(2, 1);
+        let owner = Keypair::new();
+        let mint = Keypair::new().pubkey();
+        create_mint_2022(&mut f.env, &mint, Some(&owner.pubkey()), &[(kind, extension_data(&owner.pubkey(), offset, len))]);
+        adopt_mint(&mut f, &mint, &owner, &token_2022(), authority).unwrap_or_else(|e| panic!("{authority:?}: {e:?}"));
+        assert_eq!(extension_authority(&f.env, &mint, kind, offset), Some(f.authority()), "{authority:?}");
+    }
+}

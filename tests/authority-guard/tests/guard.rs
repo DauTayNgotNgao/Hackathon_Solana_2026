@@ -161,7 +161,8 @@ fn ac4_lockdown_proposal_needs_threshold() {
     let g1 = f.guardian(1);
     f.lockdown(&g0).unwrap();
 
-    let p = f.propose(&g0, Action::Unlock { new_operator: None }).expect("guardian đề xuất");
+    let new_op = Keypair::new();
+    let p = f.propose(&g0, Action::Unlock { new_operator: Some(key(&new_op.pubkey())) }).expect("guardian đề xuất");
     let view = f.env.proposal(&p);
     assert_eq!((view.by_guardian, view.approvals), (true, 0b001));
     assert_eq!(view.eta, view.created_at + GUARDIAN_DELAY);
@@ -174,8 +175,8 @@ fn ac4_lockdown_proposal_needs_threshold() {
 
     let guard = f.env.guard(&f.guard);
     assert_eq!((guard.mode, guard.mode_epoch), (MODE_NORMAL, 2));
-    // Về Normal thì operator đề xuất lại được.
-    f.operator_propose(noop());
+    // Về Normal thì operator mới đề xuất được.
+    f.propose(&new_op, noop()).expect("operator mới");
 }
 
 #[test]
@@ -490,4 +491,23 @@ fn ac14_any_guardian_still_cancels_operator_proposal() {
     let c = f.guardian(2);
     f.cancel(&p, &c).expect("guardian bất kỳ huỷ đề xuất của operator");
     assert_eq!(f.env.proposal(&p).status, STATUS_CANCELLED);
+}
+
+// ---------- AC15 (security-review.md G2) ----------
+
+#[test]
+fn ac15_unlock_requires_a_new_operator() {
+    let mut f = Fixture::new(2, 1);
+    let g0 = f.guardian(0);
+    f.lockdown(&g0).unwrap();
+    expect_err(f.propose(&g0, Action::Unlock { new_operator: None }).map(|_| ()), err::UNLOCK_NEEDS_NEW_OPERATOR);
+    let same = Action::Unlock { new_operator: Some(key(&f.operator.pubkey())) };
+    expect_err(f.propose(&g0, same).map(|_| ()), err::UNLOCK_NEEDS_NEW_OPERATOR);
+    // Operator mới hợp lệ thì được, và operator cũ hết quyền sau khi thoát lockdown.
+    let new_op = Keypair::new();
+    let p = f.propose(&g0, Action::Unlock { new_operator: Some(key(&new_op.pubkey())) }).unwrap();
+    f.env.warp(GUARDIAN_DELAY);
+    f.execute(&p).unwrap();
+    let old = f.operator.insecure_clone();
+    expect_err(f.propose(&old, noop()).map(|_| ()), err::NOT_OPERATOR);
 }

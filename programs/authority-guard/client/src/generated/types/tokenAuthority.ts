@@ -15,10 +15,26 @@ import {
   type FixedSizeEncoder,
 } from "@solana/kit";
 
+/**
+ * Quyền của mint mà Guard giữ được. Thứ tự là một phần của định dạng Proposal: chỉ thêm vào cuối.
+ * Từ `CloseMint` trở đi là quyền nằm trong extension của Token-2022 (security-review.md G7).
+ */
 export enum TokenAuthority {
   MintTokens,
   FreezeAccount,
   PermanentDelegate,
+  CloseMint,
+  TransferFeeConfig,
+  WithheldWithdraw,
+  InterestRate,
+  TransferHookProgramId,
+  MetadataPointer,
+  GroupPointer,
+  GroupMemberPointer,
+  ScaledUiAmount,
+  Pause,
+  ConfidentialTransferMint,
+  ConfidentialTransferFeeConfig,
 }
 
 export type TokenAuthorityArgs = TokenAuthority;

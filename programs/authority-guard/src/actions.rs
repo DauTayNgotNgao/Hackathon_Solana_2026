@@ -4,11 +4,25 @@ use crate::cpi::{self, ExecAccounts};
 use crate::errors::GuardError;
 use crate::state::{validate_config, Guard, MAX_GUARDIANS, MODE_LOCKDOWN, MODE_NORMAL};
 
+/// Quyền của mint mà Guard giữ được. Thứ tự là một phần của định dạng Proposal: chỉ thêm vào cuối.
+/// Từ `CloseMint` trở đi là quyền nằm trong extension của Token-2022 (security-review.md G7).
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TokenAuthority {
     MintTokens,
     FreezeAccount,
     PermanentDelegate,
+    CloseMint,
+    TransferFeeConfig,
+    WithheldWithdraw,
+    InterestRate,
+    TransferHookProgramId,
+    MetadataPointer,
+    GroupPointer,
+    GroupMemberPointer,
+    ScaledUiAmount,
+    Pause,
+    ConfidentialTransferMint,
+    ConfidentialTransferFeeConfig,
 }
 
 /// Trường nào là None thì giữ nguyên.
@@ -73,16 +87,17 @@ impl Action {
                     by_guardian && guard.mode == MODE_LOCKDOWN,
                     GuardError::ActionNotAllowed
                 );
-                if let Some(op) = new_operator {
-                    validate_config(
-                        op,
-                        guard.active_guardians(),
-                        guard.guardian_threshold,
-                        guard.operator_delay,
-                        guard.guardian_delay,
-                    )?;
-                }
-                Ok(())
+                // Lockdown thường vì khoá operator bị lộ: thoát lockdown phải kèm operator mới (G2, AC15).
+                // Kiểu vẫn là Option để giữ định dạng Proposal; None bị từ chối.
+                let op = new_operator.as_ref().ok_or(GuardError::UnlockNeedsNewOperator)?;
+                require!(*op != guard.operator, GuardError::UnlockNeedsNewOperator);
+                validate_config(
+                    op,
+                    guard.active_guardians(),
+                    guard.guardian_threshold,
+                    guard.operator_delay,
+                    guard.guardian_delay,
+                )
             }
             // Account của program/mint được kiểm lúc execute (buffer kiểm thêm lúc propose, xem lib.rs).
             Action::UpgradeProgram { .. }

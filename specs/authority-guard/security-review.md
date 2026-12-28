@@ -11,12 +11,12 @@ không gửi code ra ngoài (chưa dùng `program_autofixer` của Solana MCP v�
 | # | Mức | Vấn đề | Trạng thái |
 |---|---|---|---|
 | G1 | Cao | Một guardian huỷ được mọi đề xuất, kể cả đề xuất đã đủ threshold, nên một khoá guardian bị lộ có thể khoá cứng Guard vĩnh viễn | **Đã sửa 28/12/2026** (AC14) |
-| G2 | Trung bình | `Unlock` không kèm operator mới thì trả quyền lại cho đúng khoá operator vừa bị lộ | Console chưa có trang Unlock; khi làm thì bắt nhập operator mới. Bắt ở program: chờ chốt |
+| G2 | Trung bình | `Unlock` không kèm operator mới thì trả quyền lại cho đúng khoá operator vừa bị lộ | **Đã sửa 28/12/2026** ở program (AC15): Unlock phải kèm operator mới, khác operator hiện tại |
 | G3 | Trung bình | Upgrade authority của chính program Guard là một khoá | Để sau: audit rồi khoá Guard bất biến (spec mục 7) |
 | G4 | Thấp | Threshold 1 và `guardian_delay` 0: một guardian toàn quyền ngay lập tức khi Lockdown | **Đã xử lý 28/12/2026:** Console cảnh báo, phải tích ô xác nhận mới tạo được |
 | G5 | Thấp (gia cố) | `read_mint_authority` nhận account dài hơn 82 byte của SPL Token (token account) như mint | **Đã sửa 28/12/2026** |
 | G6 | Thông tin | Proposal không bao giờ đóng, rent nằm lại | Chấp nhận cho hackathon |
-| G7 | Trung bình | Guard chỉ giữ mint, freeze, permanent delegate; các quyền extension khác của Token-2022 (đóng mint, pause, transfer hook…) vẫn ở ngoài | **Console cảnh báo từ 28/12/2026.** Cho Guard giữ thêm: chờ chốt |
+| G7 | Trung bình | Guard chỉ giữ mint, freeze, permanent delegate; các quyền extension khác của Token-2022 (đóng mint, pause, transfer hook…) vẫn ở ngoài | **Đã sửa 28/12/2026** (AC16): Guard giữ thêm 12 quyền extension; Console cảnh báo phần còn lại (metadata, group, permissioned burn) |
 | G8 | Thấp | Console chỉ từ chối tên trường khoá riêng khớp đúng, sót `secret_key_hex`, trường trong object con | **Đã sửa 28/12/2026** |
 | G9 | Cao (bên thứ ba) | Vector và verifier Falcon nâng cấp được bằng multisig (Ed25519) của Blueshift; ai nâng cấp được verifier thì giả được guardian | Không vá được phía nhóm. Chấp nhận, nói thẳng trong deck và với giám khảo. Guard Watcher báo E14 khi hai program này bị nâng cấp (nhánh `feat/watcher-guard-live`) |
 | G10 | Thông tin | Threshold guardian cùng bị lộ thì không ai chặn được | Giới hạn chung của multisig; chấp nhận. Khuyên giữ khoá guardian ở nơi và người khác nhau |
@@ -91,6 +91,14 @@ sau CPI. Gia cố: SPL Token đòi `len == 82`; Token-2022 đòi `len == 82` ho�
 - **G9:** đọc trên chain ngày 28/12/2026: upgrade authority của `vector6ET…` và `Fa1con512…` là `EPbSKYg6…` (mainnet) và
   `ALn9B18N…` (devnet), đều là địa chỉ ngoài đường cong do System program giữ, nhiều khả năng là vault Squads (chưa xác minh).
 
+- **G2 ở program:** `Action::Unlock` vẫn là `Option<Pubkey>` để giữ định dạng Proposal, nhưng `None` hoặc trùng
+  operator hiện tại trả lỗi 6023 `UnlockNeedsNewOperator` lúc propose và lúc execute. Cái giá: lockdown bấm nhầm cũng
+  phải đổi khoá operator. Test `ac15_*`; bỏ luật thì test báo lỗi.
+- **G7 ở program:** `TokenAuthority` thêm 12 biến thể ở cuối; `read_mint_authority` đọc authority trong đúng extension
+  (`token_authority_spec` trong cpi.rs), `SetAuthority` dùng mã `AuthorityType` của Token-2022, đọc lại sau CPI như cũ.
+  Cả 12 kiểu và permanent delegate được thử trên Token-2022 thật trong LiteSVM (`ac16_*`). Metadata và group đổi
+  authority bằng lệnh riêng của interface, không qua `SetAuthority`, nên chưa hỗ trợ; permissioned burn mới, chưa thử.
+
 ## Các mục checklist đã soát, không thấy vấn đề
 
 | Mục checklist | Cách Guard xử lý |
@@ -114,7 +122,7 @@ sau CPI. Gia cố: SPL Token đòi `len == 82`; Token-2022 đòi `len == 82` ho�
 
 ## Việc còn lại
 
-1. ~~Sửa G1~~ (xong 28/12/2026). Chốt G2 nếu muốn bắt ở program.
-2. ~~Gia cố G5~~ (xong 28/12/2026). Chốt G7 (Guard giữ thêm quyền Token-2022, nhất là đóng mint).
+1. ~~Sửa G1, G2~~ (xong 28/12/2026).
+2. ~~Gia cố G5, G7~~ (xong 28/12/2026). Còn: quyền metadata/group (cần CPI tới token-metadata interface).
 3. Review của người có kinh nghiệm (mentor) và audit trước mainnet.
 4. Cân nhắc chạy `program_autofixer` của Solana MCP: chỉ khi cả nhóm đồng ý gửi code lên mcp.solana.com.

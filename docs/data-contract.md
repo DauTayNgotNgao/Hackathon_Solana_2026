@@ -90,6 +90,12 @@ Authority PDA: seeds `["authority", guard]`, không có account. Đây là đị
 Tag của `action` (byte 113): 0 `Noop`, 1 `UpgradeProgram`, 2 `SetProgramAuthority`, 3 `SetTokenAuthority`,
 4 `UpdateConfig`, 5 `Unlock`. Chi tiết trường của từng biến thể xem IDL.
 
+`authority_type` của `SetTokenAuthority` (u8, từ 28/12/2026 thêm từ 3 trở đi): 0 `MintTokens`, 1 `FreezeAccount`,
+2 `PermanentDelegate`, 3 `CloseMint`, 4 `TransferFeeConfig`, 5 `WithheldWithdraw`, 6 `InterestRate`,
+7 `TransferHookProgramId`, 8 `MetadataPointer`, 9 `GroupPointer`, 10 `GroupMemberPointer`, 11 `ScaledUiAmount`,
+12 `Pause`, 13 `ConfidentialTransferMint`, 14 `ConfidentialTransferFeeConfig`. Đây là thứ tự của Guard, không phải
+mã `AuthorityType` của Token-2022. Chỉ thêm vào cuối. Mã lỗi mới: 6023 `UnlockNeedsNewOperator`.
+
 Lọc gợi ý cho Watcher: `memcmp` offset 8 = Guard để lấy mọi Proposal của một Guard; `dataSlice` offset 81 dài 32
 đủ đọc epoch, thời gian, phiếu, trạng thái, đường nhanh và giờ thực thi.
 
