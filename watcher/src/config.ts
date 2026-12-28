@@ -35,9 +35,13 @@ export function validateSettings(settings: Settings) {
   }
 }
 
+/** Program hoặc quyền của mint mà Guard giữ, khai báo tay (bổ sung cho tự dò; bắt buộc với quyền trong extension). */
+export type ProtectedSetting = { program: string } | { mint: string; authority?: string };
+
 interface GuardSettings extends AlertConfig {
   address: string;
   guardians: (Routes & { address: string })[];
+  protected?: ProtectedSetting[];
 }
 
 export function guardRouting(config: GuardSettings) {

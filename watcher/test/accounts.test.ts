@@ -79,7 +79,7 @@ it("AC15 hashes the same payload after 37 or 45 bytes and strips only trailing z
 
 it("AC15 validates SPL and Token-2022 base mints and extended permanent delegate", () => {
   const base = mint();
-  expect(decodeMint(base)).toEqual({ supply: 2n ** 63n, decimals: 6, mint: expected, freeze: null, permanent_delegate: null });
+  expect(decodeMint(base)).toEqual({ supply: 2n ** 63n, decimals: 6, mint: expected, freeze: null, permanent_delegate: null, extensions: {} });
   expect(decodeMint({ ...base, owner: target }).mint).toBe(expected);
   base.data[0] = 0;
   base.data[46] = 1;
@@ -200,30 +200,52 @@ it("AC6 reevaluates the expected PDA and preserves the previous slot on decode f
   expect(await drain()).toEqual([expect.stringContaining("E12")]);
 });
 
-it("AC16 E12 matches only verified E5 or E6 for the exact Guard, program, action and slot", async () => {
+it("AC16 E12 matches one verified E5 or E6 UpgradeProgram for the same Guard and program, each used once", async () => {
   const { state, monitor, drain } = await loopback();
-  const execution: Execution = { event: "E5", guard, target, slot: 2n, verified: true, action: "UpgradeProgram" };
-  expect(await monitor.poll(watch)).toBe("baseline");
-  expect(await monitor.poll(watch)).toBe("unchanged");
+  const execution: Execution = { event: "E5", guard, target, index: 7n, verified: true, action: "UpgradeProgram" };
+  expect(await monitor.poll(watch, [])).toBe("baseline");
+  expect(await monitor.poll(watch, [])).toBe("unchanged");
   state.account = loader(3, 2n);
   expect(await monitor.poll(watch, [execution])).toBe("matched");
   state.account = loader(3, 3n);
-  expect(await monitor.poll(watch, [{ ...execution, slot: 3n, event: "E6" }])).toBe("matched");
+  // Cùng một lần thực thi không giải thích được lần nâng cấp thứ hai; một lần E6 khác thì được.
+  expect(await monitor.poll(watch, [execution, { ...execution, index: 8n, event: "E6" }])).toBe("matched");
   expect(await drain()).toEqual([]);
   state.account = loader(3, 4n);
-  const current = { ...execution, slot: 4n };
+  const other = { ...execution, index: 9n };
   expect(await monitor.poll(watch, [
-    execution, { ...current, guard: target }, { ...current, target: guard },
-    { ...current, action: "UpdateConfig" }, { ...current, verified: false },
-    { ...current, event: "E6", target: guard }, { ...current, slot: undefined },
+    execution, { ...other, guard: target }, { ...other, target: guard },
+    { ...other, action: "UpdateConfig" }, { ...other, verified: false },
   ])).toBe("unverified");
   state.account = loader(3, 5n);
-  expect(await monitor.poll(watch)).toBe("unverified");
+  expect(await monitor.poll(watch, [])).toBe("unverified");
   state.account = loader(3, 2n);
-  expect(await monitor.poll(watch)).toBe("stale");
+  expect(await monitor.poll(watch, [])).toBe("stale");
   const alerts = await drain();
   expect(alerts).toHaveLength(2);
   expect(alerts.every((message) => message.includes("E12") && message.includes("chưa xác minh"))).toBe(true);
+});
+
+it("AC6 E11 stays silent when authority left the PDA through an executed Guard proposal, then stops watching", async () => {
+  const { state, monitor, drain } = await loopback();
+  expect(await monitor.poll(watch, [])).toBe("baseline");
+  // Authority mới khác PDA (toàn số 0 → None không dùng; đổi sang khoá `target`).
+  state.account = loader(3, 1n);
+  state.account.data.set(getAddressEncoder().encode(target), 13);
+  const handover: Execution = {
+    event: "E5", guard, target, index: 3n, verified: true, action: "SetProgramAuthority", newAuthority: target,
+  };
+  // Đề xuất trao cho khoá khác thì không giải thích được.
+  expect(await monitor.poll(watch, [{ ...handover, newAuthority: guard }])).toBe("unchanged");
+  expect(await drain()).toEqual([expect.stringContaining("E11")]);
+  state.account = loader(3, 1n);
+  await monitor.poll(watch, []);
+  state.account.data.set(getAddressEncoder().encode(target), 13);
+  const calls = state.calls;
+  expect(await monitor.poll(watch, [handover])).toBe("released");
+  expect(await monitor.poll(watch, [])).toBe("released");
+  expect(state.calls).toBe(calls + 1);
+  expect(await drain()).toEqual([]);
 });
 
 it("AC8 E13 alerts only operator strictly after 15 minutes, resets on recovery and ignores quota", async () => {

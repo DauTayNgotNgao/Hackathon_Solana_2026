@@ -29,6 +29,38 @@ export function decodeBuffer(account: Account) {
   return { authority, payload: bytes.subarray(37) };
 }
 
+/** Quyền trong extension của Token-2022 mà Authority Guard giữ được (G7): tên vai trò theo `TokenAuthority`. */
+export const EXTENSION_ROLES = {
+  close_mint: "CloseMint", transfer_fee_config: "TransferFeeConfig", withheld_withdraw: "WithheldWithdraw",
+  interest_rate: "InterestRate", transfer_hook: "TransferHookProgramId", metadata_pointer: "MetadataPointer",
+  group_pointer: "GroupPointer", group_member_pointer: "GroupMemberPointer", scaled_ui_amount: "ScaledUiAmount",
+  pause: "Pause", confidential_transfer_mint: "ConfidentialTransferMint",
+  confidential_transfer_fee: "ConfidentialTransferFeeConfig",
+} as const;
+export type ExtensionRole = keyof typeof EXTENSION_ROLES;
+
+/** Trường authority của từng extension, theo bộ giải mã của @solana-program/token-2022. */
+const EXTENSION_FIELDS: Record<string, [string, ExtensionRole][]> = {
+  TransferFeeConfig: [["transferFeeConfigAuthority", "transfer_fee_config"], ["withdrawWithheldAuthority", "withheld_withdraw"]],
+  MintCloseAuthority: [["closeAuthority", "close_mint"]],
+  ConfidentialTransferMint: [["authority", "confidential_transfer_mint"]],
+  InterestBearingConfig: [["rateAuthority", "interest_rate"]],
+  TransferHook: [["authority", "transfer_hook"]],
+  ConfidentialTransferFee: [["authority", "confidential_transfer_fee"]],
+  MetadataPointer: [["authority", "metadata_pointer"]],
+  GroupPointer: [["authority", "group_pointer"]],
+  GroupMemberPointer: [["authority", "group_member_pointer"]],
+  ScaledUiAmountConfig: [["authority", "scaled_ui_amount"]],
+  PausableConfig: [["authority", "pause"]],
+};
+const NO_KEY = "11111111111111111111111111111111";
+
+function authorityValue(value: unknown): Address | null {
+  const key = value && typeof value === "object" && "__option" in value
+    ? unwrapOption(value as Parameters<typeof unwrapOption>[0]) : value;
+  return typeof key === "string" && key !== NO_KEY ? key as Address : null;
+}
+
 // The base layout is shared. Extended mints reserve bytes 82..164 before the Mint discriminator.
 function mintExtensions(bytes: Buffer) {
   if (bytes.length < 166 || bytes.length === 355 || bytes[165] !== 1 || bytes.subarray(82, 165).some(Boolean)) {
@@ -36,6 +68,7 @@ function mintExtensions(bytes: Buffer) {
   }
   const seen = new Set<number>();
   let permanentDelegate: Address | null = null;
+  const extensions: Partial<Record<ExtensionRole, Address | null>> = {};
   let offset = 166;
   while (offset < bytes.length) {
     if (bytes[offset] === 0 && !bytes.subarray(offset).some(Boolean)) break;
@@ -48,10 +81,13 @@ function mintExtensions(bytes: Buffer) {
     const [entry, consumed] = getExtensionDecoder().read(bytes.subarray(offset, end), 0);
     if (offset + consumed !== end) throw new Error("Invalid mint extension size");
     if (entry.__kind === "PermanentDelegate") permanentDelegate = entry.delegate;
+    for (const [field, role] of EXTENSION_FIELDS[entry.__kind] ?? []) {
+      extensions[role] = authorityValue((entry as unknown as Record<string, unknown>)[field]);
+    }
     seen.add(kind);
     offset = end;
   }
-  return permanentDelegate;
+  return { permanentDelegate, extensions };
 }
 
 export function decodeMint({ owner, data }: Account) {
@@ -67,7 +103,10 @@ export function decodeMint({ owner, data }: Account) {
   return {
     mint: unwrapOption(mint.mintAuthority),
     freeze: unwrapOption(mint.freezeAuthority),
-    permanent_delegate: bytes.length === 82 ? null : mintExtensions(bytes),
+    ...(() => {
+      const ext = bytes.length === 82 ? undefined : mintExtensions(bytes);
+      return { permanent_delegate: ext?.permanentDelegate ?? null, extensions: ext?.extensions ?? {} };
+    })(),
     supply: mint.supply,
     decimals: mint.decimals,
   };

@@ -125,8 +125,20 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
 - [x] W4.1 Báo khi Vector 2.0 hoặc verifier Falcon-512 bị nâng cấp hoặc đổi upgrade authority (AC21, G9 của Authority Guard).
   `src/dependencies.ts`, `AccountMonitor.pollDependencies`, nối vào `npm run watch` qua `beforeCycle`. Mặc định 10 phút
   một lần, 1 credit mỗi lần (khoảng 4.320 credit/tháng); tắt bằng `watch_dependencies: false`.
-- Ghi chú: E11 và E12 có trong `AccountMonitor` và test, nhưng `npm run watch` chưa gọi chúng cho program/mint của Guard.
-  Cần cấu hình danh sách program/mint được bảo vệ cho từng Guard trước khi nối (việc riêng).
+- Ghi chú (đã xử lý ở W4.3): E11 và E12 trước đây có trong `AccountMonitor` và test nhưng `npm run watch` chưa gọi.
 - [x] W4.2 Giải mã 12 kiểu quyền Token-2022 mới của `SetTokenAuthority` (G7 của Authority Guard, 28/12/2026); kiểu lạ
   vẫn bị từ chối. Ca e2e Unlock kèm operator mới theo luật G2. Vitest 121 đạt; e2e local validator 2/2 với bản build
   devnet mới.
+
+## E11/E12 chạy thật (28/12/2026)
+
+- [x] W4.3 Nối E11/E12 vào `npm run watch` (AC22, AC16 sửa). `src/discovery.ts` tự dò target bằng `getProgramAccountsV2`
+  và đọc danh sách `protected`; `AccountMonitor.pollAll` kiểm theo lô; nhật ký thực thi trong snapshot của Guard giải
+  thích lần chuyển quyền hoặc nâng cấp hợp lệ. Bộ giải mã mint đọc 12 quyền extension mà Guard giữ được. Chính program
+  Guard vào danh sách E14.
+- Credit ước tính: tự dò 7 truy vấn mỗi Guard mỗi ngày (khoảng 210/tháng nếu mỗi truy vấn một trang); kiểm 20 phút một
+  lần tối đa 2 credit (khoảng 4.320/tháng).
+- Test: vitest 126 đạt (có `test/discovery.test.ts`); thử ngược bỏ luật "thực thi hợp lệ" thì 2 test đỏ. E2e local
+  validator 3/3: program giữ ở PDA không báo, program ở khoá lạ báo E11.
+- Còn mở: local validator không có `getProgramAccountsV2` nên phần tự dò mới thử với RPC giả; cần thử trên Helius devnet.
+  Chưa có ca e2e nâng cấp hợp lệ qua Guard (bộ dựng kịch bản chưa có lệnh adopt/upgrade thật).

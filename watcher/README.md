@@ -73,6 +73,10 @@ Ca thứ hai tạo Guard, một đề xuất có sẵn trước khi bot chạy, 
 
 Chạy bot: điền `guard_program`, `poll_seconds` (10–3600, mặc định 120) và `external_usage_file` trong `LOCAL_DIR/watcher/watcher.config.yaml`, đặt biến môi trường RPC và kênh, rồi `npm --prefix watcher run watch`. File `LOCAL_DIR/watcher/<external_usage_file>` ghi credit cả đội đã dùng ngoài bot theo tháng UTC, ví dụ `{"2026-12": 12345}`; thiếu tháng hoặc thiếu file thì bot không gọi RPC.
 
+### Program và mint của Guard (E11, E12)
+
+Bot tự dò program và mint mà mỗi Guard giữ bằng `getProgramAccountsV2` (1 credit/trang) khi khởi động và mỗi ngày một lần, cộng danh sách `protected` của Guard trong cấu hình. Quyền trong extension Token-2022 (ví dụ `CloseMint`, `Pause`) phải khai báo tay vì không lọc được theo byte cố định. Mỗi `account_poll_seconds` (mặc định 1200) bot kiểm mọi target trong tối đa 2 lời gọi: quyền rời Authority PDA mà không có đề xuất đã thực thi tương ứng thì báo E11, program bị nâng cấp không qua Guard thì báo E12. Tắt tự dò bằng `discover_protected: false`. Ca thứ ba của e2e kiểm hai program nạp sẵn trong validator: một ở PDA (không báo), một ở khoá lạ (E11).
+
 ## Khai báo trước
 
 Nguồn tin cậy do người vận hành quản lý là `LOCAL_DIR/watcher/watcher.config.yaml`. Sau khi xác thực người khai bằng quy trình của nhóm, người vận hành ghi `allowed_expecters` và `expectation_approval` gồm actor đã xác thực, approved_at dạng chuỗi giây UTC và sha256 của toàn bộ byte file đã duyệt. Mỗi file thuộc một người khai. Giữ quyền sửa cấu hình riêng với quyền gửi YAML. `loadExpectations(loadConfig())` đọc đúng `LOCAL_DIR/watcher/expectations.yaml`. File đổi dù một byte cần duyệt lại. Sai digest, hết hạn hoặc lỗi đọc giữ nguyên mức cảnh báo.

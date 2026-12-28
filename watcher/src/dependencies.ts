@@ -16,8 +16,13 @@ export async function programDataAddress(program: Address): Promise<Address> {
   return pda;
 }
 
-export async function defaultDependencies(contacts: readonly Contact[]): Promise<Dependency[]> {
+/**
+ * Vector và verifier Falcon, cùng chính program Authority Guard nếu có `guardProgram`: Guard bị nâng cấp thì quyền
+ * của mọi dự án dùng Guard gặp nguy (G3).
+ */
+export async function defaultDependencies(contacts: readonly Contact[], guardProgram?: Address): Promise<Dependency[]> {
   const unique = [...new Map(contacts.map((c) => [`${c.channel}:${c.destination}`, c])).values()];
-  return Promise.all(DEFAULT_DEPENDENCIES.map(async ({ name, program }) =>
+  const list = [...DEFAULT_DEPENDENCIES, ...guardProgram ? [{ name: "Authority Guard", program: guardProgram }] : []];
+  return Promise.all(list.map(async ({ name, program }) =>
     ({ name, program, programData: await programDataAddress(program), contacts: unique })));
 }

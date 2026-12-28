@@ -8,6 +8,12 @@ import { afterAll, describe, expect, it } from "vitest";
 import { watcherDirectory } from "../src/config.js";
 import { decodeGuard, decodeProposal, proposalAddress } from "../src/guard-account.js";
 import { liveBatch, liveSource, pendingAtStart, rpcTransport } from "../src/live.js";
+import { address } from "@solana/kit";
+import { authorityAddress } from "../src/guard-account.js";
+import { configuredWatches } from "../src/discovery.js";
+import { AccountMonitor } from "../src/monitor.js";
+import { MeteredRpc } from "../src/rpc.js";
+import { dispatch } from "../src/store.js";
 import { runCycle, type WatchJob } from "../src/loop.js";
 import { systemClock } from "../src/rpc.js";
 import { WatcherStore } from "../src/store.js";
@@ -173,4 +179,27 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
     await c.propose(guard, 2n, b, { kind: "Unlock", new_operator: (await generateKeyPairSigner()).address });
     expect((await until("E2")).length).toBe(2);
   }, 180_000);
+
+  it("AC6 AC22 checks protected programs over real RPC: PDA-held stays quiet, a foreign key raises E11", async () => {
+    mkdirSync(watcherDirectory(), { recursive: true });
+    const dir = mkdtempSync(join(watcherDirectory(), "test-e2e-protected-"));
+    const store = new WatcherStore(dir);
+    cleanup.push(() => { store.close(); rmSync(dir, { recursive: true }); });
+    const guard = address("SysvarRent111111111111111111111111111111111");
+    const pda = await authorityAddress(GUARD_PROGRAM, guard);
+    expect(pda).toBe("4euYu9EUKzZ7JdZ6okeG75S5DesveLiCBkYJWAtmeZ1r"); // khớp start-validator.sh
+    const rpc = new MeteredRpc(settings, store, () => 0, rpcTransport(url!), systemClock);
+    const monitor = new AccountMonitor(rpc, store, systemClock, { channel: "discord", destination: "ops" });
+    const watches = await configuredWatches(guard, pda, [
+      { program: "52Mx1QZL7qy8gDxRLbkwvJYv9LhKu8XGWJYqBw9iq47i" },
+      { program: "Go9mLhRw1mjq3fyp7mvT1amTBaH1bNbZWfVeF3CcX9a1" },
+    ], [{ channel: "telegram", destination: "guardian" }]);
+    expect(await monitor.pollAll(watches)).toEqual(["baseline", "baseline"]);
+    expect(await monitor.pollAll(watches)).toEqual(["unchanged", "unchanged"]);
+    const sent: string[] = [];
+    await dispatch(store, { telegram: async (_to, m) => { sent.push(m); }, discord: async () => {} }, systemClock.now);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatch(/E11/);
+    expect(sent[0]).toContain("Go9mLhRw1mjq3fyp7mvT1amTBaH1bNbZWfVeF3CcX9a1");
+  });
 });
