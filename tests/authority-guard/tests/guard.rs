@@ -440,3 +440,54 @@ fn proposal_layout_matches_data_contract() {
     assert_eq!(v0.bump, bump);
     assert_eq!(v0.executed_at, 0);
 }
+
+// ---------- AC14 (security-review.md G1) ----------
+
+#[test]
+fn ac14_compromised_guardian_cannot_veto_its_removal() {
+    let mut f = Fixture::new(3, 2);
+    let (a, b, c) = (f.guardian(0), f.guardian(1), f.guardian(2));
+    // Khoá của guardian C bị lộ: kẻ giữ khoá bật lockdown.
+    f.lockdown(&c).unwrap();
+
+    // A và B đề xuất bỏ C. C không huỷ được đề xuất của guardian khác.
+    let keep = vec![key(&a.pubkey()), key(&b.pubkey())];
+    let change = ConfigChange { guardians: Some(keep), ..Default::default() };
+    let remove_c = f.propose(&a, Action::UpdateConfig { change }).unwrap();
+    f.approve(&remove_c, &b).unwrap();
+    expect_err(f.cancel(&remove_c, &c), err::NOT_ALLOWED_TO_CANCEL);
+    f.env.warp(GUARDIAN_DELAY);
+    f.execute(&remove_c).expect("đủ threshold, C không chặn được");
+    assert_eq!(f.env.guard(&f.guard).guardians, vec![a.pubkey(), b.pubkey()]);
+
+    // Rồi mở lockdown với operator mới. C đã bị bỏ nên không huỷ hay lockdown lại được.
+    let new_op = Keypair::new();
+    let unlock = f.propose(&a, Action::Unlock { new_operator: Some(key(&new_op.pubkey())) }).unwrap();
+    f.approve(&unlock, &b).unwrap();
+    expect_err(f.cancel(&unlock, &c), err::NOT_ALLOWED_TO_CANCEL);
+    f.env.warp(GUARDIAN_DELAY);
+    f.execute(&unlock).unwrap();
+    let guard = f.env.guard(&f.guard);
+    assert_eq!((guard.mode, guard.operator), (MODE_NORMAL, new_op.pubkey()));
+    expect_err(f.lockdown(&c), err::NOT_GUARDIAN);
+}
+
+#[test]
+fn ac14_guardian_cancels_only_own_guardian_proposal() {
+    let mut f = Fixture::new(3, 2);
+    let (a, b) = (f.guardian(0), f.guardian(1));
+    f.lockdown(&a).unwrap();
+    let mine = f.propose(&a, noop()).unwrap();
+    expect_err(f.cancel(&mine, &b), err::NOT_ALLOWED_TO_CANCEL);
+    f.cancel(&mine, &a).expect("guardian huỷ đề xuất của chính mình");
+    assert_eq!(f.env.proposal(&mine).status, STATUS_CANCELLED);
+}
+
+#[test]
+fn ac14_any_guardian_still_cancels_operator_proposal() {
+    let mut f = Fixture::new(3, 2);
+    let p = f.operator_propose(noop());
+    let c = f.guardian(2);
+    f.cancel(&p, &c).expect("guardian bất kỳ huỷ đề xuất của operator");
+    assert_eq!(f.env.proposal(&p).status, STATUS_CANCELLED);
+}

@@ -91,7 +91,9 @@ sinh bằng Codama (`npm run generate`), thêm PDA của Proposal, account phụ
 ## Đợt 5: bảo mật
 
 - [x] T5.1 Tự soát theo Security Checklist của skill `solana-dev`. Kết quả 28/12/2026: `security-review.md`.
-- [ ] T5.2 Sửa G1 (một guardian phủ quyết được threshold): chờ chốt thiết kế, sửa spec mục 4 và 7 trước.
+- [x] T5.2 Sửa G1 (một guardian phủ quyết được threshold). Kết quả 28/12/2026: guardian chỉ huỷ được đề xuất của
+  operator và đề xuất guardian do chính mình tạo (spec mục 4, 7, AC14). LiteSVM 37/37 (thêm 3 test `ac14_*`; trả
+  luật cũ thì 2 test báo lỗi); Falcon 7/7; diễn tập Console với bản build devnet 4/4.
 - [ ] T5.3 G2 (Unlock giữ operator cũ) và G4 (threshold 1, guardian_delay 0): cảnh báo ở Console; cân nhắc bắt ở program.
 - [ ] T5.4 Gia cố G5: kiểm độ dài mint chặt hơn.
 - [ ] T5.5 Review của người có kinh nghiệm, rồi audit trước mainnet.

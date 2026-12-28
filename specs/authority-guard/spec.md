@@ -51,7 +51,7 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 ### 5.1 Chế độ
 
 - **Normal:** operator đề xuất, chờ `operator_delay`, rồi thực thi. Guardian có thể huỷ bất kỳ đề
-  xuất nào hoặc bật lockdown.
+  xuất nào của operator hoặc bật lockdown.
 - **Lockdown:** operator mất toàn bộ quyền. Chỉ guardian đề xuất được, cần đủ `guardian_threshold`
   chữ ký và chờ `guardian_delay`. Muốn thoát lockdown cũng phải có đủ threshold guardian.
 
@@ -64,12 +64,16 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 | `adopt_mint` | Authority hiện tại của mint | Đúng token program | Authority PDA nhận quyền (MintTokens / FreezeAccount / PermanentDelegate) |
 | `propose` | Operator (Normal) hoặc guardian (Lockdown) | Hành động thuộc danh sách cho phép | Tạo Proposal, `eta = now + delay` |
 | `approve` | Guardian | Proposal đang chờ; chưa duyệt trước đó | Thêm phiếu |
-| `cancel` | Guardian bất kỳ; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
+| `cancel` | Guardian bất kỳ với đề xuất của operator; guardian chỉ huỷ đề xuất guardian do chính mình tạo; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
 | `lockdown` | Guardian bất kỳ (một người là đủ) | Đang ở Normal | Chuyển sang Lockdown; mọi đề xuất của operator đều không thực thi được nữa |
 | `unlock` | Qua một proposal của guardian | Đủ threshold, quá `guardian_delay` | Về Normal, có thể kèm operator mới |
 | `execute` | Bất kỳ ai | `now ≥ eta`, đủ phiếu, chế độ vẫn hợp lệ; hoặc đủ điều kiện đường nhanh (5.5) | Thực hiện CPI |
 
 Lý do một guardian là đủ để bật lockdown: lockdown chỉ đóng băng, không chuyển được tài sản.
+
+Lý do guardian không huỷ được đề xuất của guardian khác (sửa ngày 28/12/2026, `security-review.md` G1): nếu được,
+một khoá guardian bị lộ sẽ huỷ mãi mọi đề xuất bỏ nó ra hoặc mở lockdown, và threshold mất ý nghĩa. Không đồng ý với
+một đề xuất của guardian thì không bỏ phiếu cho nó.
 Nếu khoá guardian bị trộm kiểu thông thường, kẻ trộm chỉ làm dự án tạm dừng chứ không lấy được quyền.
 
 ### 5.3 Hành động được phép (v0.1)
@@ -119,6 +123,8 @@ Mỗi tiêu chí là một test bắt buộc.
 11. Thay operator hoặc guardian chỉ có hiệu lực sau delay, trừ khi đi đường nhanh.
 12. Đề xuất của operator có đủ phiếu của toàn bộ guardian (từ 2 trở lên) thì thực thi được ngay và ghi `fast_track = true`.
 13. Đường nhanh bị từ chối khi: Guard chỉ có 1 guardian, thiếu dù chỉ một phiếu, hoặc Guard đang Lockdown.
+14. Một guardian không huỷ được đề xuất của guardian khác, nên khi một khoá guardian bị lộ, đủ threshold guardian
+    còn lại vẫn bỏ được guardian đó và thoát lockdown. Guardian vẫn huỷ được đề xuất guardian của chính mình.
 
 Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đảm nhiệm (xem `specs/guard-watcher/`).
 
@@ -132,7 +138,7 @@ Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đ
 | Độ sâu CPI: Vector → Guard → loader | Trung bình | Có test riêng; nếu vượt giới hạn thì đổi thiết kế |
 | Squads Altitude (công bố 7/12/2026) làm việc gần tương tự cho multisig | Sản phẩm | Khác biệt: Guard giữ trực tiếp từng quyền, dùng được với cả ví đơn lẻ, có time lock và lockdown, nối với kết quả Scanner |
 | Bản thân upgrade authority của Guard | Cao | Trên devnet do multisig của đội giữ; về lâu dài phải bất biến sau audit |
-| Khoá guardian bị trộm kiểu thông thường | Trung bình | Lockdown chỉ đóng băng; rút quyền cần đủ threshold |
+| Khoá guardian bị trộm kiểu thông thường | Trung bình | Lockdown chỉ đóng băng; rút quyền cần đủ threshold; guardian bị lộ không huỷ được đề xuất bỏ nó ra (AC14) |
 
 ## 8. Câu hỏi còn mở (cần đội chốt)
 

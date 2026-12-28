@@ -126,20 +126,21 @@ pub mod authority_guard {
         Ok(())
     }
 
-    /// Guardian huỷ được mọi đề xuất đang chờ. Operator chỉ huỷ đề xuất của chính mình khi ở Normal.
+    /// Guardian huỷ được mọi đề xuất của operator, nhưng với đề xuất của guardian thì chỉ huỷ được đề xuất của chính
+    /// mình: nếu không, một khoá guardian bị lộ huỷ mãi được mọi đề xuất bỏ nó ra (security-review.md G1, AC14).
+    /// Operator chỉ huỷ đề xuất của chính mình khi ở Normal.
     pub fn cancel(ctx: Context<Cancel>) -> Result<()> {
         let guard = &ctx.accounts.guard;
         let proposal = &mut ctx.accounts.proposal;
         let signer = ctx.accounts.signer.key();
         require!(proposal.status == STATUS_PENDING, GuardError::NotPending);
+        let is_guardian = guard.guardian_index(&signer).is_some();
+        let by_guardian_allowed = is_guardian && (!proposal.by_guardian || signer == proposal.proposer);
         let by_own_operator = guard.mode == MODE_NORMAL
             && !proposal.by_guardian
             && signer == guard.operator
             && signer == proposal.proposer;
-        require!(
-            guard.guardian_index(&signer).is_some() || by_own_operator,
-            GuardError::NotAllowedToCancel
-        );
+        require!(by_guardian_allowed || by_own_operator, GuardError::NotAllowedToCancel);
         proposal.status = STATUS_CANCELLED;
         Ok(())
     }

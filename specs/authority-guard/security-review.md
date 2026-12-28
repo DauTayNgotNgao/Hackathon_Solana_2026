@@ -10,14 +10,18 @@ không gửi code ra ngoài (chưa dùng `program_autofixer` của Solana MCP v�
 
 | # | Mức | Vấn đề | Trạng thái |
 |---|---|---|---|
-| G1 | Cao | Một guardian huỷ được mọi đề xuất, kể cả đề xuất đã đủ threshold, nên một khoá guardian bị lộ có thể khoá cứng Guard vĩnh viễn | Chờ chốt thiết kế |
+| G1 | Cao | Một guardian huỷ được mọi đề xuất, kể cả đề xuất đã đủ threshold, nên một khoá guardian bị lộ có thể khoá cứng Guard vĩnh viễn | **Đã sửa 28/12/2026** (AC14) |
 | G2 | Trung bình | `Unlock` không kèm operator mới thì trả quyền lại cho đúng khoá operator vừa bị lộ | Chờ chốt; Console nên cảnh báo |
 | G3 | Trung bình | Upgrade authority của chính program Guard là một khoá | Đã có trong spec mục 7 |
 | G4 | Thấp | Threshold 1 và `guardian_delay` 0: một guardian toàn quyền ngay lập tức khi Lockdown | Thiết kế cho phép; Console nên cảnh báo |
 | G5 | Thấp (gia cố) | `read_mint_authority` nhận account dài hơn 82 byte của SPL Token (token account) như mint | Không khai thác được (token program tự kiểm, Guard đọc lại sau CPI); nên siết |
 | G6 | Thông tin | Proposal không bao giờ đóng, rent nằm lại | Chấp nhận cho hackathon |
 
-## G1. Một guardian phủ quyết được cả threshold (Cao)
+## G1. Một guardian phủ quyết được cả threshold (Cao, đã sửa)
+
+**Đã sửa ngày 28/12/2026** theo cách đề xuất bên dưới: spec mục 4 và 7, thêm AC14; `cancel` trong `lib.rs`; 3 test
+`ac14_*` trong `tests/authority-guard/tests/guard.rs`. Trả `cancel` về luật cũ thì 2 trong 3 test báo lỗi. Không đổi
+cấu trúc account; Watcher chỉ đọc `status` nên không ảnh hưởng.
 
 **Code:** `lib.rs` `cancel` cho mọi guardian huỷ mọi đề xuất đang chờ, đúng như spec mục 4 dòng 67 ("Guardian bất kỳ").
 
@@ -91,7 +95,7 @@ sau CPI. Gia cố: SPL Token đòi `len == 82`; Token-2022 đòi `len == 82` ho�
 
 ## Việc còn lại
 
-1. Chốt cách sửa G1 (và G2 nếu muốn bắt ở program), sửa spec, rồi sửa code và test.
+1. ~~Sửa G1~~ (xong 28/12/2026). Chốt G2 nếu muốn bắt ở program.
 2. Gia cố G5.
 3. Review của người có kinh nghiệm (mentor) và audit trước mainnet.
 4. Cân nhắc chạy `program_autofixer` của Solana MCP: chỉ khi cả nhóm đồng ý gửi code lên mcp.solana.com.
