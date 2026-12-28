@@ -87,3 +87,11 @@ sinh bằng Codama (`npm run generate`), thêm PDA của Proposal, account phụ
 Đổi offset `mode` thành 257 thì test layout báo lỗi.
 
 - [ ] T4.3 Đội deploy lên devnet (người làm, không phải AI) và ghi program ID.
+
+## Đợt 5: bảo mật
+
+- [x] T5.1 Tự soát theo Security Checklist của skill `solana-dev`. Kết quả 28/12/2026: `security-review.md`.
+- [ ] T5.2 Sửa G1 (một guardian phủ quyết được threshold): chờ chốt thiết kế, sửa spec mục 4 và 7 trước.
+- [ ] T5.3 G2 (Unlock giữ operator cũ) và G4 (threshold 1, guardian_delay 0): cảnh báo ở Console; cân nhắc bắt ở program.
+- [ ] T5.4 Gia cố G5: kiểm độ dài mint chặt hơn.
+- [ ] T5.5 Review của người có kinh nghiệm, rồi audit trước mainnet.
