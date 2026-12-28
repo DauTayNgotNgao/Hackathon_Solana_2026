@@ -141,4 +141,6 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
 - Test: vitest 126 đạt (có `test/discovery.test.ts`); thử ngược bỏ luật "thực thi hợp lệ" thì 2 test đỏ. E2e local
   validator 3/3: program giữ ở PDA không báo, program ở khoá lạ báo E11.
 - Còn mở: local validator không có `getProgramAccountsV2` nên phần tự dò mới thử với RPC giả; cần thử trên Helius devnet.
-  Chưa có ca e2e nâng cấp hợp lệ qua Guard (bộ dựng kịch bản chưa có lệnh adopt/upgrade thật).
+- [x] W4.4 E2e nâng cấp hợp lệ qua Guard (28/12/2026): test deploy một program nhỏ lên local validator, adopt vào Guard,
+  nâng cấp bằng đề xuất UpgradeProgram (đường nhanh, hai guardian đồng ý), rồi trả quyền bằng SetProgramAuthority. Bot
+  ra "matched" rồi "released", không E11/E12. Thử ngược bỏ phần khớp nâng cấp thì test đỏ ("unverified"). E2e 4/4.

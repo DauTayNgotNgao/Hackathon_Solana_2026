@@ -8,10 +8,13 @@ import {
   signTransactionMessageWithSigners, type Address, type IInstruction, type KeyPairSigner,
 } from "@solana/kit";
 import { authorityAddress, guardAddress, proposalAddress } from "../src/guard-account.js";
+import { programDataAddress } from "../src/dependencies.js";
 
 export const GUARD_PROGRAM = address("AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf");
 const SYSTEM = address("11111111111111111111111111111111");
 const LOADER = address("BPFLoaderUpgradeab1e11111111111111111111111");
+export const RENT = address("SysvarRent111111111111111111111111111111111");
+export const CLOCK = address("SysvarC1ock11111111111111111111111111111111");
 
 const enc = getAddressEncoder();
 const key = (a: Address) => Buffer.from(enc.encode(a));
@@ -120,10 +123,68 @@ export class GuardChain {
       { ...meta(guardian.address, AccountRole.READONLY_SIGNER), signer: guardian } as never], global("lockdown"))]);
   }
 
-  async execute(guard: Address, index: bigint, payer: KeyPairSigner) {
+  /** `writable`/`readonly`: remaining accounts the action needs (the program finds them by address). */
+  async execute(guard: Address, index: bigint, payer: KeyPairSigner, writable: Address[] = [], readonly: Address[] = []) {
     const proposal = await proposalAddress(GUARD_PROGRAM, guard, index);
     await this.send(payer, [ix(GUARD_PROGRAM, [meta(guard, AccountRole.WRITABLE), meta(proposal, AccountRole.WRITABLE),
-      meta(await authorityAddress(GUARD_PROGRAM, guard), AccountRole.READONLY)], global("execute"))]);
+      meta(await authorityAddress(GUARD_PROGRAM, guard), AccountRole.READONLY),
+      ...writable.map((a) => meta(a, AccountRole.WRITABLE)), ...readonly.map((a) => meta(a, AccountRole.READONLY))],
+    global("execute"))]);
+  }
+
+  /** Loader v3 buffer holding `elf`, written by `payer`; authority handed to `authority` at the end if given. */
+  async buffer(payer: KeyPairSigner, elf: Uint8Array, authority?: Address) {
+    const buffer = await generateKeyPairSigner();
+    const space = 37n + BigInt(elf.length);
+    const rent = await this.rpc.getMinimumBalanceForRentExemption(space).send();
+    const signer = { ...meta(payer.address, AccountRole.READONLY_SIGNER), signer: payer } as never;
+    await this.send(payer, [
+      ix(SYSTEM, [{ ...meta(payer.address, AccountRole.WRITABLE_SIGNER), signer: payer } as never,
+        { ...meta(buffer.address, AccountRole.WRITABLE_SIGNER), signer: buffer } as never],
+      Buffer.concat([u32(0), u64(rent), u64(space), key(LOADER)])),
+      ix(LOADER, [meta(buffer.address, AccountRole.WRITABLE), meta(payer.address, AccountRole.READONLY)], u32(0)),
+    ]);
+    const chunk = 900;
+    const writes: Promise<void>[] = [];
+    for (let offset = 0; offset < elf.length; offset += chunk) {
+      const bytes = Buffer.from(elf.subarray(offset, offset + chunk));
+      writes.push(this.send(payer, [ix(LOADER, [meta(buffer.address, AccountRole.WRITABLE), signer],
+        Buffer.concat([u32(1), u32(offset), u64(BigInt(bytes.length)), bytes]))]));
+      if (writes.length === 10) await Promise.all(writes.splice(0));
+    }
+    await Promise.all(writes);
+    if (authority) {
+      await this.send(payer, [ix(LOADER, [meta(buffer.address, AccountRole.WRITABLE), signer,
+        meta(authority, AccountRole.READONLY)], u32(4))]);
+    }
+    return buffer.address;
+  }
+
+  /** Deploys `elf` as an upgradeable program whose upgrade authority is `payer`. */
+  async deploy(payer: KeyPairSigner, elf: Uint8Array) {
+    const buffer = await this.buffer(payer, elf);
+    const program = await generateKeyPairSigner();
+    const programData = await programDataAddress(program.address);
+    const rent = await this.rpc.getMinimumBalanceForRentExemption(36n).send();
+    const signer = { ...meta(payer.address, AccountRole.WRITABLE_SIGNER), signer: payer } as never;
+    await this.send(payer, [
+      ix(SYSTEM, [signer, { ...meta(program.address, AccountRole.WRITABLE_SIGNER), signer: program } as never],
+        Buffer.concat([u32(0), u64(rent), u64(36n), key(LOADER)])),
+      ix(LOADER, [signer, meta(programData, AccountRole.WRITABLE), meta(program.address, AccountRole.WRITABLE),
+        meta(buffer, AccountRole.WRITABLE), meta(RENT, AccountRole.READONLY), meta(CLOCK, AccountRole.READONLY),
+        meta(SYSTEM, AccountRole.READONLY), { ...meta(payer.address, AccountRole.READONLY_SIGNER), signer: payer } as never],
+      Buffer.concat([u32(2), u64(BigInt(elf.length))])),
+    ]);
+    return { program: program.address, programData };
+  }
+
+  /** Current upgrade authority signs to move the program under the Guard (adopt_program). */
+  async adoptProgram(guard: Address, program: Address, current: KeyPairSigner) {
+    await this.send(current, [ix(GUARD_PROGRAM, [meta(guard, AccountRole.READONLY), meta(program, AccountRole.READONLY),
+      meta(await programDataAddress(program), AccountRole.WRITABLE),
+      { ...meta(current.address, AccountRole.READONLY_SIGNER), signer: current } as never,
+      meta(await authorityAddress(GUARD_PROGRAM, guard), AccountRole.READONLY), meta(LOADER, AccountRole.READONLY)],
+    global("adopt_program"))]);
   }
 
   /** An upgrade buffer whose authority is the Guard's Authority PDA ("frozen" as propose requires). */
