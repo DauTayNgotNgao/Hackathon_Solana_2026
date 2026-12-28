@@ -86,7 +86,7 @@ sinh bằng Codama (`npm run generate`), thêm PDA của Proposal, account phụ
 `proposalState`. 5/5 test Vitest đạt trên LiteSVM npm (chạy trong WSL vì LiteSVM npm không có bản Windows).
 Đổi offset `mode` thành 257 thì test layout báo lỗi.
 
-- [ ] T4.3 Đội deploy lên devnet (người làm, không phải AI) và ghi program ID.
+- [x] T4.3 Deploy lên devnet ngày 28/12/2026 (Hưng yêu cầu AI chạy): program ID `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf`, slot 538092216, upgrade authority là ví deployer `3dXBR9b1…`. Chi tiết trong README mục Devnet.
 
 ## Đợt 5: bảo mật
 
