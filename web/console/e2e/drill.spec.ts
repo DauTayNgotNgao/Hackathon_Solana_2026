@@ -1,4 +1,4 @@
-// C10: E2E diễn tập trên local validator (Guard build devnet, Vector, verifier Falcon thật), ví giả Wallet Standard.
+// C10, C11: E2E diễn tập trên local validator (Guard build devnet, Vector, verifier Falcon thật), ví giả Wallet Standard.
 // Cần validator đang chạy (e2e/start-validator.sh) và trang build với NEXT_PUBLIC_ACTION_RPC trỏ vào nó (npm run e2e).
 import { generateKeyPairSync } from "node:crypto";
 import { expect, test } from "@playwright/test";
@@ -29,9 +29,12 @@ test("diễn tập: kẻ tấn công bị chặn sau khi guardian Falcon lockdow
   await page.addInitScript(fakeWalletScript({ pkcs8, publicKey: raw, address, rpc: RPC, chain: "solana:devnet" }));
   await page.goto("/drill/");
 
-  await expect(page.getByText("✓ Tài khoản Vector của khoá demo")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("✗")).toHaveCount(0);
+  // Devnet mới chưa có tài khoản Vector demo: tạo bằng nút của trang, giao dịch v1 (C11).
+  await expect(page.getByText("✗ Tài khoản Vector của khoá demo")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "E2E Wallet" }).click();
+  await page.getByRole("button", { name: /Tạo tài khoản Vector demo/ }).click();
+  await expect(page.getByText("✓ Tài khoản Vector của khoá demo")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("✗")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Chuẩn bị" }).click();
   await expect(page.getByText(/^Guard .* · Mint /)).toBeVisible({ timeout: 60_000 });

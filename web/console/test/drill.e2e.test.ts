@@ -8,9 +8,9 @@ import {
   createTransactionMessage,
   generateKeyPairSigner,
   getAddressEncoder,
-  getProgramDerivedAddress,
   lamports,
   pipe,
+  setTransactionMessageConfig,
   setTransactionMessageFeePayerSigner,
   signTransactionMessageWithSigners,
   getTransactionEncoder,
@@ -18,7 +18,6 @@ import {
   type Instruction,
   type KeyPairSigner,
 } from "@solana/kit";
-import { sha256 } from "@noble/hashes/sha2.js";
 import {
   AUTHORITY_GUARD_PROGRAM_ADDRESS,
   MODE_LOCKDOWN,
@@ -31,11 +30,10 @@ import {
   VECTOR_PROGRAM,
   buildAttackExecute,
   buildAttackProposal,
+  buildDemoVectorInitialize,
   buildDrillSetup,
   buildGuardianLockdown,
-  hexToBytes,
 } from "@/lib/drill";
-import { DEMO_IDENTITY_HEX } from "@/lib/drill-key";
 
 const FIXTURES = process.env.DRILL_FIXTURES;
 const START = 1_800_000_000n;
@@ -63,6 +61,24 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
     return { code: typeof inner?.code === "number" ? inner.code : -1, size, logs: result.meta().prettyLogs() };
   }
 
+  /** Giao dịch v1 (SIMD-0385): hạn mức nằm trong message config, không có lệnh ComputeBudget. */
+  async function sendV1(instructions: Instruction[]): Promise<{ code: number | null; size: number; logs: string }> {
+    const tx = await pipe(
+      createTransactionMessage({ version: 1 }),
+      (m) => setTransactionMessageFeePayerSigner(wallet, m),
+      (m) => svm.setTransactionMessageLifetimeUsingLatestBlockhash(m),
+      (m) => appendTransactionMessageInstructions(instructions, m),
+      (m) => setTransactionMessageConfig({ computeUnitLimit: 400_000, loadedAccountsDataSizeLimit: 256 * 1024 }, m as never),
+      (m) => signTransactionMessageWithSigners(m as never),
+    );
+    const size = getTransactionEncoder().encode(tx as never).length;
+    const result = svm.sendTransaction(tx);
+    svm.expireBlockhash();
+    if (!(result instanceof mod.FailedTransactionMetadata)) return { code: null, size, logs: "" };
+    const inner = result.err().err?.();
+    return { code: typeof inner?.code === "number" ? inner.code : -1, size, logs: result.meta().prettyLogs() };
+  }
+
   async function setupWorld() {
     mod = await import("litesvm");
     svm = new mod.LiteSVM();
@@ -75,29 +91,15 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
     wallet = await generateKeyPairSigner();
     svm.airdrop(wallet.address, lamports(10_000_000_000n));
 
-    // Tài khoản Vector của khoá demo, như sau Initialize (đội tạo một lần trên devnet bằng giao dịch V1).
-    const identity = hexToBytes(DEMO_IDENTITY_HEX);
-    const enc = getAddressEncoder();
-    const seed = sha256(new Uint8Array([...enc.encode(FALCON_VERIFIER), ...identity]));
-    const [vector, bump] = await getProgramDerivedAddress({ programAddress: VECTOR_PROGRAM, seeds: ["vector", seed] });
-    expect(vector).toBe(DEMO_GUARDIAN);
-    const [, systemBump] = await getProgramDerivedAddress({ programAddress: VECTOR_PROGRAM, seeds: [enc.encode(vector)] });
-    const data = new Uint8Array(112 + identity.length);
-    data.fill(7, 0, 32); // nonce
-    data.set(seed, 32);
-    data.set(enc.encode(FALCON_VERIFIER), 64);
-    data[104] = bump;
-    data[105] = systemBump;
-    new DataView(data.buffer).setUint16(106, identity.length, true);
-    data.set(identity, 112);
-    svm.setAccount({
-      address: DEMO_GUARDIAN,
-      lamports: lamports(100_000_000n),
-      programAddress: VECTOR_PROGRAM,
-      executable: false,
-      space: BigInt(data.length),
-      data,
-    });
+    // Tài khoản Vector của khoá demo: tạo bằng lệnh Initialize thật trong giao dịch v1, như Console làm trên devnet (C11).
+    const created = await sendV1(buildDemoVectorInitialize(wallet.address));
+    expect(created.code, created.logs).toBeNull();
+    expect(created.size).toBeGreaterThan(1232);
+    expect(created.size).toBeLessThanOrEqual(4096);
+    const account = svm.getAccount(DEMO_GUARDIAN);
+    expect(account.programAddress ?? account.owner).toBe(VECTOR_PROGRAM);
+    expect(account.data.length).toBe(112 + 1024);
+    console.info(`[drill] tạo tài khoản Vector demo bằng giao dịch v1: ${created.size} byte`);
   }
 
   const nonceOf = () => new Uint8Array(svm.getAccount(DEMO_GUARDIAN).data.slice(0, 32));

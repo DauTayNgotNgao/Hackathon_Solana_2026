@@ -7,6 +7,7 @@ import { explorerUrl } from "@/lib/protect";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation } from "@/lib/send";
 import { WithSigner, useWalletAccount } from "../../wallet";
+import { GuardianAccounts } from "./guardian-accounts";
 
 type Created = { guard: Address; authority: Address; signature: string };
 
@@ -87,6 +88,8 @@ export default function NewGuardPage() {
         Guard giữ quyền thay bạn. Lệnh của operator phải chờ hết time lock; trong lúc đó guardian (khoá hậu lượng tử
         Falcon-512 qua Vector) có thể huỷ lệnh hoặc khoá Guard.
       </p>
+
+      <GuardianAccounts rpc={rpc} account={account} onUse={(addresses) => setGuardians(addresses.join("\n"))} />
 
       <section className="card">
         <label htmlFor="operator">Operator</label>

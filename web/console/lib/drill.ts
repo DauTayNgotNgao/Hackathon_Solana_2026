@@ -34,7 +34,7 @@ import { getInitializeMint2Instruction, TOKEN_PROGRAM_ADDRESS } from "@solana-pr
 import { falcon512 } from "@noble/post-quantum/falcon.js";
 import { sha256, sha512 } from "@noble/hashes/sha2.js";
 import { PublicKey, TransactionInstruction } from "@solana/web3.js";
-import { DEFAULT_VALID_SLOTS, execute as vectorExecute, vector, verifierKey } from "@blueshift-gg/vector";
+import { DEFAULT_VALID_SLOTS, execute as vectorExecute, vector } from "@blueshift-gg/vector";
 import {
   executeRemainingAccounts,
   findProposalPda,
@@ -47,24 +47,18 @@ import {
 import { DEMO_IDENTITY_HEX, DEMO_PUBLIC_KEY_SHA256, DEMO_SEED_LABEL, DEMO_VECTOR_ADDRESS } from "./drill-key";
 import { buildAdoptMint, buildInitGuard, authorityPdaOf, TokenAuthority } from "./guard";
 import type { CountedRpc } from "./rpc";
+import { FALCON_VERIFIER, VECTOR_PROGRAM, buildVectorInitialize, falconVectorKey, fromWeb3, hexToBytes } from "./vector-account";
 
-export const VECTOR_PROGRAM = address("vector6ET6FCE7SuVSX4sySruk7LmVKbgrHKfGZMeny");
-export const FALCON_VERIFIER = address("Fa1con512JSkR6QYzxz7Sm3GVs6ETLwoSyexMSrMcHMb");
+export { FALCON_VERIFIER, VECTOR_PROGRAM, hexToBytes };
+
 export const DEMO_GUARDIAN = address(DEMO_VECTOR_ADDRESS);
 /** Cần bản build `--features devnet` của Guard (time lock tối thiểu 60 giây). */
 export const DRILL_OPERATOR_DELAY = 60n;
 /** Rent-exempt cho mint 82 byte: (82 + 128) × 6.960 lamport. */
 export const MINT_RENT = 1_461_600n;
-const FALCON_SIGNATURE_LEN = 666;
 
 /** Địa chỉ "ví kẻ tấn công": cố định, không ai giữ khoá (SHA-256 của một nhãn). */
 export const ATTACKER = getAddressDecoder().decode(sha256(new TextEncoder().encode("quantum-exposure:drill:attacker")));
-
-export function hexToBytes(hex: string): Uint8Array {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
-  return out;
-}
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -82,19 +76,12 @@ export function demoFalconKeys(): { publicKey: Uint8Array; secretKey: Uint8Array
 
 /** Khoá Vector của khoá demo: verifier Falcon-512, identity 1.024 byte, chữ ký nén đệm tới 666 byte. */
 export function demoVectorKey() {
-  return verifierKey({
-    verifier: new PublicKey(FALCON_VERIFIER),
-    identity: hexToBytes(DEMO_IDENTITY_HEX),
-    signatureLength: FALCON_SIGNATURE_LEN,
-    encode: (_update, signature) => {
-      if (signature.length <= 41 || signature.length > FALCON_SIGNATURE_LEN || signature[0] !== 0x39) {
-        throw new Error("Không phải chữ ký Falcon-512 dạng nén.");
-      }
-      const padded = new Uint8Array(FALCON_SIGNATURE_LEN);
-      padded.set(signature);
-      return padded;
-    },
-  });
+  return falconVectorKey(hexToBytes(DEMO_IDENTITY_HEX));
+}
+
+/** Lệnh tạo tài khoản Vector demo trên mạng chưa có (giao dịch v1, ví trả phí). */
+export function buildDemoVectorInitialize(payer: Address): Instruction[] {
+  return buildVectorInitialize(hexToBytes(DEMO_IDENTITY_HEX), payer);
 }
 
 export type DrillReadiness = {
@@ -188,23 +175,6 @@ function toWeb3(ix: Instruction): TransactionInstruction {
     })),
     data: new Uint8Array(ix.data ?? []),
   });
-}
-
-function fromWeb3(ix: TransactionInstruction): Instruction {
-  return {
-    programAddress: address(ix.programId.toBase58()),
-    accounts: ix.keys.map((k) => ({
-      address: address(k.pubkey.toBase58()),
-      role: k.isSigner
-        ? k.isWritable
-          ? AccountRole.WRITABLE_SIGNER
-          : AccountRole.READONLY_SIGNER
-        : k.isWritable
-          ? AccountRole.WRITABLE
-          : AccountRole.READONLY,
-    })),
-    data: new Uint8Array(ix.data),
-  };
 }
 
 /**

@@ -27,6 +27,7 @@ function install(args: { pkcs8: number[]; publicKey: number[]; address: string; 
   const keyPromise = crypto.subtle.importKey("pkcs8", new Uint8Array(args.pkcs8), { name: "Ed25519" }, false, ["sign"]);
 
   async function signWire(wire: Uint8Array): Promise<Uint8Array> {
+    if (wire[0] === 0x81) return signV1(wire);
     const count = wire[0];
     if (count >= 0x80) throw new Error("ví giả: quá nhiều chữ ký");
     const message = wire.subarray(1 + 64 * count);
@@ -37,6 +38,19 @@ function install(args: { pkcs8: number[]; publicKey: number[]; address: string; 
     const signature = new Uint8Array(await crypto.subtle.sign("Ed25519", await keyPromise, new Uint8Array(message)));
     const signed = new Uint8Array(wire);
     signed.set(signature, 1);
+    return signed;
+  }
+
+  // Giao dịch v1 (SIMD-0385): version (0x81) | header(3) | config mask(4) | lifetime(32) | số lệnh(1) | số khoá(1) |
+  // khoá... | ... | chữ ký ở cuối (số chữ ký = header[0]). Ví ký phần trước các chữ ký, ở vị trí fee payer (khoá đầu).
+  async function signV1(wire: Uint8Array): Promise<Uint8Array> {
+    const count = wire[1];
+    const messageEnd = wire.length - 64 * count;
+    const firstKey = wire.subarray(42, 74);
+    if (b64(firstKey) !== b64(new Uint8Array(args.publicKey))) throw new Error("ví giả: fee payer v1 không phải ví này");
+    const signature = new Uint8Array(await crypto.subtle.sign("Ed25519", await keyPromise, new Uint8Array(wire.subarray(0, messageEnd))));
+    const signed = new Uint8Array(wire);
+    signed.set(signature, messageEnd);
     return signed;
   }
 
@@ -59,13 +73,13 @@ function install(args: { pkcs8: number[]; publicKey: number[]; address: string; 
       "standard:events": { version: "1.0.0", on: () => () => {} },
       "solana:signTransaction": {
         version: "1.0.0",
-        supportedTransactionVersions: ["legacy", 0],
+        supportedTransactionVersions: ["legacy", 0, 1],
         signTransaction: async (...inputs: Array<{ transaction: Uint8Array }>) =>
           Promise.all(inputs.map(async (i) => ({ signedTransaction: await signWire(i.transaction) }))),
       },
       "solana:signAndSendTransaction": {
         version: "1.0.0",
-        supportedTransactionVersions: ["legacy", 0],
+        supportedTransactionVersions: ["legacy", 0, 1],
         signAndSendTransaction: async (...inputs: Array<{ transaction: Uint8Array }>) =>
           Promise.all(
             inputs.map(async (i) => {

@@ -78,6 +78,22 @@ File chỉ có dữ liệu công khai on-chain và nhãn dự án.
 - Tài khoản Vector demo phải tạo trước một lần: lệnh `Initialize` với identity 1.024 byte nặng khoảng 1.297 byte, vượt
   giới hạn giao dịch thường (1.232), nên cần giao dịch V1 (SIMD-0385), ví chưa hỗ trợ.
 
+## 4d. Tài khoản Vector của guardian, giao dịch v1 (C11)
+
+- Spec mục 3: Console chỉ nhận **khoá công khai** của guardian rồi dựng giao dịch tạo tài khoản Vector. Đầu vào là file
+  `<tên>.pub.json` do `falcon-keygen` in ra (`identity_hex`, `vector_address`, `verifier`). Console tính lại địa chỉ
+  Vector từ identity; khác `vector_address` thì từ chối. File có trường nào giống khoá riêng thì từ chối luôn.
+- Lệnh `Initialize` của Vector 2.0 với identity Falcon 1.024 byte nặng khoảng 1.297 byte: vượt 1.232 byte, nên phải
+  dùng **giao dịch v1** (SIMD-0385, tối đa 4.096 byte; đã bật trên devnet và mainnet, feature `txv1aq4…`). Ai trả phí
+  cũng được; guardian không cần ký.
+- `lib/send.ts` nhận `version: 0 | 1`. Với v1: không dùng lệnh ComputeBudget; đặt `computeUnitLimit` và
+  `loadedAccountsDataSizeLimit` bằng bộ ước lượng của kit (một lần mô phỏng, 1 credit), làm tròn data size lên bội
+  32 KiB; gửi qua ví.
+- Chỉ dùng v1 khi ví báo hỗ trợ (`supportedTransactionVersions` của `solana:signAndSendTransaction` có `1`). Ví chưa
+  hỗ trợ thì báo rõ và không gửi (giao dịch không vừa v0). Các giao dịch khác (lockdown 1.071 byte) giữ v0.
+- Nơi dùng: trang Tạo Guard (tạo tài khoản Vector cho từng guardian, kiểm 1 credit xem đã có chưa) và trang diễn tập
+  (nút tạo tài khoản Vector demo khi devnet chưa có).
+
 ## 5. Kiểm thử
 
 - E2E (C10): `e2e/start-validator.sh` chạy `solana-test-validator` nạp ba program và tài khoản Vector demo

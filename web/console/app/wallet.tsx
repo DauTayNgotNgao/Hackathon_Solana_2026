@@ -5,6 +5,8 @@
  */
 import { useWalletAccountTransactionSendingSigner } from "@solana/react";
 import { useConnect, useDisconnect, useWallets, type UiWallet, type UiWalletAccount } from "@wallet-standard/react";
+import { getWalletAccountFeature } from "@wallet-standard/ui-features";
+import { walletSupportsV1 } from "@/lib/send";
 import type { Address, TransactionSendingSigner } from "@solana/kit";
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
@@ -25,6 +27,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
 export function useWalletAccount(): UiWalletAccount | null {
   return useContext(WalletContext).account;
+}
+
+/** Ví đang kết nối có gửi được giao dịch v1 (SIMD-0385) không. */
+export function useWalletSupportsV1(): boolean {
+  const account = useContext(WalletContext).account;
+  if (!account || !account.features.includes("solana:signAndSendTransaction")) return false;
+  try {
+    return walletSupportsV1(getWalletAccountFeature(account, "solana:signAndSendTransaction"));
+  } catch {
+    return false;
+  }
 }
 
 export function useWalletAddress(): Address | null {

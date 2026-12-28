@@ -28,3 +28,12 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
   chỉ tài khoản demo (`4x98yVJe…`, Rust `find_vector_pda` và script JS cho cùng kết quả), thêm `validUntil`. Test
   diễn tập LiteSVM chạy với `.so` dump từ devnet: 4/4 (thêm ca chữ ký quá hạn bị từ chối). E2E Playwright trên local
   validator: 1/1. Unit test 58/58. Còn chặn devnet: deploy Guard (T4.3) và tạo tài khoản Vector demo (cần giao dịch v1).
+- [x] C11 Tạo tài khoản Vector cho guardian bằng giao dịch v1 (plan mục 4d): đọc `pub.json`, kiểm địa chỉ, dựng
+  `Initialize`, gửi v1 khi ví hỗ trợ; nút tạo tài khoản demo ở trang diễn tập. Test: đơn vị (parse, địa chỉ, cỡ
+  giao dịch v1), LiteSVM tạo tài khoản demo bằng giao dịch v1 thật thay cho tài khoản dựng sẵn.
+  Kết quả 28/12/2026: `lib/vector-account.ts` (đọc `pub.json`, tính lại địa chỉ, từ chối file có trường khoá riêng,
+  dựng `Initialize`); `lib/send.ts` gửi v1 với hạn mức ước lượng bằng một lần mô phỏng; `useWalletSupportsV1` đọc
+  `supportedTransactionVersions` của ví. Trang Tạo Guard có mục tài khoản Vector của guardian; trang diễn tập có nút tạo
+  tài khoản demo. `Initialize` của khoá Falcon: hơn 1.232 byte ở v0, 1.309 byte ở v1. Unit test 65/65; LiteSVM với
+  `.so` từ devnet 4/4, tài khoản demo tạo bằng giao dịch v1 thật; E2E Playwright 1/1: validator không bơm sẵn tài
+  khoản demo, ví giả (hỗ trợ v1) bấm nút tạo rồi chạy trọn diễn tập. Chưa thử ví thật (Phantom, Solflare) với v1.

@@ -13,6 +13,7 @@ import {
   buildAttackProposal,
   buildDrillSetup,
   buildGuardianLockdown,
+  buildDemoVectorInitialize,
   checkReadiness,
   readDemoNonce,
   simulate,
@@ -22,8 +23,8 @@ import {
 import { TokenAuthority, nextGuardId } from "@/lib/guard";
 import { explorerUrl, verifyProtected, type Verification } from "@/lib/protect";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
-import { sendWithWallet, waitForConfirmation } from "@/lib/send";
-import { WithSigner, useWalletAccount } from "../wallet";
+import { sendWithWallet, waitForConfirmation, type TxVersion } from "@/lib/send";
+import { WithSigner, useWalletAccount, useWalletSupportsV1 } from "../wallet";
 
 type World = { guard: Address; authority: Address; mint: Address };
 
@@ -40,6 +41,7 @@ function short(address: string) {
 
 export default function DrillPage() {
   const account = useWalletAccount();
+  const canSendV1 = useWalletSupportsV1();
   const meter = useMemo(() => new CreditMeter({ name: "action", budget: DEFAULT_BUDGET }), []);
   const rpc = useMemo(() => createCountedRpc(ACTION_RPC_URL, meter), [meter]);
 
@@ -90,13 +92,20 @@ export default function DrillPage() {
     }
   }
 
-  async function sendAndConfirm(signer: TransactionSendingSigner, instructions: Instruction[]) {
+  async function sendAndConfirm(signer: TransactionSendingSigner, instructions: Instruction[], version: TxVersion = 0) {
     setStatus("Mời ký trong ví…");
-    const signature = await sendWithWallet(rpc, signer, instructions);
+    const signature = await sendWithWallet(rpc, signer, instructions, version);
     setStatus("Đang chờ xác nhận…");
     const result = await waitForConfirmation(rpc, signature);
     if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
   }
+
+  // Tạo tài khoản Vector của khoá demo: lệnh Initialize khoảng 1.297 byte, chỉ vừa giao dịch v1. Ví chỉ trả phí.
+  const createDemoAccount = (signer: TransactionSendingSigner) =>
+    run("Đang tạo tài khoản Vector demo…", async () => {
+      await sendAndConfirm(signer, buildDemoVectorInitialize(signer.address), 1);
+      await refreshReadiness();
+    });
 
   const setup = (signer: TransactionSendingSigner) =>
     run("Đang chuẩn bị…", async () => {
@@ -168,9 +177,27 @@ export default function DrillPage() {
         )}
         {readiness && !ready && (
           <p className="meta">
-            Chưa đủ để diễn tập. Program Vector phải được deploy lên devnet, và tài khoản Vector của khoá demo (
-            {short(DEMO_GUARDIAN)}) phải được tạo một lần bằng giao dịch V1.
+            Chưa đủ để diễn tập. Cần program Guard, Vector 2.0 và verifier Falcon trên devnet, và tài khoản Vector của khoá
+            demo ({short(DEMO_GUARDIAN)}), tạo một lần bằng giao dịch v1.
           </p>
+        )}
+        {readiness && readiness.vectorProgram && readiness.falconVerifier && !readiness.demoGuardian && account && (
+          <WithSigner account={account}>
+            {(signer) =>
+              canSendV1 ? (
+                <div className="actions">
+                  <button type="button" disabled={busy} onClick={() => createDemoAccount(signer)}>
+                    Tạo tài khoản Vector demo (giao dịch v1, ví trả phí)
+                  </button>
+                </div>
+              ) : (
+                <p className="meta">
+                  Ví này chưa ký được giao dịch v1, nên chưa tạo được tài khoản Vector demo. Dùng ví hỗ trợ v1, hoặc nhờ người
+                  khác tạo một lần (ai trả phí cũng được).
+                </p>
+              )
+            }
+          </WithSigner>
         )}
         <div className="actions">
           <button type="button" disabled={busy} onClick={refreshReadiness}>

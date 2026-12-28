@@ -28,9 +28,16 @@ Biến môi trường (đều công khai, nằm trong trang tĩnh; không đặt
 LiteSVM npm không có bản Windows, nên cài `npm ci` và chạy `DRILL_FIXTURES=... npx vitest run test/drill.e2e.test.ts`
 trên Linux.
 
-### E2E Playwright (C10)
+### Tài khoản Vector của guardian (C11)
 
-1. Trong WSL: `DRILL_FIXTURES=~/drill-fixtures bash e2e/start-validator.sh` (local validator, cổng 8899).
+Trang Tạo Guard nhận file `<tên>.pub.json` của `falcon-keygen` (chỉ phần công khai), tính lại địa chỉ Vector và tạo tài
+khoản nếu mạng chưa có. Lệnh `Initialize` của khoá Falcon nặng 1.309 byte nên phải gửi bằng **giao dịch v1**; nút chỉ
+hiện khi ví báo hỗ trợ v1. Trang diễn tập dùng cùng cách để tạo tài khoản Vector của khoá demo.
+
+### E2E Playwright (C10, C11)
+
+1. Trong WSL: `DRILL_FIXTURES=~/drill-fixtures bash e2e/start-validator.sh` (local validator, cổng 8899). Validator
+   không có sẵn tài khoản Vector demo; test bấm nút tạo nó bằng giao dịch v1.
 2. Ở máy chạy trình duyệt (Windows cũng được): `npx playwright install chromium` một lần, rồi
    `E2E_RPC=http://127.0.0.1:8899 npm run e2e`. Lệnh này build lại `out/` trỏ vào validator.
 
