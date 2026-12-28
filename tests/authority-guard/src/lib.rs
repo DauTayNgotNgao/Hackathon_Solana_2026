@@ -399,6 +399,11 @@ impl Env {
         self.svm.get_account(account).expect("account không tồn tại").data
     }
 
+    /// Ghi đè dữ liệu và owner của một account (dựng account giả trong test bảo mật).
+    pub fn set_data(&mut self, account: &Address, owner: &Address, data: Vec<u8>) {
+        put(self, account, owner, data, false);
+    }
+
     pub fn guard(&self, guard: &Address) -> GuardView {
         read_guard(&self.data(guard))
     }

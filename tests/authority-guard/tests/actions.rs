@@ -369,3 +369,31 @@ fn set_token_authority_through_guard() {
     assert_eq!(mint_authority(&f.env, &mint, TokenAuthority::MintTokens), Some(new_minter));
     assert_eq!(mint_authority(&f.env, &mint, TokenAuthority::FreezeAccount), None);
 }
+
+// ---------- G5 (security-review.md): không nhận nhầm token account là mint ----------
+
+#[test]
+fn g5_token_account_is_not_taken_for_a_mint() {
+    let mut f = Fixture::new(2, 1);
+    let owner = Keypair::new();
+    // Account của SPL Token dài 165 byte (cỡ token account) nhưng 82 byte đầu giống một mint hợp lệ.
+    let fake = Keypair::new().pubkey();
+    create_mint(&mut f.env, &fake, &token(), Some(&owner.pubkey()), None, None);
+    let mut data = f.env.data(&fake);
+    data.resize(165, 0);
+    f.env.set_data(&fake, &token(), data);
+    expect_err(adopt_mint(&mut f, &fake, &owner, &token(), TokenAuthority::MintTokens), err::INVALID_TARGET_ACCOUNT);
+
+    // Token-2022: có phần extension nhưng byte loại account là Account (2), không phải Mint (1).
+    let fake22 = Keypair::new().pubkey();
+    create_mint(&mut f.env, &fake22, &token_2022(), Some(&owner.pubkey()), None, Some(Some(&owner.pubkey())));
+    let mut data = f.env.data(&fake22);
+    data[165] = 2;
+    f.env.set_data(&fake22, &token_2022(), data);
+    expect_err(adopt_mint(&mut f, &fake22, &owner, &token_2022(), TokenAuthority::MintTokens), err::INVALID_TARGET_ACCOUNT);
+
+    // Mint thật của cả hai token program vẫn nhận bình thường.
+    let real = Keypair::new().pubkey();
+    create_mint(&mut f.env, &real, &token_2022(), Some(&owner.pubkey()), None, Some(Some(&owner.pubkey())));
+    adopt_mint(&mut f, &real, &owner, &token_2022(), TokenAuthority::MintTokens).unwrap();
+}

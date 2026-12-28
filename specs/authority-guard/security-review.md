@@ -11,11 +11,15 @@ không gửi code ra ngoài (chưa dùng `program_autofixer` của Solana MCP v�
 | # | Mức | Vấn đề | Trạng thái |
 |---|---|---|---|
 | G1 | Cao | Một guardian huỷ được mọi đề xuất, kể cả đề xuất đã đủ threshold, nên một khoá guardian bị lộ có thể khoá cứng Guard vĩnh viễn | **Đã sửa 28/12/2026** (AC14) |
-| G2 | Trung bình | `Unlock` không kèm operator mới thì trả quyền lại cho đúng khoá operator vừa bị lộ | Chờ chốt; Console nên cảnh báo |
-| G3 | Trung bình | Upgrade authority của chính program Guard là một khoá | Đã có trong spec mục 7 |
-| G4 | Thấp | Threshold 1 và `guardian_delay` 0: một guardian toàn quyền ngay lập tức khi Lockdown | Thiết kế cho phép; Console nên cảnh báo |
-| G5 | Thấp (gia cố) | `read_mint_authority` nhận account dài hơn 82 byte của SPL Token (token account) như mint | Không khai thác được (token program tự kiểm, Guard đọc lại sau CPI); nên siết |
+| G2 | Trung bình | `Unlock` không kèm operator mới thì trả quyền lại cho đúng khoá operator vừa bị lộ | Console chưa có trang Unlock; khi làm thì bắt nhập operator mới. Bắt ở program: chờ chốt |
+| G3 | Trung bình | Upgrade authority của chính program Guard là một khoá | Để sau: audit rồi khoá Guard bất biến (spec mục 7) |
+| G4 | Thấp | Threshold 1 và `guardian_delay` 0: một guardian toàn quyền ngay lập tức khi Lockdown | **Đã xử lý 28/12/2026:** Console cảnh báo, phải tích ô xác nhận mới tạo được |
+| G5 | Thấp (gia cố) | `read_mint_authority` nhận account dài hơn 82 byte của SPL Token (token account) như mint | **Đã sửa 28/12/2026** |
 | G6 | Thông tin | Proposal không bao giờ đóng, rent nằm lại | Chấp nhận cho hackathon |
+| G7 | Trung bình | Guard chỉ giữ mint, freeze, permanent delegate; các quyền extension khác của Token-2022 (đóng mint, pause, transfer hook…) vẫn ở ngoài | **Console cảnh báo từ 28/12/2026.** Cho Guard giữ thêm: chờ chốt |
+| G8 | Thấp | Console chỉ từ chối tên trường khoá riêng khớp đúng, sót `secret_key_hex`, trường trong object con | **Đã sửa 28/12/2026** |
+| G9 | Cao (bên thứ ba) | Vector và verifier Falcon nâng cấp được bằng multisig (Ed25519) của Blueshift; ai nâng cấp được verifier thì giả được guardian | Không vá được phía nhóm. Chấp nhận, nói thẳng trong deck và với giám khảo |
+| G10 | Thông tin | Threshold guardian cùng bị lộ thì không ai chặn được | Giới hạn chung của multisig; chấp nhận. Khuyên giữ khoá guardian ở nơi và người khác nhau |
 
 ## G1. Một guardian phủ quyết được cả threshold (Cao, đã sửa)
 
@@ -72,6 +76,21 @@ Devnet: multisig của đội. Trước mainnet: audit rồi đặt Guard bất 
 qua bước đọc. Không khai thác được: SPL Token tự từ chối `SetAuthority` loại mint trên token account, và Guard đọc lại
 sau CPI. Gia cố: SPL Token đòi `len == 82`; Token-2022 đòi `len == 82` hoặc byte 165 bằng 1 (AccountType::Mint).
 
+## Các xử lý ngày 28/12/2026 (sau G1)
+
+- **G4:** `guardWarnings` trong `web/console/lib/guard.ts` cảnh báo khi chỉ 1 guardian, threshold 1, hoặc time lock guardian
+  dưới 24 giờ. Trang Tạo Guard bắt tích ô "Tôi hiểu" mới tạo được. Mặc định time lock guardian đổi từ 1 giờ lên 24 giờ.
+- **G5:** `read_mint_authority` (cpi.rs) đòi SPL Token mint dài đúng 82 byte; Token-2022 dài 82 byte hoặc byte loại account
+  ở 165 là Mint. Test `g5_token_account_is_not_taken_for_a_mint`; trả code cũ thì test báo lỗi.
+- **G7:** Console đọc mọi extension có authority của Token-2022 (`decodeMint` trong `lib/authorities.ts`, theo
+  `ExtensionType` của `@solana-program/token-2022` 0.21.0) và trang Bảo vệ liệt kê quyền nào vẫn nằm ngoài Guard,
+  kể cả mint/freeze/permanent delegate chưa chuyển. Quyền đóng mint (`MintCloseAuthority`) là nguy hiểm nhất: đóng mint
+  khi supply bằng 0 rồi tạo lại mint khác ở cùng địa chỉ (checklist "Mint close authority").
+- **G8:** `findSecretField` (lib/vector-account.ts) từ chối mọi tên trường chứa secret, private, seed, mnemonic, keypair,
+  passphrase hoặc đúng "sk", không phân biệt hoa thường, ở mọi cấp object.
+- **G9:** đọc trên chain ngày 28/12/2026: upgrade authority của `vector6ET…` và `Fa1con512…` là `EPbSKYg6…` (mainnet) và
+  `ALn9B18N…` (devnet), đều là địa chỉ ngoài đường cong do System program giữ, nhiều khả năng là vault Squads (chưa xác minh).
+
 ## Các mục checklist đã soát, không thấy vấn đề
 
 | Mục checklist | Cách Guard xử lý |
@@ -96,6 +115,6 @@ sau CPI. Gia cố: SPL Token đòi `len == 82`; Token-2022 đòi `len == 82` ho�
 ## Việc còn lại
 
 1. ~~Sửa G1~~ (xong 28/12/2026). Chốt G2 nếu muốn bắt ở program.
-2. Gia cố G5.
+2. ~~Gia cố G5~~ (xong 28/12/2026). Chốt G7 (Guard giữ thêm quyền Token-2022, nhất là đóng mint).
 3. Review của người có kinh nghiệm (mentor) và audit trước mainnet.
 4. Cân nhắc chạy `program_autofixer` của Solana MCP: chỉ khi cả nhóm đồng ý gửi code lên mcp.solana.com.

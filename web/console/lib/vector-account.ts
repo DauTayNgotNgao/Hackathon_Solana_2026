@@ -16,7 +16,20 @@ export const FALCON_IDENTITY_LEN = 1024;
 const FALCON_SIGNATURE_LEN = 666;
 
 /** Tên trường mà file công khai không bao giờ được có: thấy là từ chối, để không lỡ dán nhầm file khoá riêng. */
-const SECRET_FIELDS = ["secret", "private", "secret_key", "secretKey", "private_key", "privateKey", "seed", "sk"];
+/** Tên trường gợi ý khoá riêng: so theo chuỗi con, không phân biệt hoa thường, kể cả trong object con (G8). */
+const SECRET_HINT = /secret|private|seed|mnemonic|keypair|passphrase/i;
+
+/** Tìm trường có tên giống khoá riêng ở mọi cấp của object. Trả về đường dẫn, ví dụ "keys.secret_key_hex". */
+export function findSecretField(value: unknown, path = ""): string | null {
+  if (typeof value !== "object" || value === null) return null;
+  for (const [key, child] of Object.entries(value)) {
+    const here = path ? `${path}.${key}` : key;
+    if (SECRET_HINT.test(key) || key.toLowerCase() === "sk") return here;
+    const nested = findSecretField(child, here);
+    if (nested) return nested;
+  }
+  return null;
+}
 
 export function hexToBytes(hex: string): Uint8Array {
   if (!/^([0-9a-f]{2})*$/i.test(hex)) throw new Error("Chuỗi hex không hợp lệ.");
@@ -62,7 +75,7 @@ export function parseGuardianPub(text: string): GuardianPub {
   }
   if (typeof data !== "object" || data === null || Array.isArray(data)) throw new Error("File không đúng định dạng pub.json.");
   const o = data as Record<string, unknown>;
-  const leaked = Object.keys(o).find((k) => SECRET_FIELDS.includes(k));
+  const leaked = findSecretField(o);
   if (leaked) throw new Error(`File có trường "${leaked}": có vẻ là khoá riêng. Không dán khoá riêng vào Console.`);
   if (o.scheme !== "falcon512") throw new Error("Chỉ hỗ trợ guardian Falcon-512 (scheme = falcon512).");
   if (o.verifier !== FALCON_VERIFIER) throw new Error("Verifier không phải Falcon-512 của Vector (Fa1con512…).");

@@ -7,6 +7,7 @@ import { TokenAuthority, authorityPdaOf, buildAdoptMint, buildAdoptProgram } fro
 import {
   beforeAfter,
   checkEligibility,
+  mintGaps,
   confirmationCode,
   currentHolder,
   explorerUrl,
@@ -23,7 +24,7 @@ import { buildSquadsProposal, checkSquads, squadsAppUrl, type SquadsCheck } from
 import { WithSigner, useWalletAccount, useWalletAddress } from "../wallet";
 
 type Squads = Extract<SquadsCheck, { ok: true }>;
-type Checked = { eligibility: Eligibility; guard: Address; authorityPda: Address; squads: Squads | null };
+type Checked = { eligibility: Eligibility; guard: Address; authorityPda: Address; squads: Squads | null; gaps: string[] };
 type Proposed = { multisig: Address; transactionIndex: bigint };
 
 export default function ProtectPage() {
@@ -69,8 +70,9 @@ export default function ProtectPage() {
       if (!(await loadGuard(rpc, guardAddress))) throw new Error("Địa chỉ này không phải một Authority Guard trên devnet.");
       const live = await readLiveAuthority(rpc, target.trim());
       const authorityPda = await authorityPdaOf(guardAddress);
+      const gaps = mintGaps(live, authorityType, authorityPda);
       if (!useSquads) {
-        setChecked({ eligibility: checkEligibility(live, wallet, authorityType), guard: guardAddress, authorityPda, squads: null });
+        setChecked({ eligibility: checkEligibility(live, wallet, authorityType), guard: guardAddress, authorityPda, squads: null, gaps });
         return;
       }
       // C8: quyền nằm trong vault Squads; ví đang kết nối là member tạo đề xuất.
@@ -81,6 +83,7 @@ export default function ProtectPage() {
         guard: guardAddress,
         authorityPda,
         squads: squads.ok ? squads : null,
+        gaps,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -200,6 +203,17 @@ export default function ProtectPage() {
       {error && <div className="notice notice-error">{error}</div>}
 
       {checked && !checked.eligibility.ok && <div className="notice notice-warn">{checked.eligibility.reason}</div>}
+
+      {checked && checked.gaps.length > 0 && (
+        <div className="notice notice-warn">
+          <strong>Mint này còn quyền nằm ngoài Guard.</strong> Ai giữ các quyền dưới đây vẫn dùng được ngay, không qua time lock:
+          <ul>
+            {checked.gaps.map((g) => (
+              <li key={g}>{g}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {checked && eligible && !verification && !proposed && (
         <section className="card">

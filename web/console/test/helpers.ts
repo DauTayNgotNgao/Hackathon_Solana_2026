@@ -63,7 +63,14 @@ export function upgradeable(program: string, programdata: string, authority: str
 }
 
 /** Mint: 82 byte; với Token-2022 thêm phần đệm tới 165, byte loại account và TLV PermanentDelegate. */
-export function mint(opts: { mintAuthority: string | null; freeze: string | null; delegate?: string; token2022?: boolean }) {
+export function mint(opts: {
+  mintAuthority: string | null;
+  freeze: string | null;
+  delegate?: string;
+  token2022?: boolean;
+  /** Extension thêm vào sau PermanentDelegate: loại và dữ liệu thô. */
+  extensions?: Array<{ type: number; data: Uint8Array }>;
+}) {
   const base = new Uint8Array(82);
   const view = new DataView(base.buffer);
   if (opts.mintAuthority) {
@@ -78,14 +85,19 @@ export function mint(opts: { mintAuthority: string | null; freeze: string | null
     base.set(addressBytes(opts.freeze), 50);
   }
   if (!opts.token2022) return base;
-  const out = new Uint8Array(166 + (opts.delegate ? 36 : 0));
+  const tlv: Array<{ type: number; data: Uint8Array }> = [];
+  if (opts.delegate) tlv.push({ type: 12, data: addressBytes(opts.delegate) });
+  tlv.push(...(opts.extensions ?? []));
+  const out = new Uint8Array(166 + tlv.reduce((n, e) => n + 4 + e.data.length, 0));
   out.set(base, 0);
   out[165] = 1;
-  if (opts.delegate) {
-    const v = new DataView(out.buffer);
-    v.setUint16(166, 12, true);
-    v.setUint16(168, 32, true);
-    out.set(addressBytes(opts.delegate), 170);
+  const v = new DataView(out.buffer);
+  let at = 166;
+  for (const e of tlv) {
+    v.setUint16(at, e.type, true);
+    v.setUint16(at + 2, e.data.length, true);
+    out.set(e.data, at + 4);
+    at += 4 + e.data.length;
   }
   return out;
 }

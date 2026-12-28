@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeMint, readLiveAuthority, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from "@/lib/authorities";
-import { mint, testRpc, upgradeable } from "./helpers";
+import { addressBytes, mint, testRpc, upgradeable } from "./helpers";
 
 const PROGRAM = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4";
 const PROGRAMDATA = "4Ec7ZxZS6Sbdg5UGSLHbAnM7GQHp2eFd4KYWRexAipQT";
@@ -56,6 +56,38 @@ describe("đọc authority trực tiếp (AC2)", () => {
       freezeAuthority: null,
       permanentDelegate: KEY_B,
     });
+  });
+
+  it("mint Token-2022: liệt kê các quyền Guard không giữ được (G7)", () => {
+    const fee = new Uint8Array(108);
+    fee.set(addressBytes(KEY_A), 0); // đổi phí
+    // rút phí: để trống (toàn số 0)
+    const close = addressBytes(KEY_B);
+    const pause = new Uint8Array(33);
+    pause.set(addressBytes(KEY_A), 0);
+    const data = mint({
+      mintAuthority: KEY_A,
+      freeze: null,
+      token2022: true,
+      extensions: [
+        { type: 1, data: fee },
+        { type: 3, data: close },
+        { type: 26, data: pause },
+      ],
+    });
+    const decoded = decodeMint(data)!;
+    expect(decoded.permanentDelegate).toBeNull();
+    expect(decoded.otherAuthorities.map((a) => [a.extension, a.holder])).toEqual([
+      ["TransferFeeConfig", KEY_A],
+      ["MintCloseAuthority", KEY_B],
+      ["PausableConfig", KEY_A],
+    ]);
+  });
+
+  it("TLV hỏng (độ dài vượt account) thì dừng đọc, không lỗi", () => {
+    const data = mint({ mintAuthority: KEY_A, freeze: null, token2022: true, extensions: [{ type: 3, data: addressBytes(KEY_B) }] });
+    new DataView(data.buffer).setUint16(168, 500, true);
+    expect(decodeMint(data)!.otherAuthorities).toEqual([]);
   });
 
   it("mint chưa khởi tạo thì không giải mã", () => {

@@ -2,7 +2,7 @@
 
 import type { Address, TransactionSendingSigner } from "@solana/kit";
 import { useEffect, useMemo, useState } from "react";
-import { DAY, MAX_GUARDIANS, MIN_OPERATOR_DELAY, buildInitGuard, nextGuardId, validateGuardForm } from "@/lib/guard";
+import { DAY, MAX_GUARDIANS, MIN_OPERATOR_DELAY, buildInitGuard, guardWarnings, nextGuardId, validateGuardForm } from "@/lib/guard";
 import { explorerUrl } from "@/lib/protect";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation } from "@/lib/send";
@@ -36,7 +36,8 @@ export default function NewGuardPage() {
   const [guardians, setGuardians] = useState("");
   const [threshold, setThreshold] = useState(1);
   const [operatorDays, setOperatorDays] = useState(Math.max(1, MIN_OPERATOR_DELAY / DAY));
-  const [guardianHours, setGuardianHours] = useState(1);
+  const [guardianHours, setGuardianHours] = useState(24);
+  const [acceptWeak, setAcceptWeak] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
@@ -54,10 +55,16 @@ export default function NewGuardPage() {
     guardianDelay: Math.round(guardianHours * 3_600),
   };
   const checked = validateGuardForm(form);
+  const warnings = checked.ok ? guardWarnings(checked.params) : [];
+  const blockedByWarnings = warnings.length > 0 && !acceptWeak;
 
   async function submit(signer: TransactionSendingSigner) {
     if (!checked.ok) {
       setErrors(checked.errors);
+      return;
+    }
+    if (blockedByWarnings) {
+      setErrors(["Cấu hình yếu: đánh dấu ô xác nhận trước khi tạo Guard."]);
       return;
     }
     setErrors([]);
@@ -128,10 +135,24 @@ export default function NewGuardPage() {
           </div>
         )}
 
+        {warnings.length > 0 && (
+          <div className="notice notice-warn" style={{ marginTop: 16 }}>
+            <strong>Cấu hình này yếu.</strong>
+            <ul>
+              {warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+            <label>
+              <input type="checkbox" checked={acceptWeak} onChange={(e) => setAcceptWeak(e.target.checked)} /> Tôi hiểu và vẫn muốn tạo Guard với cấu hình này
+            </label>
+          </div>
+        )}
+
         <div className="actions">
           {account ? (
             <WithSigner account={account}>
-              {(signer) => <CreateButton signer={signer} onSubmit={submit} disabled={busy || !checked.ok} />}
+              {(signer) => <CreateButton signer={signer} onSubmit={submit} disabled={busy || !checked.ok || blockedByWarnings} />}
             </WithSigner>
           ) : (
             <span className="meta">Kết nối ví để tạo Guard.</span>

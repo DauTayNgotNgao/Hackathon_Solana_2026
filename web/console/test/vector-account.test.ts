@@ -52,6 +52,12 @@ describe("C11: đọc file công khai của guardian", () => {
   it("từ chối file có trường giống khoá riêng", () => {
     expect(() => parseGuardianPub(pub({ secret_key: "ab" }))).toThrow(/khoá riêng/);
     expect(() => parseGuardianPub(pub({ privateKey: "ab" }))).toThrow(/khoá riêng/);
+    // G8: tên có thêm đuôi, viết hoa, hoặc nằm trong object con cũng bị từ chối.
+    expect(() => parseGuardianPub(pub({ secret_key_hex: "ab" }))).toThrow(/secret_key_hex/);
+    expect(() => parseGuardianPub(pub({ FALCON_SECRET: "ab" }))).toThrow(/khoá riêng/);
+    expect(() => parseGuardianPub(pub({ backup: { seed_phrase: "ab" } }))).toThrow(/backup\.seed_phrase/);
+    expect(() => parseGuardianPub(pub({ keys: [{ mnemonic: "ab" }] }))).toThrow(/khoá riêng/);
+    expect(() => parseGuardianPub(pub({ sk: "ab" }))).toThrow(/khoá riêng/);
   });
 
   it("từ chối địa chỉ không khớp, verifier lạ, scheme lạ, hex hỏng, không phải JSON", () => {

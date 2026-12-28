@@ -89,6 +89,27 @@ export function checkEligibility(
   }
 }
 
+/**
+ * Những quyền khác của mint vẫn nằm ngoài Guard sau lần adopt này (security-review.md G7).
+ * Guard chỉ giữ mint, freeze và permanent delegate; các quyền extension khác của Token-2022 thì chưa.
+ */
+export function mintGaps(live: LiveAuthority, authorityType: TokenAuthority, authorityPda: Address): string[] {
+  if (live.kind !== "mint") return [];
+  const gaps: string[] = [];
+  for (const kind of [TokenAuthority.MintTokens, TokenAuthority.FreezeAccount, TokenAuthority.PermanentDelegate]) {
+    if (kind === authorityType) continue;
+    const holder = mintHolder(live, kind);
+    if (holder && holder !== authorityPda) {
+      gaps.push(`${authorityLabel(kind)} vẫn do ${holder} giữ. Bảo vệ quyền này bằng một lần chuyển nữa.`);
+    }
+  }
+  for (const other of live.otherAuthorities) {
+    if (other.holder === authorityPda) continue;
+    gaps.push(`Guard chưa giữ được quyền ${other.label} (${other.extension}); quyền này vẫn do ${other.holder} giữ.`);
+  }
+  return gaps;
+}
+
 /** 4 ký tự cuối của địa chỉ, người dùng phải gõ lại đúng (phân biệt hoa thường). */
 export function confirmationCode(address: string): string {
   return address.slice(-4);

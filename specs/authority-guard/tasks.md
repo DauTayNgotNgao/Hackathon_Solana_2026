@@ -94,6 +94,12 @@ sinh bằng Codama (`npm run generate`), thêm PDA của Proposal, account phụ
 - [x] T5.2 Sửa G1 (một guardian phủ quyết được threshold). Kết quả 28/12/2026: guardian chỉ huỷ được đề xuất của
   operator và đề xuất guardian do chính mình tạo (spec mục 4, 7, AC14). LiteSVM 37/37 (thêm 3 test `ac14_*`; trả
   luật cũ thì 2 test báo lỗi); Falcon 7/7; diễn tập Console với bản build devnet 4/4.
-- [ ] T5.3 G2 (Unlock giữ operator cũ) và G4 (threshold 1, guardian_delay 0): cảnh báo ở Console; cân nhắc bắt ở program.
-- [ ] T5.4 Gia cố G5: kiểm độ dài mint chặt hơn.
+- [x] T5.3 G4: Console cảnh báo cấu hình yếu, phải xác nhận mới tạo (28/12/2026). G2: Console chưa có trang Unlock;
+  khi làm trang đó phải bắt nhập operator mới. Bắt G2 ở program: chờ chốt.
+- [x] T5.4 Gia cố G5 (28/12/2026). LiteSVM 38/38 (thêm `g5_*`; trả code cũ thì test báo lỗi); Falcon 7/7; client TS 5/5;
+  diễn tập Console với bản build devnet 4/4.
+- [x] T5.6 G7: Console cảnh báo quyền Token-2022 nằm ngoài Guard; G8: kiểm tên trường khoá riêng chặt hơn (28/12/2026).
+  Console 72/72, typecheck sạch.
+- [ ] T5.7 G7: cho Guard giữ thêm quyền Token-2022 (trước hết là đóng mint): chờ chốt; cần sửa `TokenAuthority`,
+  `docs/data-contract.md` và bộ giải mã của Watcher.
 - [ ] T5.5 Review của người có kinh nghiệm, rồi audit trước mainnet.

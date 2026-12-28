@@ -82,6 +82,22 @@ export function validateGuardForm(form: GuardForm): { ok: true; params: GuardPar
   };
 }
 
+/**
+ * Cấu hình program cho phép nhưng yếu (security-review.md G4). Không chặn, người dùng phải xác nhận đã hiểu.
+ */
+export function guardWarnings(params: GuardParams): string[] {
+  const warnings: string[] = [];
+  if (params.guardians.length < 2) {
+    warnings.push("Chỉ có 1 guardian: khoá đó mất là không ai mở được lockdown; khoá đó bị lộ là kẻ tấn công tự lockdown rồi tự chuyển quyền.");
+  } else if (params.threshold < 2) {
+    warnings.push("Threshold 1: khi Guard đang lockdown, một guardian bị lộ là đủ để chuyển quyền đi.");
+  }
+  if (params.guardianDelay < BigInt(DAY)) {
+    warnings.push("Time lock của guardian dưới 24 giờ: các guardian còn lại có ít thời gian để phát hiện và huỷ lệnh của guardian bị lộ.");
+  }
+  return warnings;
+}
+
 /** guard_id nhỏ nhất chưa dùng của `creator` (1 lời gọi getMultipleAccounts cho 10 id đầu). */
 export async function nextGuardId(rpc: CountedRpc, creator: Address, scan = 10): Promise<bigint> {
   const ids = Array.from({ length: scan }, (_, i) => BigInt(i));

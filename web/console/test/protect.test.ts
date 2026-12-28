@@ -3,7 +3,7 @@ import type { Address } from "@solana/kit";
 import type { LiveAuthority } from "@/lib/authorities";
 import { TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from "@/lib/authorities";
 import { TokenAuthority } from "@/lib/guard";
-import { beforeAfter, checkEligibility, confirmationCode, isConfirmed, verifyProtected } from "@/lib/protect";
+import { beforeAfter, checkEligibility, confirmationCode, isConfirmed, mintGaps, verifyProtected } from "@/lib/protect";
 import { mint, testRpc, upgradeable } from "./helpers";
 
 const PROGRAM = "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4" as Address;
@@ -28,6 +28,7 @@ const mintLive = (mintAuthority: Address | null, freeze: Address | null, delegat
   mintAuthority,
   freezeAuthority: freeze,
   permanentDelegate: delegate,
+  otherAuthorities: [],
   supply: 0n,
   decimals: 6,
 });
@@ -97,5 +98,27 @@ describe("AC5: đọc lại chain sau khi gửi", () => {
     const { rpc } = testRpc({ [MINT]: { owner: TOKEN_PROGRAM, data: mint({ mintAuthority: WALLET, freeze: PDA }) } });
     const target = { kind: "mint", address: MINT, tokenProgram: TOKEN_PROGRAM, authorityType: TokenAuthority.FreezeAccount } as const;
     expect((await verifyProtected(rpc, target, PDA)).status).toBe("protected");
+  });
+});
+
+describe("G7: quyền của mint còn nằm ngoài Guard", () => {
+  it("báo quyền mint khác chưa chuyển và quyền extension Guard không giữ được", () => {
+    const live = {
+      ...(mintLive(WALLET, OTHER, PDA) as Extract<LiveAuthority, { kind: "mint" }>),
+      otherAuthorities: [
+        { extension: "MintCloseAuthority", label: "đóng mint", holder: WALLET },
+        { extension: "PausableConfig", label: "tạm dừng", holder: PDA },
+      ],
+    };
+    const gaps = mintGaps(live, TokenAuthority.MintTokens, PDA);
+    expect(gaps).toHaveLength(2);
+    expect(gaps[0]).toContain(`freeze authority vẫn do ${OTHER}`);
+    expect(gaps[1]).toContain("MintCloseAuthority");
+    // permanent delegate đã ở PDA, PausableConfig cũng ở PDA: không báo.
+    expect(gaps.join(" ")).not.toContain("PausableConfig");
+  });
+
+  it("program thì không có gì để báo", () => {
+    expect(mintGaps(program(WALLET), TokenAuthority.MintTokens, PDA)).toEqual([]);
   });
 });

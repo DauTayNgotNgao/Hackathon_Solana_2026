@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generateKeyPairSigner, type Address } from "@solana/kit";
 import { AUTHORITY_GUARD_PROGRAM_ADDRESS, findAuthorityPda, findGuardPda } from "@quantum-exposure/authority-guard-client";
-import { DAY, buildAdoptProgram, buildInitGuard, nextGuardId, validateGuardForm } from "@/lib/guard";
+import { DAY, buildAdoptProgram, buildInitGuard, nextGuardId, guardWarnings, validateGuardForm } from "@/lib/guard";
 import { testRpc } from "./helpers";
 
 const A = "CvQZZ23qYDWF2RUpxYJ8y9K4skmuvYEEjH7fK58jtipQ";
@@ -30,6 +30,29 @@ describe("kiểm tham số Guard (giống state.rs)", () => {
     const r = validateGuardForm({ ...ok, ...patch });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors).toContain(message);
+  });
+});
+
+describe("G4: cảnh báo cấu hình yếu", () => {
+  const params = (patch: Partial<typeof ok>) => {
+    const r = validateGuardForm({ ...ok, ...patch });
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    return r.params;
+  };
+
+  it("2 guardian, threshold 2, time lock guardian 24 giờ: không cảnh báo", () => {
+    expect(guardWarnings(params({ guardianDelay: DAY }))).toEqual([]);
+  });
+
+  it("threshold 1 và time lock guardian dưới 24 giờ: hai cảnh báo", () => {
+    const w = guardWarnings(params({ threshold: 1, guardianDelay: 3_600 }));
+    expect(w).toHaveLength(2);
+    expect(w[0]).toMatch(/Threshold 1/);
+    expect(w[1]).toMatch(/dưới 24 giờ/);
+  });
+
+  it("chỉ 1 guardian", () => {
+    expect(guardWarnings(params({ guardians: [B], threshold: 1, guardianDelay: DAY }))[0]).toMatch(/Chỉ có 1 guardian/);
   });
 });
 

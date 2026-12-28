@@ -27,6 +27,7 @@ export type LiveAuthority =
       mintAuthority: Address | null;
       freezeAuthority: Address | null;
       permanentDelegate: Address | null;
+      otherAuthorities: OtherAuthority[];
       supply: bigint;
       decimals: number;
     }
@@ -69,17 +70,44 @@ const MINT_LEN = 82;
 const ACCOUNT_TYPE_OFFSET = 165;
 const ACCOUNT_TYPE_MINT = 1;
 const EXTENSION_PERMANENT_DELEGATE = 12;
+const NO_KEY = "11111111111111111111111111111111" as Address;
 
-/** Mint SPL Token / Token-2022, kèm extension PermanentDelegate (TLV sau byte loại account ở 165). */
+/** Một quyền của mint Token-2022 mà Authority Guard chưa giữ được (security-review.md G7). */
+export type OtherAuthority = { extension: string; label: string; holder: Address };
+
+/**
+ * Extension của mint có authority, theo `ExtensionType` của Token-2022. Mỗi authority là 32 byte
+ * (OptionalNonZeroPubkey: toàn số 0 là không có) ở đầu phần dữ liệu của extension.
+ */
+const EXTENSION_AUTHORITIES: Record<number, { extension: string; labels: string[] }> = {
+  1: { extension: "TransferFeeConfig", labels: ["đổi phí chuyển token", "rút phí đã giữ lại"] },
+  3: { extension: "MintCloseAuthority", labels: ["đóng mint khi supply bằng 0, rồi tạo lại mint khác ở cùng địa chỉ"] },
+  4: { extension: "ConfidentialTransferMint", labels: ["đổi cấu hình confidential transfer"] },
+  10: { extension: "InterestBearingConfig", labels: ["đổi lãi suất hiển thị"] },
+  14: { extension: "TransferHook", labels: ["đổi program chạy mỗi lần chuyển token"] },
+  16: { extension: "ConfidentialTransferFee", labels: ["đổi khoá rút phí confidential"] },
+  18: { extension: "MetadataPointer", labels: ["đổi nơi lưu metadata"] },
+  19: { extension: "TokenMetadata", labels: ["đổi tên, ký hiệu, ảnh của token"] },
+  20: { extension: "GroupPointer", labels: ["đổi nơi lưu group"] },
+  21: { extension: "TokenGroup", labels: ["đổi thông tin group"] },
+  22: { extension: "GroupMemberPointer", labels: ["đổi nơi lưu member"] },
+  25: { extension: "ScaledUiAmountConfig", labels: ["đổi hệ số hiển thị số dư"] },
+  26: { extension: "PausableConfig", labels: ["tạm dừng mọi lần chuyển, mint và burn"] },
+  28: { extension: "PermissionedBurn", labels: ["duyệt việc burn token"] },
+};
+
+/** Mint SPL Token / Token-2022, kèm các extension có authority (TLV sau byte loại account ở 165). */
 export function decodeMint(data: Uint8Array): {
   mintAuthority: Address | null;
   freezeAuthority: Address | null;
   permanentDelegate: Address | null;
+  otherAuthorities: OtherAuthority[];
   supply: bigint;
   decimals: number;
 } | null {
   if (data.length < MINT_LEN || data[45] !== 1) return null;
   let permanentDelegate: Address | null = null;
+  const otherAuthorities: OtherAuthority[] = [];
   if (data.length > ACCOUNT_TYPE_OFFSET && data[ACCOUNT_TYPE_OFFSET] === ACCOUNT_TYPE_MINT) {
     const view = new DataView(data.buffer, data.byteOffset);
     let at = ACCOUNT_TYPE_OFFSET + 1;
@@ -87,9 +115,18 @@ export function decodeMint(data: Uint8Array): {
       const type = view.getUint16(at, true);
       const length = view.getUint16(at + 2, true);
       if (type === 0) break; // phần đệm
+      if (at + 4 + length > data.length) break; // TLV hỏng: dừng, không đọc ra ngoài
       if (type === EXTENSION_PERMANENT_DELEGATE && length === 32) {
         const delegate = readAddress(data, at + 4);
-        permanentDelegate = delegate === ("11111111111111111111111111111111" as Address) ? null : delegate;
+        permanentDelegate = delegate === NO_KEY ? null : delegate;
+      }
+      const known = EXTENSION_AUTHORITIES[type];
+      if (known) {
+        known.labels.forEach((label, i) => {
+          if (length < 32 * (i + 1)) return;
+          const holder = readAddress(data, at + 4 + 32 * i);
+          if (holder !== NO_KEY) otherAuthorities.push({ extension: known.extension, label, holder });
+        });
       }
       at += 4 + length;
     }
@@ -100,6 +137,7 @@ export function decodeMint(data: Uint8Array): {
     decimals: data[44],
     freezeAuthority: coption(data, 46),
     permanentDelegate,
+    otherAuthorities,
   };
 }
 

@@ -133,7 +133,13 @@ fn require_token_program(token_program: &Pubkey) -> Result<()> {
 pub fn read_mint_authority(mint: &AccountInfo, kind: TokenAuthority) -> Result<Option<Pubkey>> {
     require_token_program(mint.owner)?;
     let data = mint.try_borrow_data()?;
-    require!(data.len() >= MINT_LEN && data[45] == 1, GuardError::InvalidTargetAccount);
+    // SPL Token: mint dài đúng 82 byte (token account dài 165). Token-2022: 82 byte, hoặc có extension
+    // và byte loại account ở 165 là Mint. Không nhận nhầm token account là mint (security-review.md G5).
+    let is_mint_layout = data.len() == MINT_LEN
+        || (*mint.owner == TOKEN_2022_PROGRAM
+            && data.len() > ACCOUNT_TYPE_OFFSET
+            && data[ACCOUNT_TYPE_OFFSET] == ACCOUNT_TYPE_MINT);
+    require!(is_mint_layout && data[45] == 1, GuardError::InvalidTargetAccount);
     match kind {
         TokenAuthority::MintTokens => coption(&data, 0),
         TokenAuthority::FreezeAccount => coption(&data, 46),
