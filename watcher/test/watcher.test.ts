@@ -65,7 +65,7 @@ it("AC12 rejects over-budget, missing shared usage and invalid price before RPC"
     .toThrow();
   expect(send).not.toHaveBeenCalled();
   expect(store.usage(month).local).toBe(0);
-  expect(liveEnabled).toBe(false);
+  expect(liveEnabled).toBe(true);
 });
 
 it("AC12 excludes local usage from external totals and resets at UTC month boundary", async () => {
@@ -211,7 +211,8 @@ it("AC14 uses only injected credentials and fake fetch for both channels", async
     .mockResolvedValueOnce(Response.json({ ok: false }))
     .mockResolvedValueOnce(new Response(null, { status: 429 }))
     .mockRejectedValueOnce(new Error("sensitive transport detail"));
-  expect(() => configuredSenders(config, env)).toThrow("Offline sender");
+  // Live is on: the default fetch is accepted (nothing is sent here).
+  expect(typeof configuredSenders(config, env).telegram).toBe("function");
   const senders = configuredSenders(config, env, fake);
   await senders.telegram("chat", "hello");
   await senders.discord("main", "world");

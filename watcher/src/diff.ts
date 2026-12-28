@@ -45,7 +45,7 @@ function configuration(guard: Guard) {
 }
 
 export function beginFixture(guard: Guard, source: FixtureSource, context: Context) {
-  if (source.kind !== "fixture") throw new Error("Guard IDL not verified");
+  if (source.kind !== "fixture" && source.kind !== "idl") throw new Error("Unknown Guard source");
   validateGuard(guard);
   indexSeed(source.firstIndex);
   const { store, routes, matches } = context;

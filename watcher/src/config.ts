@@ -8,7 +8,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-export const liveEnabled = false;
+// Guard decoder checked against real program accounts (test/guard-account.test.ts); `npm run watch` may send.
+export const liveEnabled = true;
 
 export function watcherDirectory() {
   const base = "../../";

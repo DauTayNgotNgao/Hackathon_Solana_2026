@@ -1,0 +1,254 @@
+{
+  "source": "solana-test-validator + authority_guard.so (devnet build), test/guard-live.e2e.test.ts",
+  "program": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+  "guards": [
+    {
+      "name": "normal",
+      "address": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "NrtUicAPSvgHUc/oWV51O2kVhgJ5Y2wYKtx5rGnlM3exRuTtS6GD/AcAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGCxP8JwIPXDlb7EPZ9fGYD50cXvcO51JqPt5+4UqToiKDLheWAxEYzSxoNf4njNJl2wgIO2A0rubGV9XlhC7S4GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgI8AAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAP7/",
+      "expect": {
+        "address": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "creator": "VaD7vcHaL17UEezUeyZuJTPNyzX18dfbrehAfpPNqUP",
+        "guard_id": "7",
+        "operator": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "guardians": [
+          "CvuZ15x1r9pr95HdJL3DRB5N2ZWyLEzGi8nNDaGKDnAj",
+          "4Rco8YctCB8kfzgbtEnN4iJCyN26PBHqJSuQzcn5tYEZ"
+        ],
+        "guardian_count": 2,
+        "guardian_threshold": 2,
+        "operator_delay": "60",
+        "guardian_delay": "0",
+        "mode": 0,
+        "mode_epoch": 0,
+        "proposal_count": "8"
+      }
+    },
+    {
+      "name": "lockdown",
+      "address": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "NrtUicAPSvgHUc/oWV51O2kVhgJ5Y2wYKtx5rGnlM3exRuTtS6GD/AcAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGCxP8JwIPXDlb7EPZ9fGYD50cXvcO51JqPt5+4UqToiKDLheWAxEYzSxoNf4njNJl2wgIO2A0rubGV9XlhC7S4GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgI8AAAAAAAAAAAAAAAAAAAAAQEAAAAJAAAAAAAAAP7/",
+      "expect": {
+        "address": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "creator": "VaD7vcHaL17UEezUeyZuJTPNyzX18dfbrehAfpPNqUP",
+        "guard_id": "7",
+        "operator": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "guardians": [
+          "CvuZ15x1r9pr95HdJL3DRB5N2ZWyLEzGi8nNDaGKDnAj",
+          "4Rco8YctCB8kfzgbtEnN4iJCyN26PBHqJSuQzcn5tYEZ"
+        ],
+        "guardian_count": 2,
+        "guardian_threshold": 2,
+        "operator_delay": "60",
+        "guardian_delay": "0",
+        "mode": 1,
+        "mode_epoch": 1,
+        "proposal_count": "9"
+      }
+    }
+  ],
+  "proposals": [
+    {
+      "name": "noop-pending",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQAAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAF6mJmsAAAAAmqYmawAAAAAAAAAAAAAAAAAAAP0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "0",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "Noop",
+          "params": {}
+        },
+        "delay": "60",
+        "approvals": 0,
+        "status": 0,
+        "fast_track": false
+      }
+    },
+    {
+      "name": "upgrade-pending",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQEAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAF6mJmsAAAAAmqYmawAAAAAAAAAAAAAAAAAAAP4BfTaS6e80QoqUyrT7nR4qBEZKWimRZhVH/Qhuv2Eri/nkdttAd2rRYp1Pxkb8t8UU8WRPxROGrEu1T8VmkTHih+z7p0wYM0F9JnkzVyAMZHujvHAVdYyYuUQz00R07ZxgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "1",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "UpgradeProgram",
+          "params": {
+            "program": "9RnECmvfh7Rra2jkr7bURJgmCYysiJTtXfbr39rz8PGt",
+            "buffer": "GNq5CM8jTNNpfw4nToZ9xdwkMzZdFvoBPheJDx5dpXR8",
+            "spill": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw"
+          }
+        },
+        "delay": "60",
+        "approvals": 0,
+        "status": 0,
+        "fast_track": false
+      }
+    },
+    {
+      "name": "token-freeze-none",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQIAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAF+mJmsAAAAAm6YmawAAAAAAAAAAAAAAAAAAAP4Dmj1PtUHOJBD1hMid6czD2vbomtEUs6wRawZO2qxoMAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "2",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "SetTokenAuthority",
+          "params": {
+            "mint": "BP61Z4tKmDG319ekEYc3NgakhKKRV4Jkcc4DBhv9Ww29",
+            "authority_type": "FreezeAccount",
+            "new_authority": null
+          }
+        },
+        "delay": "60",
+        "approvals": 0,
+        "status": 0,
+        "fast_track": false
+      }
+    },
+    {
+      "name": "program-authority",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQMAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAF+mJmsAAAAAm6YmawAAAAAAAAAAAAAAAAAAAP8CfTaS6e80QoqUyrT7nR4qBEZKWimRZhVH/Qhuv2Eri/kVOWtjmRVnQuW4kCoz/L7lD3HTprs2WNBJy94W8RAw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "3",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "SetProgramAuthority",
+          "params": {
+            "program": "9RnECmvfh7Rra2jkr7bURJgmCYysiJTtXfbr39rz8PGt",
+            "new_authority": "2RrLwLjrJgtb629Smd18wYPTsCc53aN8gGTgb3sJbt8T"
+          }
+        },
+        "delay": "60",
+        "approvals": 0,
+        "status": 0,
+        "fast_track": false
+      }
+    },
+    {
+      "name": "update-config",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQQAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAGCmJmsAAAAAnKYmawAAAAAAAAAAAAAAAAAAAP8EAAECAAAAMuF5YDERjNLGg1/ieM0mXbCAg7YDSu5sZX1eWELtLgaxP8JwIPXDlb7EPZ9fGYD50cXvcO51JqPt5+4UqToiKAEBAXgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "4",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "UpdateConfig",
+          "params": {
+            "guardians": [
+              "4Rco8YctCB8kfzgbtEnN4iJCyN26PBHqJSuQzcn5tYEZ",
+              "CvuZ15x1r9pr95HdJL3DRB5N2ZWyLEzGi8nNDaGKDnAj"
+            ],
+            "threshold": "1",
+            "operator_delay": "120"
+          }
+        },
+        "delay": "60",
+        "approvals": 0,
+        "status": 0,
+        "fast_track": false
+      }
+    },
+    {
+      "name": "noop-fast-track",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQUAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAGCmJmsAAAAAnKYmawAAAAADAQFipiZrAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "5",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "Noop",
+          "params": {}
+        },
+        "delay": "60",
+        "approvals": 3,
+        "status": 1,
+        "fast_track": true
+      }
+    },
+    {
+      "name": "noop-cancelled",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQYAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAGCmJmsAAAAAnKYmawAAAAAAAgAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "6",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "Noop",
+          "params": {}
+        },
+        "delay": "60",
+        "approvals": 0,
+        "status": 2,
+        "fast_track": false
+      }
+    },
+    {
+      "name": "noop-one-vote",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQcAAAAAAAAA7PunTBgzQX0meTNXIAxke6O8cBV1jJi5RDPTRHTtnGAAAAAAAGGmJmsAAAAAnaYmawAAAAACAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "7",
+        "proposer": "Gx5nFxGxJd7MPb5NDM74oHCtUnuSSav3YThfsfMgGfAw",
+        "by_guardian": false,
+        "mode_epoch": 0,
+        "action": {
+          "name": "Noop",
+          "params": {}
+        },
+        "delay": "60",
+        "approvals": 2,
+        "status": 0,
+        "fast_track": false
+      }
+    },
+    {
+      "name": "unlock-by-guardian",
+      "owner": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+      "data": "Gl69u3SINSETNuczxnB0MySXRJeeRbItfKs5CqmZJGFPi78QzMxZdQgAAAAAAAAAMuF5YDERjNLGg1/ieM0mXbCAg7YDSu5sZX1eWELtLgYBAQAAAGSmJmsAAAAAZKYmawAAAAACAAAAAAAAAAAAAP4FARU5a2OZFWdC5biQKjP8vuUPcdOmuzZY0EnL3hbxEDD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "expect": {
+        "guard": "2J1JZr3bHC4idKPb6dGUhManKUuzAgyiqbQK6WheviV2",
+        "index": "8",
+        "proposer": "4Rco8YctCB8kfzgbtEnN4iJCyN26PBHqJSuQzcn5tYEZ",
+        "by_guardian": true,
+        "mode_epoch": 1,
+        "action": {
+          "name": "Unlock",
+          "params": {
+            "new_operator": "2RrLwLjrJgtb629Smd18wYPTsCc53aN8gGTgb3sJbt8T"
+          }
+        },
+        "delay": "0",
+        "approvals": 2,
+        "status": 0,
+        "fast_track": false
+      }
+    }
+  ]
+}

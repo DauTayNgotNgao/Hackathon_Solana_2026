@@ -11,7 +11,7 @@ import { dispatch } from "./store.js";
 export interface FixtureBatch {
   guards: MeteredRpc<Guard | null>;
   proposals: MeteredRpc<Proposal | null>;
-  proposalAddress(guard: Address, index: bigint): Address;
+  proposalAddress(guard: Address, index: bigint): Address | Promise<Address>;
 }
 
 type Work = ReturnType<typeof beginFixture>;
@@ -121,7 +121,7 @@ export async function pollJobs({ jobs, clock, store, senders }: LoopOptions) {
     for (const task of ready) {
       try {
         for (const tracked of task.work.requests()) {
-          const key = batch.proposalAddress(task.job.guard, tracked.index);
+          const key = await batch.proposalAddress(task.job.guard, tracked.index);
           queue.push({ ...task, key, tracked });
           if (queue.length === 100) await flush(batch);
           if (failed.has(task.job)) break;

@@ -2,7 +2,7 @@
 
 Bot theo dõi các Authority Guard, báo động qua Telegram/Discord khi có đề xuất lạ để guardian kịp bật lockdown.
 
-Bản offline có bộ đếm RPC, SQLite, vòng poll gom lô theo nguồn fixture và hai adapter gửi tin. Phát triển trên `dev/mcp-watcher`. Live tắt vì chưa có nguồn ngân sách chung đáng tin cậy. Các test dùng RPC giả, đồng hồ điều khiển được và fetch giả.
+Có bộ đếm RPC, SQLite, vòng poll gom lô và hai adapter gửi tin. Bộ giải mã Guard/Proposal đọc byte thật theo `docs/data-contract.md` §3 và đã đối chiếu với account do program Authority Guard ghi ra. `npm run watch` chạy bot thật; mỗi lần gọi RPC bị chặn nếu chưa biết số credit cả đội đã dùng trong tháng. Các test thường dùng RPC giả, đồng hồ điều khiển được và fetch giả.
 
 ## Kiểm tra từ gốc repo
 
@@ -54,7 +54,24 @@ Chạy `npm --prefix watcher test -- accounts.test.ts` từ gốc repo để ki�
 
 `pollFixture` nhận snapshot đã chuẩn hóa theo plan dev, danh sách guardian đang hoạt động theo thứ tự bitmap, index đầu do fixture chỉ định và tùy chọn `initialPending` để khởi tạo. Thời gian trong proposal tính theo giây, clock theo mili giây. Các trường 64 bit dùng bigint. Lần đọc tiếp theo lấy lại Pending và index chưa đọc được. SQLite giữ lô kết thúc gần nhất gồm cả fast_track và executed_at để kiểm tra fixture. Thời gian thực thi chưa đủ để xác minh slot cho E12.
 
-Chưa có IDL. Adapter chỉ nhận fixture. Cần owner Guard cung cấp IDL, discriminator, layout Action, quy tắc index và account mẫu đi kèm để so với fixture hiện có trước khi bật decoder live.
+Nguồn `idl` (`src/live.ts`) đọc account thật: `decodeGuard`/`decodeProposal` trong `src/guard-account.ts` kiểm owner, discriminator, kích thước, ô guardian trống, tag Action và phần đệm. Index đề xuất bắt đầu từ 0, PDA `["proposal", guard, index u64 LE]`. Lần đầu theo dõi một Guard, `pendingAtStart` đọc mọi Proposal đã có và chỉ giữ Pending, nên đề xuất tạo trước khi bot chạy vẫn được theo dõi (không phát E1 cho chúng).
+
+Tên tham số Action theo khai báo trước: `UpdateConfig` dùng `threshold` cho `guardian_threshold`, và chỉ có trường thực sự đổi. `SetTokenAuthority` có `authority_type` là `MintTokens`, `FreezeAccount` hoặc `PermanentDelegate`; `new_authority` là `null` khi bỏ quyền. `Noop` và `Unlock` không khai báo trước được, luôn giữ mức Cảnh báo.
+
+## Chạy với Guard thật
+
+`test/fixtures/guard-accounts.json` là account do program Authority Guard ghi trên local validator (9 Proposal: mọi loại Action, đường nhanh, huỷ, một phiếu, đề xuất của guardian khi lockdown; Guard trước và sau lockdown). `test/guard-account.test.ts` giải mã chúng mà không cần mạng.
+
+Tạo lại fixture và chạy vòng poll thật trên local validator (WSL/Linux, cần Solana CLI và bản build `devnet` của Guard; không tốn credit):
+
+```bash
+bash watcher/test/e2e/start-validator.sh <đường dẫn>/authority_guard.so   # để chạy nền
+WATCHER_E2E_RPC=http://127.0.0.1:8899 WATCHER_WRITE_FIXTURES=1 npm --prefix watcher test -- guard-live.e2e.test.ts
+```
+
+Ca thứ hai tạo Guard, một đề xuất có sẵn trước khi bot chạy, rồi poll mỗi 2 giây: E10 cho đề xuất cũ (ETA còn 60 giây), E1 cho đề xuất mới, E4 khi guardian huỷ, E7 tới cả 4 đích khi lockdown, E2 khi guardian đề xuất Unlock. Code ký giao dịch chỉ nằm trong `test/guard-chain.ts`; bot không ký.
+
+Chạy bot: điền `guard_program`, `poll_seconds` (10–3600, mặc định 120) và `external_usage_file` trong `LOCAL_DIR/watcher/watcher.config.yaml`, đặt biến môi trường RPC và kênh, rồi `npm --prefix watcher run watch`. File `LOCAL_DIR/watcher/<external_usage_file>` ghi credit cả đội đã dùng ngoài bot theo tháng UTC, ví dụ `{"2026-12": 12345}`; thiếu tháng hoặc thiếu file thì bot không gọi RPC.
 
 ## Khai báo trước
 

@@ -9,7 +9,7 @@ Node 24.20.0, npm 11.19.0, SAMPLE_LIMIT=100. [Lệnh tái hiện](../../watcher/
 
 | AC | Bằng chứng | Trạng thái |
 | --- | --- | --- |
-| AC1 | W3.2 chưa có program và đề xuất devnet để đo 5 phút | Chưa chạy |
+| AC1 | [guard-live.e2e.test.ts](../../watcher/test/guard-live.e2e.test.ts) trên local validator: E1 39 ms sau khi đề xuất được xác nhận, poll 2 giây. Devnet chưa chạy | Đạt local, chờ devnet |
 | AC2–AC3 | [proposals.test.ts](../../watcher/test/proposals.test.ts) kiểm tra E1, E2 và hash sai hoặc thiếu | Đạt fixture |
 | AC4–AC5 | Cùng file, kiểm tra ETA, ack, dừng nhắc, E7 tới mọi đích và kịch bản HTTP loopback | Đạt với clock và sender giả |
 | AC6 | [accounts.test.ts](../../watcher/test/accounts.test.ts) kiểm tra đổi hoặc mất authority | Đạt tổng hợp |
@@ -20,7 +20,7 @@ Node 24.20.0, npm 11.19.0, SAMPLE_LIMIT=100. [Lệnh tái hiện](../../watcher/
 | AC11 | Rà mã watcher/src và các import, không phát hiện thao tác ký hoặc tạo giao dịch | Kiểm tra tĩnh |
 | AC12–AC14 | watcher.test.ts kiểm tra budget, timeout, UTC, SQLite, lease, ack, config và adapter | Đạt local |
 | AC15–AC16 | accounts.test.ts kiểm tra decoder, SHA-256, E11–E13, đối chiếu E5/E6 | Đạt fixture. W1.3, W1.4, W1.7 còn mở |
-| AC17 | proposals.test.ts kiểm tra bigint, seed và bitmap. Chưa có IDL hoặc fixture thật để đối chiếu | Một phần, W2.1 mở |
+| AC17 | [guard-account.test.ts](../../watcher/test/guard-account.test.ts) giải mã 2 Guard và 9 Proposal do program thật ghi | Đạt |
 | AC18–AC20 | proposals.test.ts kiểm tra E1–E10, YAML đã ghim digest, nội dung và định tuyến | Đạt fixture. Chờ lệnh qua kênh thật và route Console |
 
 Mô hình AC9 đo 21.600 lô Guard + 21.600 lô Pending + 2.160 lô ProgramData + 2.160 lô mint + 30 Proposal mới + 30 buffer + 30 retry = 47.610 credit giả với giá 1 mỗi lần thử. Vòng demo riêng dùng 4 credit giả. Ngưỡng 80% có kiểm tra từ chối vượt trần và chặn gọi tiếp sau khi chạm trần. Tích hợp thật cần nguồn gom lô và số dùng chung đã loại phần local. Nếu tiến trình chết sau khi đích nhận tin và trước khi SQLite ghi thành công, worker có thể gửi lại sau khi lease hết hạn.
@@ -55,10 +55,10 @@ AC9 đạt trong mô hình gom lô 30 ngày ở bảng kiểm toán. Tải thự
 
 ## Đợt 2: theo dõi Guard (dùng bộ giải mã viết tay theo plan của Authority Guard)
 
-- [ ] W2.1 Bộ giải mã Guard và Proposal viết tay + fixture tự tạo theo `specs/authority-guard/plan.md`.
+- [x] W2.1 Bộ giải mã Guard và Proposal viết tay (`src/guard-account.ts`), fixture từ program thật.
 - [x] W2.2 `diff.ts`: sinh E1–E10 từ hai ảnh chụp. Test bảng ca.
 - [x] W2.3 `expectations.ts`: nạp YAML, khớp đủ tham số, quy tắc "chỉ hạ mức, không tắt". Test AC2, AC3.
-- [ ] AC17 kiểm tra giới hạn số, seed LE và cổng live. Chờ IDL để đối chiếu decoder thật.
+- [x] AC17 đối chiếu decoder với account do program thật ghi (xem Đợt 3).
 - [x] AC18 kiểm tra E1–E10, khoảng tăng, Pending thiếu, epoch và clock.
 - [x] AC19 kiểm tra digest, danh tính, thời hạn và tham số bằng YAML giả.
 **Bằng chứng W2.2 và W2.3**. Với SAMPLE_LIMIT=100, Vitest đạt 35/35 test trên ba file. ESLint, typecheck và build đạt. 13 ca [proposals.test.ts](../../watcher/test/proposals.test.ts) bao gồm AC2/AC3, AC18/AC19, E1–E10, fixture u64/i64, seed index LE, hai lô 100 và 1, thiếu account, restart, digest và phân phối qua outbox giả. AC17 đã kiểm tra phần fixture. 0 credit thật.
@@ -75,8 +75,8 @@ Handler /ack chỉ nhận đầu vào local đã xác thực giả lập. Chưa 
 
 ## Đợt 3: khi Authority Guard đã có IDL và chạy trên devnet
 
-- [ ] W3.1 Thay bộ giải mã viết tay bằng bộ sinh từ IDL; giữ test cũ để chắc kết quả giống nhau.
-- [ ] W3.2 Chạy thật trên devnet: tạo đề xuất lạ, đo thời gian tới khi nhận tin (AC1).
+- [x] W3.1 (đổi cách làm, 19/12) Giữ bộ giải mã viết tay, đối chiếu với account thật thay cho bộ sinh từ IDL: không cần thêm thư viện Anchor.
+- [ ] W3.2 Chạy thật trên devnet: tạo đề xuất lạ, đo thời gian tới khi nhận tin (AC1). Đã chạy trên local validator; devnet chờ đội deploy Guard.
 - [ ] W3.3 Lệnh `/expect` trên Telegram (phụ), chỉ nhận từ `allowed_expecters`.
 - [ ] W3.4 Gắn link lockdown của Migration Console vào tin báo.
 
@@ -110,3 +110,12 @@ Trên Node 24.20.0, npm 11.19.0 và SAMPLE_LIMIT=100, lint, typecheck và build 
 | AC6, AC15, AC17 | [Account](../../watcher/test/accounts.test.ts), demo C và fixture Guard | Chưa có mẫu account độc lập, CLI cùng .so, IDL và Program ID |
 
 Chưa đóng W1.3, W1.4, W1.7, W2.1, W3.1–W3.4. Hai mốc 5 phút cho Proposal và lịch 20 phút cho ProgramData/mint cần được đối chiếu riêng trước khi vận hành.
+
+## Kết quả Đợt 3 (19/12/2026)
+
+Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 trên Windows (2 ca local validator bỏ qua), và 2/2 ca `guard-live.e2e.test.ts` trên `solana-test-validator` với bản build `devnet` của Authority Guard.
+
+- AC17: 2 Guard (Normal, Lockdown) và 9 Proposal (Noop, UpgradeProgram có buffer đã giao cho Authority PDA, SetTokenAuthority bỏ quyền, SetProgramAuthority, UpdateConfig, đường nhanh đã thực thi, đã huỷ, một phiếu, Unlock của guardian). Đảo hai trường `approvals`/`status` trong decoder thì 4 test hỏng.
+- Vòng poll thật: đề xuất có trước khi bot chạy được theo dõi (E10, không E1), E1 mới, E4, E7 tới 4 đích, E2. Đo 10 credit giả trên validator local, 0 credit Helius.
+- `npm run watch` chưa chạy với kênh thật: cần token Telegram/Discord và Guard trên devnet.
+- Còn mở: W3.2 trên devnet, W3.3, W3.4 (Console chưa có trang lockdown cho guardian), W1.3, W1.4, W1.7.

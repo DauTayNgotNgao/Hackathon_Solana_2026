@@ -117,7 +117,7 @@ Kết quả hiện trong tin báo: Khớp, Không khớp hoặc Không có dữ 
 
 **AC16**. Baseline và slot giữ nguyên không phát E12. E5 hoặc E6 đã xác nhận đúng Guard, hành động nâng cấp, program và slot mới giải thích được thay đổi. Nếu thiếu bằng chứng, cảnh báo ghi rõ chưa xác minh. AC6 bao gồm mất authority (None). AC8 chỉ gửi E13 cho người vận hành một lần mỗi đợt lỗi RPC liên tiếp quá 15 phút. Thành công hoặc tạm ngưng do quota kết thúc chuỗi.
 
-**AC17 — snapshot dev**. Chỉ dùng dữ liệu đã chuẩn hóa theo plan Guard §2. Index đầu do fixture chỉ định. Giữ u64/i64 dưới dạng bigint, seed index 8 byte LE. Cấm live khi chưa đối chiếu IDL và fixture. Không suy đoán discriminator hoặc serialization Action.
+**AC17 — giải mã account thật**. Giải mã Guard và Proposal theo `docs/data-contract.md` §3 (IDL là nguồn chuẩn): kiểm owner, discriminator Anchor, kích thước, ô guardian trống, tag Action và phần đệm. Index đầu là 0, seed index 8 byte LE. Giữ u64/i64 dưới dạng bigint. Đối chiếu với account do program thật ghi ra (mọi loại Action và trạng thái); test phải hỏng khi đổi thứ tự trường.
 
 **AC18 — E1–E10**. Baseline không phát sự kiện tạo mới. Đọc đủ khoảng tăng và đọc lại Pending, giữ chỗ cho mục thiếu tới khi đọc được. Chỉ status 2 xác nhận hủy. Lần đầu thấy đề xuất mới đã kết thúc thì phát cả sự kiện tạo và kết thúc. E3 khi có bit mới. Một execution chỉ phát E5 hoặc E6. Epoch mới vô hiệu nhắc cho proposal cũ, không tự tạo E4. E9 gồm thay đổi thành viên, thứ tự, threshold, operator và delay. E10 kiểm tra mỗi vòng cho Pending đúng epoch chưa ack khi 0 < eta − now < 12 giờ hoặc < 1 giờ. Nếu bỏ qua cả hai ngưỡng, chỉ báo mốc gần nhất, mỗi mốc một lần.
 
