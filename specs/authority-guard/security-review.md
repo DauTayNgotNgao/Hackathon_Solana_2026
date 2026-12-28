@@ -126,3 +126,20 @@ sau CPI. Gia cố: SPL Token đòi `len == 82`; Token-2022 đòi `len == 82` ho�
 2. ~~Gia cố G5, G7~~ (xong 28/12/2026). Còn: quyền metadata/group (cần CPI tới token-metadata interface).
 3. Review của người có kinh nghiệm (mentor) và audit trước mainnet.
 4. Cân nhắc chạy `program_autofixer` của Solana MCP: chỉ khi cả nhóm đồng ý gửi code lên mcp.solana.com.
+
+## program_autofixer của Solana MCP (29/12/2026)
+
+Hưng đồng ý gửi code lên mcp.solana.com (repo đã công khai). Đã chạy trên `lib.rs`, `cpi.rs`, `actions.rs`,
+`state.rs` của commit `7fc7a49` (bản đang deploy devnet); `errors.rs` chỉ là danh sách mã lỗi nên không gửi.
+
+| File | Kết quả |
+|---|---|
+| `lib.rs` | Không có vấn đề |
+| `actions.rs`, `state.rs` | Không có vấn đề |
+| `cpi.rs` | 1 cảnh báo mức thấp `unsafe-unwrap` ở `extension_authority`: `raw.try_into().unwrap()` |
+
+Cảnh báo `unsafe-unwrap` không phải lỗi thật: `raw` lấy bằng `value.get(offset..offset + 32)` ngay dòng trên nên luôn
+dài đúng 32 byte, `try_into` không thể thất bại (khớp gợi ý false positive "validated by a helper before the call").
+Để nguyên, không phải deploy lại. Công cụ báo `require_another_tool_call_after_fixing: false`.
+
+Đây là linter tĩnh, không thay được review của người hay audit (G3).
