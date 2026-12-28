@@ -59,6 +59,8 @@ export interface LoopOptions {
   clock: Clock;
   store: WatcherStore;
   senders: Record<Intent["channel"], Sender>;
+  /** Chạy trước mỗi chu kỳ (ví dụ kiểm program phụ thuộc, E14). Lỗi chỉ được ghi log, không dừng vòng lặp. */
+  beforeCycle?: () => Promise<void>;
 }
 
 export function runCycle(options: LoopOptions) {
@@ -68,6 +70,11 @@ export function runCycle(options: LoopOptions) {
 export async function runLoop(options: LoopOptions, intervalMs: number, signal: AbortSignal) {
   if (!Number.isSafeInteger(intervalMs) || intervalMs <= 0) throw new Error("Invalid polling interval");
   while (!signal.aborted) {
+    try {
+      await options.beforeCycle?.();
+    } catch (error) {
+      console.error("Watcher pre-cycle check failed", error instanceof Error ? error.message : error);
+    }
     const { failures, failedDeliveries, blocked } = await runCycle(options);
     if (failures.length || failedDeliveries || blocked) {
       console.error("Watcher cycle failed", { guards: failures.length, deliveries: failedDeliveries, blocked });

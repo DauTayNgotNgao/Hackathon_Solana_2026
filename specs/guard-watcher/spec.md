@@ -52,6 +52,7 @@ Guard Watcher là một chương trình chạy liên tục, có nhiệm vụ:
 | E11 | Authority on-chain không còn là Authority PDA | đọc ProgramData hoặc mint | Khẩn cấp |
 | E12 | Program bị nâng cấp ngoài luồng Guard | slot nâng cấp tăng sau baseline và thiếu E5/E6 UpgradeProgram khớp Guard, target và slot | Khẩn cấp |
 | E13 | Bot không đọc được RPC quá 15 phút | lỗi liên tiếp | Cảnh báo gửi cho người vận hành bot |
+| E14 | Program mà guardian dựa vào (Vector 2.0, verifier Falcon-512 của Blueshift) bị nâng cấp hoặc đổi upgrade authority | đọc 45 byte đầu ProgramData, so với lần đọc trước; mặc định 10 phút một lần | Khẩn cấp, gửi guardian chính của mọi Guard |
 
 ## 6. Khai báo trước (expectation)
 
@@ -120,6 +121,8 @@ Kết quả hiện trong tin báo: Khớp, Không khớp hoặc Không có dữ 
 **AC17 — giải mã account thật**. Giải mã Guard và Proposal theo `docs/data-contract.md` §3 (IDL là nguồn chuẩn): kiểm owner, discriminator Anchor, kích thước, ô guardian trống, tag Action và phần đệm. Index đầu là 0, seed index 8 byte LE. Giữ u64/i64 dưới dạng bigint. Đối chiếu với account do program thật ghi ra (mọi loại Action và trạng thái); test phải hỏng khi đổi thứ tự trường.
 
 **AC18 — E1–E10**. Baseline không phát sự kiện tạo mới. Đọc đủ khoảng tăng và đọc lại Pending, giữ chỗ cho mục thiếu tới khi đọc được. Chỉ status 2 xác nhận hủy. Lần đầu thấy đề xuất mới đã kết thúc thì phát cả sự kiện tạo và kết thúc. E3 khi có bit mới. Một execution chỉ phát E5 hoặc E6. Epoch mới vô hiệu nhắc cho proposal cũ, không tự tạo E4. E9 gồm thay đổi thành viên, thứ tự, threshold, operator và delay. E10 kiểm tra mỗi vòng cho Pending đúng epoch chưa ack khi 0 < eta − now < 12 giờ hoặc < 1 giờ. Nếu bỏ qua cả hai ngưỡng, chỉ báo mốc gần nhất, mỗi mốc một lần.
+
+**AC21 — program phụ thuộc (E14)**. Lần đọc đầu là baseline, không báo. Slot ProgramData tăng hoặc upgrade authority đổi (kể cả thành None) thì gửi E14 một lần cho mỗi thay đổi. Slot nhỏ hơn lần trước thì bỏ qua, không báo. Mỗi lần kiểm là một lời gọi `getMultipleAccounts` cho mọi program phụ thuộc. Lý do: ai nâng cấp được verifier thì giả được guardian (`specs/authority-guard/security-review.md` G9).
 
 **AC19 — nguồn khai báo**. Cấu hình tin cậy ghim SHA-256 của expectations.yaml, người đã xác thực và giây UTC phê duyệt trước lúc tạo proposal. Người đó phải có trong allowed_expecters. Hạn hiệu lực tối đa 604800 giây từ lúc duyệt, hết hiệu lực ngay tại valid_until. Sai nguồn hoặc thiếu bằng chứng giữ mức mặc định. E1 khớp vẫn đến mọi guardian qua kênh chính, E2 luôn Cảnh báo.
 

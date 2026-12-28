@@ -119,3 +119,11 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
 - Vòng poll thật: đề xuất có trước khi bot chạy được theo dõi (E10, không E1), E1 mới, E4, E7 tới 4 đích, E2. Đo 10 credit giả trên validator local, 0 credit Helius.
 - `npm run watch` chưa chạy với kênh thật: cần token Telegram/Discord và Guard trên devnet.
 - Còn mở: W3.2 trên devnet, W3.3, W3.4 (Console chưa có trang lockdown cho guardian), W1.3, W1.4, W1.7.
+
+## E14: program phụ thuộc (28/12/2026)
+
+- [x] W4.1 Báo khi Vector 2.0 hoặc verifier Falcon-512 bị nâng cấp hoặc đổi upgrade authority (AC21, G9 của Authority Guard).
+  `src/dependencies.ts`, `AccountMonitor.pollDependencies`, nối vào `npm run watch` qua `beforeCycle`. Mặc định 10 phút
+  một lần, 1 credit mỗi lần (khoảng 4.320 credit/tháng); tắt bằng `watch_dependencies: false`.
+- Ghi chú: E11 và E12 có trong `AccountMonitor` và test, nhưng `npm run watch` chưa gọi chúng cho program/mint của Guard.
+  Cần cấu hình danh sách program/mint được bảo vệ cho từng Guard trước khi nối (việc riêng).

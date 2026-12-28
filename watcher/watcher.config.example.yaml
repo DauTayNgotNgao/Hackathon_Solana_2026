@@ -4,6 +4,9 @@ discord_webhook_env: DISCORD_WEBHOOK_URL
 guard_program: "<authority_guard_program_id>"
 poll_seconds: 120
 external_usage_file: "<team_usage>.json"
+# E14: báo khi Vector 2.0 hoặc verifier Falcon-512 bị nâng cấp (1 credit mỗi lần kiểm).
+watch_dependencies: true
+dependency_poll_seconds: 600
 credit_budget_monthly: <monthly_limit>
 prices:
   getMultipleAccounts: <cost_per_attempt>

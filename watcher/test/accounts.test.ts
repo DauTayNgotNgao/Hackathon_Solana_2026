@@ -9,7 +9,7 @@ import { afterEach, expect, it } from "vitest";
 import { watcherDirectory } from "../src/config.js";
 import { decodeBuffer, decodeMint, decodeProgramData, loaderV3, type Account } from "../src/decode.js";
 import { executableHash } from "../src/hash.js";
-import { AccountMonitor, type Execution, type Watch } from "../src/monitor.js";
+import { AccountMonitor, type Dependency, type Execution, type Watch } from "../src/monitor.js";
 import { MeteredRpc, RpcQuota, type AccountTransport } from "../src/rpc.js";
 import { dispatch, WatcherStore } from "../src/store.js";
 
@@ -309,4 +309,31 @@ it("AC15 never hashes header-only payloads or accepts truncated TLV data", () =>
   expect(() => executableHash(decodeBuffer(loader(1)).payload)).toThrow("Missing executable");
   const acc = mint(true);
   expect(() => decodeMint({ ...acc, data: acc.data.subarray(0, 170) })).toThrow();
+});
+
+it("E14 reports an upgrade or authority change of a program guardians depend on (G9)", async () => {
+  const { state, monitor, drain } = await loopback();
+  const vector: Dependency = {
+    name: "Vector", program: target, programData: guard, contacts: [{ channel: "discord", destination: "ops" }],
+  };
+  expect(await monitor.pollDependencies([vector])).toEqual(["baseline"]);
+  expect(await monitor.pollDependencies([vector])).toEqual(["unchanged"]);
+  expect(await drain()).toEqual([]);
+
+  state.account = loader(3, 5n);
+  expect(await monitor.pollDependencies([vector])).toEqual(["changed"]);
+  const [upgrade, ...rest] = await drain();
+  expect(rest).toEqual([]);
+  expect(upgrade).toMatch(/^ops \[Khẩn cấp\] E14/);
+  expect(upgrade).toContain("slot 1 → 5");
+
+  state.account = loader(3, 5n, false);
+  await monitor.pollDependencies([vector]);
+  expect(await drain()).toEqual([expect.stringContaining("→ None")]);
+
+  // RPC trả slot cũ hơn: không báo, giữ trạng thái.
+  state.account = loader(3, 4n);
+  expect(await monitor.pollDependencies([vector])).toEqual(["stale"]);
+  expect(await drain()).toEqual([]);
+  expect(state.calls).toBe(5);
 });

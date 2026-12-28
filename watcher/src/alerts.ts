@@ -21,7 +21,7 @@ const titles: Record<string, string> = {
   E4: "Đã hủy đề xuất", E5: "Đã thực thi", E6: "Đã thực thi đường nhanh",
   E7: "Bật lockdown", E8: "Thoát lockdown", E9: "Đổi cấu hình",
   E10: "Sắp đến ETA, chưa xác nhận", E11: "Thay đổi authority",
-  E12: "Thay đổi slot nâng cấp", E13: "Mất kết nối RPC",
+  E12: "Thay đổi slot nâng cấp", E13: "Mất kết nối RPC", E14: "Program phụ thuộc thay đổi",
 };
 
 function etaText(eta: bigint) {
