@@ -127,3 +127,6 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
   một lần, 1 credit mỗi lần (khoảng 4.320 credit/tháng); tắt bằng `watch_dependencies: false`.
 - Ghi chú: E11 và E12 có trong `AccountMonitor` và test, nhưng `npm run watch` chưa gọi chúng cho program/mint của Guard.
   Cần cấu hình danh sách program/mint được bảo vệ cho từng Guard trước khi nối (việc riêng).
+- [x] W4.2 Giải mã 12 kiểu quyền Token-2022 mới của `SetTokenAuthority` (G7 của Authority Guard, 28/12/2026); kiểu lạ
+  vẫn bị từ chối. Ca e2e Unlock kèm operator mới theo luật G2. Vitest 121 đạt; e2e local validator 2/2 với bản build
+  devnet mới.

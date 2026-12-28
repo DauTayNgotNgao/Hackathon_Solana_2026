@@ -12,7 +12,12 @@ export const GUARD_SIZE = 273;
 export const PROPOSAL_SIZE = 332;
 const MAX_GUARDIANS = 5;
 const ACTIONS = ["Noop", "UpgradeProgram", "SetProgramAuthority", "SetTokenAuthority", "UpdateConfig", "Unlock"];
-const TOKEN_AUTHORITIES = ["MintTokens", "FreezeAccount", "PermanentDelegate"];
+// Thứ tự `TokenAuthority` của Guard (docs/data-contract.md §3). Từ CloseMint trở đi thêm ngày 28/12/2026.
+const TOKEN_AUTHORITIES = [
+  "MintTokens", "FreezeAccount", "PermanentDelegate", "CloseMint", "TransferFeeConfig", "WithheldWithdraw",
+  "InterestRate", "TransferHookProgramId", "MetadataPointer", "GroupPointer", "GroupMemberPointer", "ScaledUiAmount",
+  "Pause", "ConfidentialTransferMint", "ConfidentialTransferFeeConfig",
+];
 
 function discriminator(name: string) {
   return createHash("sha256").update(`account:${name}`).digest().subarray(0, 8);

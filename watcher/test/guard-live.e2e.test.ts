@@ -169,7 +169,8 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
     expect(e7.map((m) => m.to).sort()).toEqual(["d0", "d1", "t0", "t1"]);
     console.log(JSON.stringify({ e7_latency_ms: e7[0].at - locked, credits: store.usage(new Date().toISOString().slice(0, 7)).local }));
 
-    await c.propose(guard, 2n, b, { kind: "Unlock", new_operator: null });
+    // G2: Unlock phải kèm operator mới.
+    await c.propose(guard, 2n, b, { kind: "Unlock", new_operator: (await generateKeyPairSigner()).address });
     expect((await until("E2")).length).toBe(2);
   }, 180_000);
 });
