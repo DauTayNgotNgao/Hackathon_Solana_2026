@@ -144,3 +144,12 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
 - [x] W4.4 E2e nâng cấp hợp lệ qua Guard (28/12/2026): test deploy một program nhỏ lên local validator, adopt vào Guard,
   nâng cấp bằng đề xuất UpgradeProgram (đường nhanh, hai guardian đồng ý), rồi trả quyền bằng SetProgramAuthority. Bot
   ra "matched" rồi "released", không E11/E12. Thử ngược bỏ phần khớp nâng cấp thì test đỏ ("unverified"). E2e 4/4.
+- [x] W4.5 Surfpool (29/12/2026). `test/guard-fork.e2e.test.ts` chạy trên `surfpool start -n mainnet`: nạp bản production
+  của Guard (time lock tối thiểu 24 giờ), đưa upgrade authority của Jupiter v6 (program mainnet thật, trên fork) vào
+  Guard bằng cheatcode `surfnet_setProgramAuthority`, kẻ tấn công có khoá operator đề xuất chiếm quyền, guardian
+  lockdown, tua đồng hồ qua 24 giờ (`surfnet_timeTravel`): đề xuất không thực thi được. Rồi hai guardian Unlock với
+  operator mới và trả quyền về authority cũ sau 24 giờ. Watcher báo E1, E7; không E11/E12. Thử ngược bỏ lockdown thì
+  kẻ tấn công lấy được upgrade authority của Jupiter trên fork và test đỏ.
+- Bộ e2e local validator (`guard-live.e2e.test.ts`) cũng chạy đạt trên `surfpool start -n devnet` với bản Guard đang
+  deploy trên devnet (3 ca; ca program nạp sẵn chỉ có ở `start-validator.sh`).
+- Surfpool 1.12 không có `getProgramAccountsV2` ("Method not found"): phần tự dò vẫn phải thử trên Helius.

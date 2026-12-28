@@ -77,6 +77,19 @@ Chạy bot: điền `guard_program`, `poll_seconds` (10–3600, mặc định 12
 
 Bot tự dò program và mint mà mỗi Guard giữ bằng `getProgramAccountsV2` (1 credit/trang) khi khởi động và mỗi ngày một lần, cộng danh sách `protected` của Guard trong cấu hình. Quyền trong extension Token-2022 (ví dụ `CloseMint`, `Pause`) phải khai báo tay vì không lọc được theo byte cố định. Mỗi `account_poll_seconds` (mặc định 1200) bot kiểm mọi target trong tối đa 2 lời gọi: quyền rời Authority PDA mà không có đề xuất đã thực thi tương ứng thì báo E11, program bị nâng cấp không qua Guard thì báo E12. Tắt tự dò bằng `discover_protected: false`. Ca thứ ba của e2e kiểm hai program nạp sẵn trong validator: một ở PDA (không báo), một ở khoá lạ (E11). Ca thứ tư deploy một program nhỏ (`WATCHER_E2E_SMALL_SO`, mặc định `target/vendor/vector/target/deploy/vector_program.so`; thiếu file thì bỏ qua), adopt vào Guard, nâng cấp rồi trả quyền qua đề xuất Guard: không có E11/E12.
 
+### Surfpool (fork mainnet)
+
+`test/guard-fork.e2e.test.ts` diễn tập trên fork mainnet với bản production của Guard và program Jupiter v6 thật,
+tua đồng hồ qua time lock 24 giờ. Cài Surfpool trong WSL (`curl -sL https://run.surfpool.run/ | bash`, không dùng
+`cargo install surfpool`), build Guard không có feature `devnet`, rồi:
+
+```bash
+surfpool start -n mainnet -p 8899 --no-tui --no-studio --no-deploy --ci -y   # trong WSL, để chạy nền
+WATCHER_FORK_RPC=http://127.0.0.1:8899 WATCHER_FORK_GUARD_SO=<authority_guard.so production> npm --prefix watcher test -- guard-fork.e2e.test.ts
+```
+
+Fork đọc mainnet qua RPC công khai, không tốn credit Helius. Mỗi lần chạy nên khởi động fork mới.
+
 ## Khai báo trước
 
 Nguồn tin cậy do người vận hành quản lý là `LOCAL_DIR/watcher/watcher.config.yaml`. Sau khi xác thực người khai bằng quy trình của nhóm, người vận hành ghi `allowed_expecters` và `expectation_approval` gồm actor đã xác thực, approved_at dạng chuỗi giây UTC và sha256 của toàn bộ byte file đã duyệt. Mỗi file thuộc một người khai. Giữ quyền sửa cấu hình riêng với quyền gửi YAML. `loadExpectations(loadConfig())` đọc đúng `LOCAL_DIR/watcher/expectations.yaml`. File đổi dù một byte cần duyệt lại. Sai digest, hết hạn hoặc lỗi đọc giữ nguyên mức cảnh báo.
