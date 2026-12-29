@@ -81,7 +81,8 @@ export function validateProposal(proposal: Proposal, guard: Guard, index: bigint
 }
 
 export interface FixtureSource {
-  kind: "fixture";
+  // "idl": decoded from chain bytes by guard-account.ts (layout checked against real program accounts).
+  kind: "fixture" | "idl";
   firstIndex: bigint;
   // A trusted fixture can identify proposals already pending at the initial observation.
   initialPending?: readonly Proposal[];

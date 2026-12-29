@@ -158,3 +158,11 @@ Một worker cho mỗi DB. Tách tiến độ đọc Proposal khỏi trạng th�
 Nguồn fixture gom theo đối tượng RPC cùng ngữ cảnh, kiểu và slice. Đọc Guard rồi gom Pending và chỉ số mới theo Guard/index. Không suy ra PDA, slot hay layout chưa được xác nhận. Chia tối đa 100, đặt trước từng attempt qua MeteredRpc. Đếm outage trên tài nguyên theo định danh ổn định, phân biệt lỗi cục bộ. Monitor và vòng Guard có thể chia sẻ phạm vi khi cùng tài nguyên. Live tiếp tục tắt.
 
 Đầu vòng, tạm ngưng ACK và retry E1–E10 cho các Guard đã lưu tới khi quan sát được quyền trong vòng mới. Guard không còn trong danh sách sẽ giữ nguyên hàng chờ. Proposal tạm vắng vẫn được đọc lại, chưa đủ căn cứ để ACK đến khi thấy lại. Không tự phát E4 vì thiếu dữ liệu.
+
+## 11. Đợt 3 — đọc Guard thật (19/12/2026)
+
+- `src/guard-account.ts` giải mã byte theo `docs/data-contract.md` §3, viết tay (không dùng `BorshCoder`) để không thêm thư viện Anchor; đối chiếu bằng fixture từ program thật thay cho so với bộ sinh từ IDL.
+- `src/live.ts`: transport JSON-RPC `getMultipleAccounts` (base64, `confirmed`, 429 → `RpcQuota`), `liveBatch` gom Guard và Proposal qua `MeteredRpc`, nguồn `kind: "idl"`, `pendingAtStart` cho lần chạy đầu.
+- `src/main.ts` (`npm run watch`): đọc cấu hình, `guard_program`, `poll_seconds`, `external_usage_file`. Credit ngoài bot đọc từ file trong `LOCAL_DIR/watcher`; thiếu số thì chặn gọi RPC (AC12 giữ nguyên).
+- `liveEnabled = true`: sender thật được phép khi chạy `npm run watch`; test vẫn dùng sender giả.
+- Kiểm thử chạy thật trên `solana-test-validator` với bản build `devnet` của Guard (`test/guard-live.e2e.test.ts`), bỏ qua khi không đặt `WATCHER_E2E_RPC`.

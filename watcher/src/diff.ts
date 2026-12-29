@@ -28,6 +28,16 @@ interface Snapshot {
   cursor?: bigint;
   pending: Tracked[];
   completed: Proposal[];
+  /** Đề xuất đã thực thi có đổi quyền hoặc nâng cấp, giữ qua các vòng để giải thích E11/E12. */
+  executions?: Proposal[];
+}
+
+const LOGGED_ACTIONS = ["UpgradeProgram", "SetProgramAuthority", "SetTokenAuthority"];
+const EXECUTION_LOG = 50;
+
+/** Nhật ký thực thi của một Guard, đọc từ snapshot (dùng cho kiểm account, E11/E12). */
+export function executionsOf(raw: unknown): Proposal[] {
+  return restore(raw)?.executions ?? [];
 }
 
 function encode(state: Snapshot) {
@@ -45,7 +55,7 @@ function configuration(guard: Guard) {
 }
 
 export function beginFixture(guard: Guard, source: FixtureSource, context: Context) {
-  if (source.kind !== "fixture") throw new Error("Guard IDL not verified");
+  if (source.kind !== "fixture" && source.kind !== "idl") throw new Error("Unknown Guard source");
   validateGuard(guard);
   indexSeed(source.firstIndex);
   const { store, routes, matches } = context;
@@ -174,7 +184,7 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
   const stale = known.filter(({ proposal }) => guard.mode === 1 ||
     proposal && (proposal.mode_epoch !== guard.mode_epoch || proposal.eta <= now));
   const checkpoint = encode({ guard, firstIndex: source.firstIndex, revision, cursor,
-    pending: known, completed: previous?.completed ?? [] });
+    pending: known, completed: previous?.completed ?? [], executions: previous?.executions ?? [] });
   store.save(guard.address, "guard-fixture", checkpoint, alerts, stale.map(row => row.index),
     { routes: active, epoch: guard.mode_epoch, blocked });
   let missing = blocked.length;
@@ -193,6 +203,10 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
     const snapshot = {
       guard, firstIndex: source.firstIndex, revision, pending,
       completed: completed.length ? completed : previous?.completed ?? [],
+      executions: [
+        ...previous?.executions ?? [],
+        ...completed.filter((p) => p.status === 1 && LOGGED_ACTIONS.includes(p.action.name)),
+      ].slice(-EXECUTION_LOG),
     };
     store.save(guard.address, "guard-fixture", encode(snapshot), alerts, stopped,
       { expected: checkpoint, blocked, superseded });

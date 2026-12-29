@@ -1,6 +1,15 @@
 rpc_url_env: WATCHER_RPC_URL
 telegram_token_env: TELEGRAM_BOT_TOKEN
 discord_webhook_env: DISCORD_WEBHOOK_URL
+guard_program: "<authority_guard_program_id>"
+poll_seconds: 120
+external_usage_file: "<team_usage>.json"
+# E14: báo khi Vector 2.0 hoặc verifier Falcon-512 bị nâng cấp (1 credit mỗi lần kiểm).
+watch_dependencies: true
+dependency_poll_seconds: 600
+# E11/E12: kiểm program và mint mà Guard giữ (tối đa 2 credit mỗi lần). Tự dò bằng getProgramAccountsV2 mỗi ngày.
+account_poll_seconds: 1200
+discover_protected: true
 credit_budget_monthly: <monthly_limit>
 prices:
   getMultipleAccounts: <cost_per_attempt>
@@ -22,3 +31,8 @@ guards:
         primary: { channel: telegram, destination: "<chat_id>" }
         additional: [{ channel: discord, destination: "<webhook_alias>" }]
         identities: [{ channel: telegram, userId: "<authenticated_user_id>" }]
+    # Tuỳ chọn: target khai báo tay. Quyền trong extension Token-2022 (CloseMint, Pause, ...) phải khai báo ở đây.
+    protected:
+      - program: "<program_id>"
+      - mint: "<mint_address>"
+        authority: CloseMint

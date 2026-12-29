@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src test",
-    "test": "vitest run ./test/ --exclude \"dist/**\""
+    "test": "vitest run ./test/ --exclude \"dist/**\"",
+    "watch": "npm run build && node dist/main.js"
   },
   "dependencies": {
     "@solana-program/token": "^0.5.1",
