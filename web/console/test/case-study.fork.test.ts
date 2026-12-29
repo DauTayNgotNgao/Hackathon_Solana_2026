@@ -42,6 +42,7 @@ import {
   findProgramDataAddress,
   findProposalPda,
   getExecuteInstruction,
+  getProposalDecoder,
   getProposeInstruction,
   withRemainingAccounts,
   type ActionArgs,
@@ -62,7 +63,7 @@ const MULTISIG_RENT_COLLECTOR_OFFSET = 94;
 const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 
 describe.runIf(FORK_RPC && GUARD_SO && CASE_PROGRAM)("case study trên fork mainnet", () => {
-  it("adopt, nâng cấp hợp lệ, khoá lộ, lockdown, phục hồi, trả lại authority", async () => {
+  it("adopt, nâng cấp hợp lệ, vá khẩn cấp, khoá lộ, lockdown, phục hồi, trả lại authority", async () => {
     if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(FORK_RPC!)) throw new Error("FORK_RPC phải là fork ở máy local.");
     const rpc = createSolanaRpc(FORK_RPC!);
     const counted = rpc as unknown as CountedRpc;
@@ -243,18 +244,21 @@ describe.runIf(FORK_RPC && GUARD_SO && CASE_PROGRAM)("case study trên fork main
     // 4. Nâng cấp hợp lệ, phải chờ đủ 24 giờ. Buffer mặc định chứa đúng bytecode thật. Program build từ lâu dùng phiên bản
     // SBPF mà loader không nhận deploy lại nữa, nên CASE_UPGRADE_SO cho phép dùng một file .so khác làm bản mới.
     const next = CASE_UPGRADE_SO ? readFileSync(CASE_UPGRADE_SO) : before.elf;
-    const buffer = (await generateKeyPairSigner()).address;
     const header = Buffer.alloc(BUFFER_HEADER);
     header.writeUInt32LE(1, 0);
     header[4] = 1;
     header.set(getAddressEncoder().encode(authority), 5);
     const size = BUFFER_HEADER + next.length;
-    await cheat("surfnet_setAccount", [buffer, {
-      data: Buffer.concat([header, next]).toString("hex"), owner: LOADER_V3,
-      lamports: Number(await rpc.getMinimumBalanceForRentExemption(BigInt(size)).send()),
-    }]);
-    expect((await raw(buffer)).data.length).toBe(size);
-    const upgrade: ActionArgs = { __kind: "UpgradeProgram", program, buffer, spill: payer.address };
+    const newUpgrade = async (): Promise<ActionArgs> => {
+      const buffer = (await generateKeyPairSigner()).address;
+      await cheat("surfnet_setAccount", [buffer, {
+        data: Buffer.concat([header, next]).toString("hex"), owner: LOADER_V3,
+        lamports: Number(await rpc.getMinimumBalanceForRentExemption(BigInt(size)).send()),
+      }]);
+      expect((await raw(buffer)).data.length).toBe(size);
+      return { __kind: "UpgradeProgram", program, buffer, spill: payer.address };
+    };
+    const upgrade = await newUpgrade();
     await propose("Operator đề xuất nâng cấp", 0n, upgrade, wallet);
     expect(await simulate(counted, payer.address, [await execute(0n, upgrade)])).toMatchObject({ ok: false, code: 6007 });
     await wait24h();
@@ -264,32 +268,47 @@ describe.runIf(FORK_RPC && GUARD_SO && CASE_PROGRAM)("case study trên fork main
     expect(sha(upgraded.elf.subarray(0, next.length))).toBe(sha(next));
     expect(upgraded.authority).toBe(authority);
 
+    // 4b. Vá khẩn cấp bằng đường nhanh: đủ mọi guardian thì không chờ 24 giờ, thiếu một người thì vẫn phải chờ.
+    const hotfix = await newUpgrade();
+    const urgent = await findProposalPda(guard, 1n);
+    await propose("Operator đề xuất vá khẩn cấp", 1n, hotfix, wallet);
+    await send("Guardian 1 duyệt vá khẩn cấp", g1, [buildApprove(guard, urgent, g1)]);
+    expect(await simulate(counted, payer.address, [await execute(1n, hotfix)])).toMatchObject({ ok: false, code: 6007 });
+    await send("Guardian 2 duyệt vá khẩn cấp", g2, [buildApprove(guard, urgent, g2)]);
+    await send("Thực thi vá khẩn cấp (đường nhanh)", payer, [await execute(1n, hotfix)]);
+    const patched = getProposalDecoder().decode((await raw(urgent)).data);
+    expect(patched.fastTrack).toBe(true);
+    expect(patched.executedAt).toBeLessThan(patched.eta);
+    expect(patched.eta - patched.executedAt).toBeGreaterThan(BigInt(DAY - 600)); // gần như chưa chờ gì
+    expect((await read()).slot).toBeGreaterThan(upgraded.slot);
+    expect((await read()).authority).toBe(authority);
+
     // 5. Khoá operator bị lộ (với Squads: đủ ngưỡng member bị lộ), guardian lockdown.
     const steal: ActionArgs = { __kind: "SetProgramAuthority", program, newAuthority: attacker.address };
-    await propose("Kẻ tấn công đề xuất chiếm quyền", 1n, steal, wallet);
-    expect(await simulate(counted, payer.address, [await execute(1n, steal)])).toMatchObject({ ok: false, code: 6007 });
+    await propose("Kẻ tấn công đề xuất chiếm quyền", 2n, steal, wallet);
+    expect(await simulate(counted, payer.address, [await execute(2n, steal)])).toMatchObject({ ok: false, code: 6007 });
     await wait24h();
     // Không ai phản ứng trong 24 giờ thì kẻ tấn công thắng: time lock chỉ cho thời gian, lockdown mới là thứ chặn.
-    expect((await simulate(counted, payer.address, [await execute(1n, steal)])).ok).toBe(true);
+    expect((await simulate(counted, payer.address, [await execute(2n, steal)])).ok).toBe(true);
     await send("Guardian 1 lockdown", g1, [buildLockdown(guard, g1)]);
     expect((await loadGuard(counted, guard))!.mode).toBe(MODE_LOCKDOWN);
-    expect(await simulate(counted, payer.address, [await execute(1n, steal)])).toMatchObject({ ok: false, code: 6006 });
+    expect(await simulate(counted, payer.address, [await execute(2n, steal)])).toMatchObject({ ok: false, code: 6006 });
 
     // 6. Hai guardian mở khoá với operator mới; đề xuất của kẻ tấn công vẫn vô hiệu.
-    const unlock = await findProposalPda(guard, 2n);
-    await send("Guardian 1 đề xuất Unlock", g1, [await buildUnlockProposal(guard, 2n, g1, g1, fresh.address)]);
+    const unlock = await findProposalPda(guard, 3n);
+    await send("Guardian 1 đề xuất Unlock", g1, [await buildUnlockProposal(guard, 3n, g1, g1, fresh.address)]);
     await send("Guardian 2 duyệt", g2, [buildApprove(guard, unlock, g2)]);
     await send("Thực thi Unlock", payer, [await buildUnlockExecute(guard, unlock)]);
     const recovered = (await loadGuard(counted, guard))!;
     expect(recovered).toMatchObject({ mode: MODE_NORMAL, operator: fresh.address });
-    expect(await simulate(counted, payer.address, [await execute(1n, steal)])).toMatchObject({ ok: false, code: 6006 });
+    expect(await simulate(counted, payer.address, [await execute(2n, steal)])).toMatchObject({ ok: false, code: 6006 });
     expect((await read()).authority).toBe(authority);
 
     // 7. Rút khỏi Guard được: operator mới trả quyền về authority ban đầu sau 24 giờ.
     const giveBack: ActionArgs = { __kind: "SetProgramAuthority", program, newAuthority: original };
-    await propose("Operator mới đề xuất trả quyền", 3n, giveBack, fresh);
+    await propose("Operator mới đề xuất trả quyền", 4n, giveBack, fresh);
     await wait24h();
-    await send("Thực thi trả quyền", payer, [await execute(3n, giveBack)]);
+    await send("Thực thi trả quyền", payer, [await execute(4n, giveBack)]);
     expect((await read()).authority).toBe(original);
 
     const report = {
