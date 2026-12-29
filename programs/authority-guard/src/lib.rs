@@ -1,7 +1,8 @@
 //! Authority Guard: giữ upgrade/mint authority thay dự án.
 //!
 //! Lệnh của operator (khoá Ed25519) phải chờ time lock. Guardian (tài khoản Vector, ví dụ Falcon-512)
-//! có thể huỷ đề xuất hoặc bật lockdown. Đủ toàn bộ guardian (từ 2 trở lên) thì đi đường nhanh.
+//! có thể huỷ đề xuất hoặc bật lockdown. Đủ toàn bộ guardian (từ 2 trở lên) thì đi đường nhanh;
+//! riêng nâng cấp program có thể đặt ngưỡng thấp hơn (`fast_track_threshold`).
 //! Đặc tả: specs/authority-guard/. **Chưa audit. Không dùng trên mainnet.**
 
 use anchor_lang::prelude::*;
@@ -25,6 +26,8 @@ pub struct InitGuardParams {
     pub guardian_threshold: u8,
     pub operator_delay: i64,
     pub guardian_delay: i64,
+    /// 0 = đường nhanh cần mọi guardian.
+    pub fast_track_threshold: u8,
 }
 
 #[program]
@@ -39,6 +42,7 @@ pub mod authority_guard {
             params.guardian_threshold,
             params.operator_delay,
             params.guardian_delay,
+            params.fast_track_threshold,
         )?;
         let guard_key = ctx.accounts.guard.key();
         let (_, authority_bump) =
@@ -52,6 +56,7 @@ pub mod authority_guard {
         guard.guardian_threshold = params.guardian_threshold;
         guard.operator_delay = params.operator_delay;
         guard.guardian_delay = params.guardian_delay;
+        guard.fast_track_threshold = params.fast_track_threshold;
         guard.mode = MODE_NORMAL;
         guard.mode_epoch = 0;
         guard.proposal_count = 0;
@@ -209,12 +214,10 @@ pub mod authority_guard {
         require!(proposal.mode_epoch == guard.mode_epoch, GuardError::StaleProposal);
 
         let approvals = proposal.approval_count();
-        let all_guardians =
-            !proposal.by_guardian
-                && guard.mode == MODE_NORMAL
-                && guard.guardian_count >= 2
-                && approvals == guard.guardian_count;
-        let fast_track = all_guardians && now < proposal.eta;
+        let enough_votes = !proposal.by_guardian
+            && guard.mode == MODE_NORMAL
+            && guard.fast_track_votes(&proposal.action).is_some_and(|need| approvals >= need);
+        let fast_track = enough_votes && now < proposal.eta;
         if !fast_track {
             require!(now >= proposal.eta, GuardError::TooEarly);
             if proposal.by_guardian {

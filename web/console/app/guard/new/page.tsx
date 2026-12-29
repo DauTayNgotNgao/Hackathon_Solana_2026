@@ -2,7 +2,7 @@
 
 import type { Address, TransactionSendingSigner } from "@solana/kit";
 import { useEffect, useMemo, useState } from "react";
-import { DAY, MAX_GUARDIANS, MIN_OPERATOR_DELAY, buildInitGuard, guardWarnings, nextGuardId, validateGuardForm } from "@/lib/guard";
+import { DAY, MAX_GUARDIANS, MIN_OPERATOR_DELAY, buildInitGuard, fastTrackChoices, guardWarnings, nextGuardId, validateGuardForm } from "@/lib/guard";
 import { explorerUrl } from "@/lib/protect";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation } from "@/lib/send";
@@ -37,6 +37,7 @@ export default function NewGuardPage() {
   const [threshold, setThreshold] = useState(1);
   const [operatorDays, setOperatorDays] = useState(Math.max(1, MIN_OPERATOR_DELAY / DAY));
   const [guardianHours, setGuardianHours] = useState(24);
+  const [fastTrack, setFastTrack] = useState(0);
   const [acceptWeak, setAcceptWeak] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [status, setStatus] = useState<string | null>(null);
@@ -47,12 +48,17 @@ export default function NewGuardPage() {
     if (account && !operator) setOperator(account.address);
   }, [account, operator]);
 
+  const guardianList = guardians.split(/\s+/).filter(Boolean);
+  const choices = fastTrackChoices(guardianList.length, threshold);
+  // Đổi số guardian hay threshold làm lựa chọn cũ hết hợp lệ thì quay về mức chặt nhất.
+  const fastTrackThreshold = choices.includes(fastTrack) ? fastTrack : 0;
   const form = {
     operator,
-    guardians: guardians.split(/\s+/).filter(Boolean),
+    guardians: guardianList,
     threshold,
     operatorDelay: Math.round(operatorDays * DAY),
     guardianDelay: Math.round(guardianHours * 3_600),
+    fastTrackThreshold,
   };
   const checked = validateGuardForm(form);
   const warnings = checked.ok ? guardWarnings(checked.params) : [];
@@ -124,6 +130,21 @@ export default function NewGuardPage() {
             <label htmlFor="gdelay">Time lock của guardian (giờ)</label>
             <input id="gdelay" type="number" step="1" value={guardianHours} onChange={(e) => setGuardianHours(Number(e.target.value))} />
             <p className="hint">Chờ trước khi lệnh của guardian chạy.</p>
+          </div>
+          <div>
+            <label htmlFor="fasttrack">Vá khẩn cấp cần</label>
+            <select id="fasttrack" value={fastTrackThreshold} onChange={(e) => setFastTrack(Number(e.target.value))}>
+              <option value={0}>Mọi guardian</option>
+              {choices.map((k) => (
+                <option key={k} value={k}>
+                  {k}/{guardianList.length} guardian
+                </option>
+              ))}
+            </select>
+            <p className="hint">
+              Đủ phiếu thì nâng cấp program chạy ngay, không chờ time lock. Chọn mức thấp hơn cần từ 3 guardian. Chuyển
+              quyền và đổi cấu hình luôn cần mọi guardian.
+            </p>
           </div>
         </div>
 

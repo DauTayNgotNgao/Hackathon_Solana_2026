@@ -20,6 +20,7 @@ không gửi code ra ngoài (chưa dùng `program_autofixer` của Solana MCP v�
 | G8 | Thấp | Console chỉ từ chối tên trường khoá riêng khớp đúng, sót `secret_key_hex`, trường trong object con | **Đã sửa 28/12/2026** |
 | G9 | Cao (bên thứ ba) | Vector và verifier Falcon nâng cấp được bằng multisig (Ed25519) của Blueshift; ai nâng cấp được verifier thì giả được guardian | Không vá được phía nhóm. Chấp nhận, nói thẳng trong deck và với giám khảo. Guard Watcher báo E14 khi hai program này bị nâng cấp (nhánh `feat/watcher-guard-live`) |
 | G10 | Thông tin | Threshold guardian cùng bị lộ thì không ai chặn được | Giới hạn chung của multisig; chấp nhận. Khuyên giữ khoá guardian ở nơi và người khác nhau |
+| G11 | Thông tin | Guard đặt `fast_track_threshold` thấp hơn số guardian: lộ khoá operator và đủ số khoá guardian đó thì code xấu được cài ngay | Đội tự chọn, mặc định là mọi guardian; Console cảnh báo; chỉ áp dụng cho nâng cấp. Xem `fast-track-threshold.md` mục 3 |
 
 ## G1. Một guardian phủ quyết được cả threshold (Cao, đã sửa)
 

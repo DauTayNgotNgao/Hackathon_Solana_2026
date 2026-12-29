@@ -1,7 +1,7 @@
 # Đề xuất: ngưỡng riêng cho đường nhanh
 
-Trạng thái: **bản nháp ngày 30/12/2026, chờ Hưng duyệt, chưa viết code**. Khi duyệt, nội dung này nhập vào `spec.md`
-mục 5.4, 5.5 và 6. Phần của người khác bị ảnh hưởng: Guard Watcher và `docs/data-contract.md` (Được duyệt).
+Trạng thái: **Hưng duyệt ngày 30/12/2026; program, client, CLI và Console đã xong, chưa deploy**. Luật đã nhập vào
+`spec.md` mục 5.4, 5.5 và 6 (AC17–22). Còn chờ Được: Guard Watcher và `docs/data-contract.md` (mục 8).
 
 ## 1. Vấn đề
 
@@ -83,8 +83,26 @@ Mỗi luật trong AC17, 18, 20, 21 phải thử đảo code để thấy test �
 | `docs/data-contract.md` (Được duyệt) | Kích thước Guard, Proposal, offset 273, lỗi 6024, luật tăng `mode_epoch` |
 | Devnet | Deploy bản mới, diễn tập lại. **Hỏi Hưng trước khi deploy.** |
 
-## 7. Cần Hưng chốt
+## 7. Đã chốt (Hưng, 30/12/2026: đồng ý cả ba đề xuất)
 
 1. **Chỉ nới cho `UpgradeProgram`?** Đề xuất: có.
 2. **Mặc định là 0 (mọi guardian)?** Đề xuất: có, đội nào muốn nhanh hơn thì tự chọn.
 3. **Bỏ các Guard diễn tập cũ trên devnet, không viết lệnh chuyển đổi?** Đề xuất: có.
+
+## 8. Nội dung đề nghị cho `docs/data-contract.md` (chờ Được duyệt)
+
+- Guard dài **274 byte** (đang ghi 273). Thêm dòng: offset 273, `fast_track_threshold`, u8, 0 = mọi guardian.
+- Proposal dài **334 byte** (đang ghi 332). Offset các trường không đổi. `UpdateConfig` có thêm trường cuối
+  `fast_track_threshold: Option<u8>`.
+- `mode_epoch` cũng tăng khi `UpdateConfig` đổi `fast_track_threshold`.
+- `fast_track`: true khi thực thi trước `eta` nhờ đủ phiếu đường nhanh (không nhất thiết là mọi guardian).
+- Mã lỗi mới: 6024 `InvalidFastTrackThreshold`.
+
+Watcher phải sửa cùng lúc với lần deploy tới: `GUARD_SIZE` đang là 273 nên sẽ từ chối Guard mới.
+
+## 9. Kết quả (30/12/2026)
+
+- LiteSVM 51/51 (thêm 9 test ở `tests/authority-guard/tests/fast_track.rs`). Đảo 8 luật, cả 8 lần test đều đỏ.
+- Falcon trên Mollusk 8/8; client TypeScript 6/6; CLI 11/11; Console 91/91; diễn tập LiteSVM với bản devnet 5/5.
+- Local validator với bản devnet: hai kịch bản Falcon dùng CLI 2/2; Playwright 2/2.
+- Fork mainnet với bản production: 3/3 program, cấu hình 3 guardian và ngưỡng 2, guardian thứ ba vắng suốt kịch bản.

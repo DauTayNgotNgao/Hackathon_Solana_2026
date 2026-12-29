@@ -77,7 +77,18 @@ pub fn approve(at: &Address, guard: &Guard, me: &Address, index: u64, p: &Propos
         return Err("khoá này đã duyệt đề xuất này rồi".into());
     }
     let mut lines = about(at, index, p, "Duyệt");
-    lines.push(format!("Đã có {}/{} phiếu", p.approvals.count_ones(), guard.guardian_threshold));
+    let have = p.approvals.count_ones();
+    if p.by_guardian {
+        lines.push(format!("Đã có {have}/{} phiếu", guard.guardian_threshold));
+    } else {
+        match guard.fast_track_votes(&p.action).map(u32::from) {
+            Some(need) if have + 1 >= need => {
+                lines.push(format!("CHÚ Ý: phiếu này đủ {need} phiếu, đề xuất chạy được NGAY, không chờ time lock"))
+            }
+            Some(need) => lines.push(format!("Đã có {have}/{need} phiếu để chạy ngay, không chờ time lock")),
+            None => lines.push("Guard chỉ có 1 guardian: đề xuất vẫn phải chờ hết time lock".into()),
+        }
+    }
     Ok(Plan { lines, subject: subject(at, index, p), instruction: guard::vote("approve", at, index, me) })
 }
 

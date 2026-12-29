@@ -156,6 +156,7 @@ export default function RecoverPage() {
           <p>
             {guard.guardianCount} guardian, cần {guard.guardianThreshold} phiếu. Thời gian chờ của guardian:{" "}
             {guard.guardianDelay.toString()} giây.
+            {guard.guardianCount >= 2 && ` Vá khẩn cấp cần ${guard.fastTrackThreshold || guard.guardianCount} phiếu.`}
           </p>
           {!wallet && <p className="meta">Kết nối ví của guardian để tiếp tục.</p>}
           {wallet && !walletIsGuardian && <p className="meta">Ví đang kết nối không phải guardian của Guard này.</p>}

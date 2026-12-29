@@ -207,9 +207,12 @@ describe.runIf(FORK_RPC && GUARD_SO && CASE_PROGRAM)("case study trên fork main
       operator = wallet.address;
     }
 
-    // 3. Tạo Guard 2/2 với time lock 24 giờ, đưa upgrade authority vào.
+    // 3. Tạo Guard 3 guardian, threshold 2, vá khẩn cấp cần 2 phiếu, time lock 24 giờ; đưa upgrade authority vào.
+    // Guardian 3 vắng mặt suốt kịch bản: không ký gì cả.
+    const absent = await generateKeyPairSigner();
     const { guard, authority, instruction: init } = await buildInitGuard(payer, 0n, {
-      operator, guardians: [g1.address, g2.address], threshold: 2, operatorDelay: BigInt(DAY), guardianDelay: 0n,
+      operator, guardians: [g1.address, g2.address, absent.address], threshold: 2,
+      operatorDelay: BigInt(DAY), guardianDelay: 0n, fastTrackThreshold: 2,
     });
     await send("Tạo Guard", payer, [init]);
     if (wallet) {
@@ -268,7 +271,7 @@ describe.runIf(FORK_RPC && GUARD_SO && CASE_PROGRAM)("case study trên fork main
     expect(sha(upgraded.elf.subarray(0, next.length))).toBe(sha(next));
     expect(upgraded.authority).toBe(authority);
 
-    // 4b. Vá khẩn cấp bằng đường nhanh: đủ mọi guardian thì không chờ 24 giờ, thiếu một người thì vẫn phải chờ.
+    // 4b. Vá khẩn cấp bằng đường nhanh: 2/3 guardian là đủ để không chờ 24 giờ, 1/3 thì vẫn phải chờ.
     const hotfix = await newUpgrade();
     const urgent = await findProposalPda(guard, 1n);
     await propose("Operator đề xuất vá khẩn cấp", 1n, hotfix, wallet);

@@ -28,7 +28,7 @@ pub const GUARD_SEED: &[u8] = b"guard";
 pub const AUTHORITY_SEED: &[u8] = b"authority";
 pub const PROPOSAL_SEED: &[u8] = b"proposal";
 
-/// Thứ tự trường là hợp đồng byte với Watcher (docs/data-contract.md mục 3). Không đổi chỗ.
+/// Thứ tự trường là hợp đồng byte với Watcher (docs/data-contract.md mục 3). Không đổi chỗ, chỉ thêm vào cuối.
 #[account]
 #[derive(InitSpace)]
 pub struct Guard {
@@ -42,11 +42,13 @@ pub struct Guard {
     pub operator_delay: i64,
     pub guardian_delay: i64,
     pub mode: u8,
-    /// Tăng khi đổi chế độ, đổi operator, guardian hoặc threshold. Đề xuất ở epoch cũ không thực thi được.
+    /// Tăng khi đổi chế độ, đổi operator, guardian, threshold hoặc ngưỡng đường nhanh. Đề xuất ở epoch cũ không thực thi được.
     pub mode_epoch: u32,
     pub proposal_count: u64,
     pub authority_bump: u8,
     pub bump: u8,
+    /// Số phiếu guardian đủ để UpgradeProgram đi đường nhanh. 0 = mọi guardian.
+    pub fast_track_threshold: u8,
 }
 
 impl Guard {
@@ -56,6 +58,19 @@ impl Guard {
 
     pub fn guardian_index(&self, key: &Pubkey) -> Option<usize> {
         self.active_guardians().iter().position(|g| g == key)
+    }
+
+    /// Số phiếu để đề xuất của operator chạy ngay, không chờ eta. None nếu Guard không có đường nhanh.
+    /// Chỉ nâng cấp program được dùng ngưỡng thấp hơn: sau đó upgrade authority vẫn nằm trong Guard nên còn sửa
+    /// lại được. Hành động khác luôn cần mọi guardian (spec 5.5).
+    pub fn fast_track_votes(&self, action: &Action) -> Option<u8> {
+        if self.guardian_count < 2 {
+            return None;
+        }
+        match action {
+            Action::UpgradeProgram { .. } if self.fast_track_threshold != 0 => Some(self.fast_track_threshold),
+            _ => Some(self.guardian_count),
+        }
     }
 
     pub fn bump_epoch(&mut self) -> Result<()> {
@@ -77,6 +92,7 @@ pub fn validate_config(
     threshold: u8,
     operator_delay: i64,
     guardian_delay: i64,
+    fast_track_threshold: u8,
 ) -> Result<()> {
     require!(*operator != Pubkey::default(), GuardError::InvalidOperator);
     require!(
@@ -100,6 +116,12 @@ pub fn validate_config(
     require!(
         (0..=MAX_GUARDIAN_DELAY).contains(&guardian_delay),
         GuardError::InvalidGuardianDelay
+    );
+    // Không thấp hơn guardian_threshold: đường nhanh không được cần ít khoá guardian hơn lối lockdown.
+    require!(
+        fast_track_threshold == 0
+            || (fast_track_threshold >= threshold.max(2) && fast_track_threshold as usize <= guardians.len()),
+        GuardError::InvalidFastTrackThreshold
     );
     Ok(())
 }

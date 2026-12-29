@@ -20,6 +20,9 @@ fn init_guard_stores_config_and_layout() {
     assert_eq!(g.guardian_threshold, 2);
     assert_eq!((g.operator_delay, g.guardian_delay), (OPERATOR_DELAY, GUARDIAN_DELAY));
     assert_eq!((g.mode, g.mode_epoch, g.proposal_count), (MODE_NORMAL, 0, 0));
+    assert_eq!(g.fast_track_threshold, 0);
+    let custom = Fixture::with_fast_track(3, 2, 2);
+    assert_eq!(custom.env.guard(&custom.guard).fast_track_threshold, 2);
     // bump lưu trong account phải khớp PDA tính lại.
     let creator = f.env.payer.pubkey();
     let (_, guard_bump) = solana_address::Address::find_program_address(
@@ -48,6 +51,7 @@ fn init_guard_rejects_bad_params() {
         guardian_threshold: 1,
         operator_delay: 48 * HOUR,
         guardian_delay: DAY,
+        fast_track_threshold: 0,
     };
     let cases: Vec<(InitGuardParams, u32)> = vec![
         (InitGuardParams { operator: [0; 32], ..base.clone() }, err::INVALID_OPERATOR),
@@ -246,6 +250,7 @@ fn ac9_proposal_of_another_guard_is_rejected() {
         guardian_threshold: 1,
         operator_delay: OPERATOR_DELAY,
         guardian_delay: GUARDIAN_DELAY,
+        fast_track_threshold: 0,
     };
     a.env.send(&[ix_init_guard(&creator.pubkey(), 7, &params)], &[&creator]).unwrap();
     let other = guard_address(&creator.pubkey(), 7);

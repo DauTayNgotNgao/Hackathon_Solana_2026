@@ -583,6 +583,11 @@
       "code": 6023,
       "name": "UnlockNeedsNewOperator",
       "msg": "Thoát lockdown phải kèm operator mới, khác operator hiện tại"
+    },
+    {
+      "code": 6024,
+      "name": "InvalidFastTrackThreshold",
+      "msg": "Ngưỡng đường nhanh phải là 0, hoặc từ max(2, threshold) đến số guardian"
     }
   ],
   "types": [
@@ -716,6 +721,12 @@
             "type": {
               "option": "i64"
             }
+          },
+          {
+            "name": "fast_track_threshold",
+            "type": {
+              "option": "u8"
+            }
           }
         ]
       }
@@ -723,7 +734,7 @@
     {
       "name": "Guard",
       "docs": [
-        "Thứ tự trường là hợp đồng byte với Watcher (docs/data-contract.md mục 3). Không đổi chỗ."
+        "Thứ tự trường là hợp đồng byte với Watcher (docs/data-contract.md mục 3). Không đổi chỗ, chỉ thêm vào cuối."
       ],
       "type": {
         "kind": "struct",
@@ -775,7 +786,7 @@
           {
             "name": "mode_epoch",
             "docs": [
-              "Tăng khi đổi chế độ, đổi operator, guardian hoặc threshold. Đề xuất ở epoch cũ không thực thi được."
+              "Tăng khi đổi chế độ, đổi operator, guardian, threshold hoặc ngưỡng đường nhanh. Đề xuất ở epoch cũ không thực thi được."
             ],
             "type": "u32"
           },
@@ -789,6 +800,13 @@
           },
           {
             "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "fast_track_threshold",
+            "docs": [
+              "Số phiếu guardian đủ để UpgradeProgram đi đường nhanh. 0 = mọi guardian."
+            ],
             "type": "u8"
           }
         ]
@@ -820,6 +838,13 @@
           {
             "name": "guardian_delay",
             "type": "i64"
+          },
+          {
+            "name": "fast_track_threshold",
+            "docs": [
+              "0 = đường nhanh cần mọi guardian."
+            ],
+            "type": "u8"
           }
         ]
       }

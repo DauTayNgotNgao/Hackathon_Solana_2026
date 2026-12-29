@@ -1,7 +1,8 @@
 # Authority Guard (Phần 3a)
 
 Program on-chain giữ upgrade/mint authority thay dự án. Lệnh của operator (khoá Ed25519) phải chờ time lock;
-guardian dùng Falcon-512 qua Blueshift Vector có thể huỷ lệnh hoặc bật lockdown; đủ toàn bộ guardian thì đi đường nhanh.
+guardian dùng Falcon-512 qua Blueshift Vector có thể huỷ lệnh hoặc bật lockdown; đủ toàn bộ guardian thì đi đường nhanh,
+riêng nâng cấp program đặt được ngưỡng thấp hơn (`fast_track_threshold`).
 
 - **Chưa audit. Không dùng trên mainnet.**
 - Spec: `specs/authority-guard/spec.md`, `plan.md`, `tasks.md`. Layout byte cho Watcher và Console: `docs/data-contract.md` mục 3.
@@ -37,7 +38,8 @@ Deploy ngày 28/12/2026, theo yêu cầu của Hưng.
 - Upgrade authority là một ví đơn. Theo spec (G3), nên chuyển sang multisig của nhóm; lâu dài khoá bất biến sau audit.
 - Nâng cấp: `cargo build-sbf --features devnet`, rồi `solana program deploy <so> --program-id target/deploy/authority_guard-keypair.json -k <ví upgrade authority> -u devnet`.
 - Kiểm tra: `solana program show AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf -u devnet`.
-- Chưa có giao dịch thật nào gọi Guard trên devnet (chưa init Guard nào).
+- **Bản trên devnet cũ hơn code hiện tại** (chưa có `fast_track_threshold`, Guard 273 byte thay vì 274). Client, CLI và Console
+  ở code này không đọc được Guard đang có trên devnet. Deploy bản mới và tạo Guard mới trước khi dùng.
 
 Account cho CPI truyền qua `remaining_accounts` của `execute`, ví dụ `UpgradeProgram` cần program, programdata,
 buffer, spill, sysvar rent, sysvar clock và loader v3. `propose` một `UpgradeProgram` cần truyền buffer, và buffer

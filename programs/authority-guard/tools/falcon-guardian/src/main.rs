@@ -83,6 +83,10 @@ fn status(rpc: &Rpc, at: &Address) -> Result<(), String> {
     println!("Guard {at}: {}", if guard.locked() { "LOCKDOWN" } else { "bình thường" });
     println!("Operator: {}", show(&guard.operator));
     println!("Guardian (cần {} phiếu):", guard.guardian_threshold);
+    if guard.guardian_count >= 2 {
+        let k = if guard.fast_track_threshold == 0 { guard.guardian_count } else { guard.fast_track_threshold };
+        println!("Vá khẩn cấp không chờ time lock: cần {k} phiếu");
+    }
     guard.active().iter().for_each(|g| println!("  {}", show(g)));
     let first = guard.proposal_count.saturating_sub(50);
     let indexes: Vec<u64> = (first..guard.proposal_count).collect();

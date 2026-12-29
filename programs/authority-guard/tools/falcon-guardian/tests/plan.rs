@@ -17,6 +17,7 @@ fn guard(mode: u8) -> Guard {
     Guard {
         creator: [9; 32], guard_id: 0, operator: [2; 32], guardians, guardian_count: 2, guardian_threshold: 2,
         operator_delay: 60, guardian_delay: 0, mode, mode_epoch: 1, proposal_count: 7, authority_bump: 1, bump: 1,
+        fast_track_threshold: 0,
     }
 }
 
@@ -95,11 +96,11 @@ fn doc_account_va_tu_choi_account_la() {
     assert_eq!(g.len(), GUARD_SIZE);
     assert!(Guard::parse(GUARD_PROGRAM, &g).unwrap().locked());
     assert!(Guard::parse(SYSTEM_PROGRAM, &g).is_err());
-    assert!(Guard::parse(GUARD_PROGRAM, &g[..272]).is_err());
+    assert!(Guard::parse(GUARD_PROGRAM, &g[..273]).is_err());
 
     let mut p = disc("Proposal");
     p.extend(borsh::to_vec(&proposal(unlock_to(5))).unwrap());
-    p.resize(332, 0);
+    p.resize(334, 0);
     assert_eq!(Proposal::parse(GUARD_PROGRAM, &p, &addr(AT), 0).unwrap().action, unlock_to(5));
     assert!(Proposal::parse(GUARD_PROGRAM, &p, &addr(6), 0).is_err());
     assert!(Proposal::parse(GUARD_PROGRAM, &p, &addr(AT), 1).is_err());
@@ -139,6 +140,46 @@ fn duyet_hien_ro_noi_dung_va_tu_choi_de_xuat_het_hieu_luc() {
     assert!(plan::approve(&at, &guard(1), &addr(3), 0, &p).is_err(), "đã duyệt");
     assert!(plan::approve(&at, &guard(1), &addr(4), 0, &Proposal { mode_epoch: 0, ..p.clone() }).is_err());
     assert!(plan::approve(&at, &guard(1), &addr(4), 0, &Proposal { status: 1, ..p }).is_err());
+}
+
+#[test]
+fn duyet_bao_khi_phieu_nay_du_de_chay_ngay() {
+    let at = addr(AT);
+    let mut g = guard(0);
+    g.guardians[2] = [5; 32];
+    g.guardian_count = 3;
+    g.fast_track_threshold = 2;
+    let upgrade = Action::UpgradeProgram { program: [6; 32], buffer: [7; 32], spill: [8; 32] };
+    let by_operator = |action, approvals| Proposal { by_guardian: false, approvals, ..proposal(action) };
+    let text = |g: &Guard, p: &Proposal| plan::approve(&at, g, &addr(4), 0, p).unwrap().lines.join("\n");
+
+    assert!(text(&g, &by_operator(upgrade.clone(), 0b001)).contains("NGAY"));
+    assert!(text(&g, &by_operator(upgrade.clone(), 0)).contains("0/2"));
+    // Hành động khác vẫn cần mọi guardian.
+    let give_away = Action::SetProgramAuthority { program: [6; 32], new_authority: [7; 32] };
+    assert!(text(&g, &by_operator(give_away.clone(), 0b001)).contains("1/3"));
+    assert!(text(&g, &by_operator(give_away, 0b101)).contains("NGAY"));
+    g.fast_track_threshold = 0;
+    assert!(text(&g, &by_operator(upgrade, 0b001)).contains("1/3"));
+}
+
+/// Thứ tự trường của Guard và ConfigChange khớp IDL.
+#[test]
+fn truong_khop_idl() {
+    let idl = idl();
+    let fields = |ty: &str| -> Vec<String> {
+        let t = idl["types"].as_array().unwrap().iter().find(|t| t["name"] == ty).unwrap();
+        t["type"]["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap().into()).collect()
+    };
+    let ours = |text: String| -> Vec<usize> {
+        fields(if text.starts_with("Guard") { "Guard" } else { "ConfigChange" })
+            .iter()
+            .map(|f| text.find(&format!(" {f}: ")).unwrap_or_else(|| panic!("thiếu {f}")))
+            .collect()
+    };
+    for text in [format!("{:?}", guard(0)), format!("{:?}", ConfigChange::default())] {
+        assert!(ours(text).is_sorted());
+    }
 }
 
 #[test]

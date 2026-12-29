@@ -36,6 +36,7 @@ export type ConfigChange = {
   guardianThreshold: Option<number>;
   operatorDelay: Option<bigint>;
   guardianDelay: Option<bigint>;
+  fastTrackThreshold: Option<number>;
 };
 
 export type ConfigChangeArgs = {
@@ -44,6 +45,7 @@ export type ConfigChangeArgs = {
   guardianThreshold: OptionOrNullable<number>;
   operatorDelay: OptionOrNullable<number | bigint>;
   guardianDelay: OptionOrNullable<number | bigint>;
+  fastTrackThreshold: OptionOrNullable<number>;
 };
 
 export function getConfigChangeEncoder(): Encoder<ConfigChangeArgs> {
@@ -53,6 +55,7 @@ export function getConfigChangeEncoder(): Encoder<ConfigChangeArgs> {
     ["guardianThreshold", getOptionEncoder(getU8Encoder())],
     ["operatorDelay", getOptionEncoder(getI64Encoder())],
     ["guardianDelay", getOptionEncoder(getI64Encoder())],
+    ["fastTrackThreshold", getOptionEncoder(getU8Encoder())],
   ]);
 }
 
@@ -63,6 +66,7 @@ export function getConfigChangeDecoder(): Decoder<ConfigChange> {
     ["guardianThreshold", getOptionDecoder(getU8Decoder())],
     ["operatorDelay", getOptionDecoder(getI64Decoder())],
     ["guardianDelay", getOptionDecoder(getI64Decoder())],
+    ["fastTrackThreshold", getOptionDecoder(getU8Decoder())],
   ]);
 }
 

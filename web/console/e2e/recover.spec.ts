@@ -68,7 +68,7 @@ test("phục hồi: guardian lockdown, đề xuất Unlock, guardian thứ hai d
     guardians: [wallet.address, second.address],
     threshold: 2,
     operatorDelay: 60n,
-    guardianDelay: 0n,
+    guardianDelay: 0n, fastTrackThreshold: 0,
   });
   await send(second, [instruction]);
 

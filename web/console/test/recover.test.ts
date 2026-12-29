@@ -28,7 +28,7 @@ const guard = (over: Partial<Guard> = {}) =>
     guardians: [G0, G1, ZERO, ZERO, ZERO],
     guardianCount: 2,
     guardianThreshold: 2,
-    guardianDelay: 0n,
+    guardianDelay: 0n, fastTrackThreshold: 0,
     mode: MODE_LOCKDOWN,
     modeEpoch: 1,
     proposalCount: 0n,

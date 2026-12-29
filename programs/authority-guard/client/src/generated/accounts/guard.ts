@@ -69,11 +69,13 @@ export type Guard = {
   operatorDelay: bigint;
   guardianDelay: bigint;
   mode: number;
-  /** Tăng khi đổi chế độ, đổi operator, guardian hoặc threshold. Đề xuất ở epoch cũ không thực thi được. */
+  /** Tăng khi đổi chế độ, đổi operator, guardian, threshold hoặc ngưỡng đường nhanh. Đề xuất ở epoch cũ không thực thi được. */
   modeEpoch: number;
   proposalCount: bigint;
   authorityBump: number;
   bump: number;
+  /** Số phiếu guardian đủ để UpgradeProgram đi đường nhanh. 0 = mọi guardian. */
+  fastTrackThreshold: number;
 };
 
 export type GuardArgs = {
@@ -87,11 +89,13 @@ export type GuardArgs = {
   operatorDelay: number | bigint;
   guardianDelay: number | bigint;
   mode: number;
-  /** Tăng khi đổi chế độ, đổi operator, guardian hoặc threshold. Đề xuất ở epoch cũ không thực thi được. */
+  /** Tăng khi đổi chế độ, đổi operator, guardian, threshold hoặc ngưỡng đường nhanh. Đề xuất ở epoch cũ không thực thi được. */
   modeEpoch: number;
   proposalCount: number | bigint;
   authorityBump: number;
   bump: number;
+  /** Số phiếu guardian đủ để UpgradeProgram đi đường nhanh. 0 = mọi guardian. */
+  fastTrackThreshold: number;
 };
 
 /** Gets the encoder for {@link GuardArgs} account data. */
@@ -112,6 +116,7 @@ export function getGuardEncoder(): FixedSizeEncoder<GuardArgs> {
       ["proposalCount", getU64Encoder()],
       ["authorityBump", getU8Encoder()],
       ["bump", getU8Encoder()],
+      ["fastTrackThreshold", getU8Encoder()],
     ]),
     (value) => ({ ...value, discriminator: GUARD_DISCRIMINATOR }),
   );
@@ -134,6 +139,7 @@ export function getGuardDecoder(): FixedSizeDecoder<Guard> {
     ["proposalCount", getU64Decoder()],
     ["authorityBump", getU8Decoder()],
     ["bump", getU8Decoder()],
+    ["fastTrackThreshold", getU8Decoder()],
   ]);
 }
 
@@ -212,5 +218,5 @@ export async function fetchAllMaybeGuard(
 }
 
 export function getGuardSize(): number {
-  return 273;
+  return 274;
 }
