@@ -50,6 +50,9 @@ Kết quả Đợt 2 (18/12/2026): 34/34 test đạt (22 Đợt 1, 12 Đợt 2 t
   `LOCAL_DIR/secrets/falcon/<tên>.key` (quyền 600), phần công khai và địa chỉ Vector vào `LOCAL_DIR/keys/<tên>.pub.json`;
   không in khoá riêng, không ghi đè. 5/5 test (thư mục tạm). Người dùng tự chạy; AI không đọc `local/secrets/`.
 - [x] T3.2 Script TypeScript tạo tài khoản Vector Falcon và gửi `lockdown` qua `Passthrough`. Test AC8 trên LiteSVM.
+- [x] T3.4 `tools/falcon-guardian`: CLI ký cho guardian Falcon thật (lockdown, Unlock, approve, cancel, status).
+  Kết quả 29/12/2026: 9/9 test (so mã lệnh và bố cục với IDL; đảo 4 luật kiểm thì test đỏ cả 4); E2E 1/1 trên local
+  validator với 2 khoá Falcon thật; đọc đúng Guard diễn tập trên devnet; từ chối mainnet. Chưa ký giao dịch nào trên devnet.
 - [x] T3.3 Kịch bản demo đầy đủ trên LiteSVM: operator bị "lộ khoá" → đề xuất chuyển quyền → guardian Falcon lockdown → đề xuất của kẻ tấn công thất bại.
 
 Kết quả Đợt 0 còn lại và Đợt 3 (18/12/2026): 7/7 test trong `tests/authority-guard-falcon/` đạt, chạy trên Mollusk

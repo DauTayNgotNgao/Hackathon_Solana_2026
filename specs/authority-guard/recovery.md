@@ -41,9 +41,15 @@ Authority PDA giữ quyền suốt quá trình, nên program và mint không đ�
 |---|---|
 | LiteSVM, `.so` thật của Guard (bản devnet), Vector 2.0, verifier Falcon | Trọn vòng với guardian Falcon, tới khi khoá cũ bị từ chối (`web/console/test/drill.e2e.test.ts`, AC10) |
 | Local validator, qua trình duyệt | Trọn vòng với guardian Falcon (`/drill/`), và với 2 guardian Ed25519, threshold 2 (`/recover/`) |
+| Local validator, qua CLI `falcon-guardian` | 2 guardian Falcon khác nhau, threshold 2: cancel, lockdown, Unlock, approve, thực thi |
 | Devnet | Tới bước lockdown (28/12/2026). **Bước Unlock chưa chạy trên devnet.** |
+
+## Công cụ cho guardian Falcon
+
+`programs/authority-guard/tools/falcon-guardian` chạy trên máy guardian: lockdown, đề xuất Unlock, approve, cancel. Khoá riêng
+không rời máy đó. Giới hạn ghi trong README của công cụ.
 
 ## Còn thiếu
 
-- **Guardian Falcon thật chưa có công cụ ký.** `falcon-keygen` chỉ tạo khoá và in phần công khai. Chữ ký Falcon hiện chỉ có
-  trong test và trong trang diễn tập (khoá demo công khai). Cần một CLI chạy trên máy guardian để ký lockdown, approve, propose.
+- Chạy trọn vòng trên devnet với guardian Falcon không phải khoá demo.
+- CLI chưa tạo được đề xuất chuyển quyền khẩn cấp (chỉ duyệt được).

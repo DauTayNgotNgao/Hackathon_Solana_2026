@@ -100,4 +100,4 @@ cargo run --release -- show guardian-1   # in lại phần công khai và địa
 ```
 
 Dùng **địa chỉ Vector** in ra làm guardian khi tạo Guard. Tài khoản Vector phải được tạo (`Initialize`, giao dịch V1)
-trước khi guardian ký được. Mất file khoá riêng là mất quyền guardian đó: hãy sao lưu an toàn.
+trước khi guardian ký được. Ký lockdown, Unlock, approve, cancel bằng `tools/falcon-guardian` (xem README ở đó). Mất file khoá riêng là mất quyền guardian đó: hãy sao lưu an toàn.
