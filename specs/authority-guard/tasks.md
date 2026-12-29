@@ -54,6 +54,8 @@ Kết quả Đợt 2 (18/12/2026): 34/34 test đạt (22 Đợt 1, 12 Đợt 2 t
   Kết quả 29/12/2026: 9/9 test (so mã lệnh và bố cục với IDL; đảo 4 luật kiểm thì test đỏ cả 4); E2E 1/1 trên local
   validator với 2 khoá Falcon thật; đọc đúng Guard diễn tập trên devnet; từ chối mainnet.
   Cùng ngày: diễn tập trọn vòng trên devnet với 2 guardian Falcon, threshold 2 (Guard `3keTZ7Bh…`, link ở `recovery.md`).
+- [x] T3.5 Case study trên Surfpool fork mainnet với bản production: `web/console/test/case-study.fork.test.ts` nhận một program
+  bất kỳ (ví đơn hoặc vault Squads v4 thật), chạy adopt → nâng cấp sau 24 giờ → khoá lộ → lockdown → Unlock → trả quyền.
 - [x] T3.3 Kịch bản demo đầy đủ trên LiteSVM: operator bị "lộ khoá" → đề xuất chuyển quyền → guardian Falcon lockdown → đề xuất của kẻ tấn công thất bại.
 
 Kết quả Đợt 0 còn lại và Đợt 3 (18/12/2026): 7/7 test trong `tests/authority-guard-falcon/` đạt, chạy trên Mollusk
