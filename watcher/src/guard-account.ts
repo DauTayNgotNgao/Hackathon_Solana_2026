@@ -8,8 +8,8 @@ import { validateGuard, type Guard, type Proposal } from "./guard-fixture.js";
 // Byte layout of Authority Guard accounts: docs/data-contract.md §3 (the IDL is the source of truth).
 // Tests compare these decoders with accounts written by the real program (test/fixtures/guard-accounts.json).
 
-export const GUARD_SIZE = 273;
-export const PROPOSAL_SIZE = 332;
+export const GUARD_SIZE = 274;
+export const PROPOSAL_SIZE = 334;
 const MAX_GUARDIANS = 5;
 const ACTIONS = ["Noop", "UpgradeProgram", "SetProgramAuthority", "SetTokenAuthority", "UpdateConfig", "Unlock"];
 // Thứ tự `TokenAuthority` của Guard (docs/data-contract.md §3). Từ CloseMint trở đi thêm ngày 28/12/2026.
@@ -62,7 +62,7 @@ function checkAccount(account: Account, program: Address, size: number, tag: Buf
   return bytes;
 }
 
-/** Guard account (273 bytes). `at` is the address that was read, used to reject a wrong account. */
+/** Guard account (274 bytes). `at` is the address that was read, used to reject a wrong account. */
 export function decodeGuard(at: Address, account: Account, program: Address): Guard {
   const bytes = checkAccount(account, program, GUARD_SIZE, GUARD_TAG);
   const r = new Reader(bytes, 8);
@@ -79,13 +79,14 @@ export function decodeGuard(at: Address, account: Account, program: Address): Gu
   const proposal_count = r.u64();
   const authority_bump = r.u8();
   const bump = r.u8();
+  const fast_track_threshold = r.u8();
   if (mode > 1 || guardian_count > MAX_GUARDIANS) throw new Error("Invalid Guard state");
   // Empty guardian slots are all zero; anything else means the layout changed.
   if (slots.slice(guardian_count).some((slot) => slot !== zero)) throw new Error("Invalid guardian slots");
   const guard: Guard = {
     address: at, creator, guard_id, operator, guardians: slots.slice(0, guardian_count), guardian_count,
     guardian_threshold, operator_delay, guardian_delay, mode: mode as 0 | 1, mode_epoch, proposal_count,
-    authority_bump, bump,
+    authority_bump, bump, fast_track_threshold,
   };
   validateGuard(guard);
   return guard;
@@ -119,11 +120,13 @@ function decodeAction(r: Reader): Proposal["action"] {
       const threshold = r.option(() => r.u8());
       const operatorDelay = r.option(() => r.i64());
       const guardianDelay = r.option(() => r.i64());
+      const fastTrack = r.option(() => r.u8());
       if (operator !== null) params.operator = operator;
       if (guardians !== null) params.guardians = guardians;
       if (threshold !== null) params.threshold = BigInt(threshold);
       if (operatorDelay !== null) params.operator_delay = operatorDelay;
       if (guardianDelay !== null) params.guardian_delay = guardianDelay;
+      if (fastTrack !== null) params.fast_track_threshold = BigInt(fastTrack);
       return { name, params };
     }
     case "Unlock":
@@ -133,7 +136,7 @@ function decodeAction(r: Reader): Proposal["action"] {
   }
 }
 
-/** Proposal account (332 bytes). The rest after `action` must be zero. */
+/** Proposal account (334 bytes). The rest after `action` must be zero. */
 export function decodeProposal(account: Account, program: Address): Proposal {
   const bytes = checkAccount(account, program, PROPOSAL_SIZE, PROPOSAL_TAG);
   const r = new Reader(bytes, 8);

@@ -56,7 +56,7 @@ Chạy `npm --prefix watcher test -- accounts.test.ts` từ gốc repo để ki�
 
 Nguồn `idl` (`src/live.ts`) đọc account thật: `decodeGuard`/`decodeProposal` trong `src/guard-account.ts` kiểm owner, discriminator, kích thước, ô guardian trống, tag Action và phần đệm. Index đề xuất bắt đầu từ 0, PDA `["proposal", guard, index u64 LE]`. Lần đầu theo dõi một Guard, `pendingAtStart` đọc mọi Proposal đã có và chỉ giữ Pending, nên đề xuất tạo trước khi bot chạy vẫn được theo dõi (không phát E1 cho chúng).
 
-Tên tham số Action theo khai báo trước: `UpdateConfig` dùng `threshold` cho `guardian_threshold`, và chỉ có trường thực sự đổi. `SetTokenAuthority` có `authority_type` là `MintTokens`, `FreezeAccount` hoặc `PermanentDelegate`; `new_authority` là `null` khi bỏ quyền. `Noop` và `Unlock` không khai báo trước được, luôn giữ mức Cảnh báo.
+Tên tham số Action theo khai báo trước: `UpdateConfig` dùng `threshold` cho `guardian_threshold`, `fast_track_threshold` là số nguyên (0 hoặc từ 2), và chỉ có trường thực sự đổi. `SetTokenAuthority` có `authority_type` là `MintTokens`, `FreezeAccount` hoặc `PermanentDelegate`; `new_authority` là `null` khi bỏ quyền. `Noop` và `Unlock` không khai báo trước được, luôn giữ mức Cảnh báo.
 
 ## Chạy với Guard thật
 

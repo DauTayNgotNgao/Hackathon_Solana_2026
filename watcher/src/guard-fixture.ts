@@ -16,6 +16,8 @@ export interface Guard {
   proposal_count: bigint;
   authority_bump: number;
   bump: number;
+  /** Số phiếu để UpgradeProgram chạy ngay; 0 = mọi guardian. */
+  fast_track_threshold: number;
 }
 
 export interface Proposal {
@@ -62,6 +64,26 @@ export function validateGuard(guard: Guard) {
   integer(guard.guardian_threshold, guard.guardian_count);
   if (guard.guardian_threshold === 0 || guard.guardians.length !== guard.guardian_count ||
       new Set(guard.guardians).size !== guard.guardian_count) throw new Error("Invalid active guardians");
+  const fast = guard.fast_track_threshold;
+  integer(fast, guard.guardian_count);
+  if (fast !== 0 && fast < Math.max(2, guard.guardian_threshold)) throw new Error("Invalid fast track threshold");
+}
+
+/** Số phiếu để đề xuất chạy ngay, cùng luật với `Guard::fast_track_votes` trong program; null nếu không có đường nhanh. */
+export function fastTrackVotes(guard: Guard, action: string) {
+  if (guard.guardian_count < 2) return null;
+  return action === "UpgradeProgram" && guard.fast_track_threshold !== 0
+    ? guard.fast_track_threshold : guard.guardian_count;
+}
+
+/** Số phiếu còn thiếu để cài code mới ngay. null nếu đề xuất này không đi được đường nhanh hoặc đã tới eta. */
+export function upgradeVotesMissing(guard: Guard, proposal: Proposal, now: bigint) {
+  const needed = fastTrackVotes(guard, proposal.action.name);
+  if (needed === null || proposal.action.name !== "UpgradeProgram" || proposal.status !== 0 || proposal.by_guardian ||
+      guard.mode !== 0 || proposal.mode_epoch !== guard.mode_epoch || proposal.eta <= now) return null;
+  let votes = 0;
+  for (let bits = proposal.approvals; bits; bits >>= 1) votes += bits & 1;
+  return Math.max(0, needed - votes);
 }
 
 export function validateProposal(proposal: Proposal, guard: Guard, index: bigint) {

@@ -55,6 +55,7 @@ function complete(action: string, params: Record<string, unknown>) {
           case "guardians": return Array.isArray(value) && value.length > 0 && value.length <= 5 &&
             value.every(pubkey) && new Set(value).size === value.length;
           case "threshold": return typeof value === "bigint" && value >= 1n && value <= 5n;
+          case "fast_track_threshold": return value === 0n || (typeof value === "bigint" && value >= 2n && value <= 5n);
           case "operator_delay":
           case "guardian_delay": return typeof value === "bigint" && value >= 0n && value < 2n ** 63n;
           default: return false;

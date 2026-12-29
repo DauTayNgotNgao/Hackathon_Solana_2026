@@ -116,5 +116,5 @@ sinh bằng Codama (`npm run generate`), thêm PDA của Proposal, account phụ
 
 - [x] T6.1 Program, test LiteSVM và Falcon, IDL, client TypeScript (AC17–22). Kết quả 30/12/2026: mục 9 của spec đó.
 - [x] T6.2 CLI `falcon-guardian` báo khi phiếu sắp ký đủ để đề xuất chạy ngay; Console chọn ngưỡng và cảnh báo.
-- [ ] T6.3 Watcher và `docs/data-contract.md` (chờ Được duyệt).
+- [x] T6.3 Watcher (AC23, W4.6) và `docs/data-contract.md`, 30/12/2026.
 - [ ] T6.4 Deploy lại devnet, tạo Guard mới, diễn tập lại (hỏi Hưng trước).

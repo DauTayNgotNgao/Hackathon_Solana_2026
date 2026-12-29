@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import type { Address } from "@solana/kit";
-import { indexSeed, validateGuard, validateProposal, type FixtureSource, type Guard, type Proposal } from "./guard-fixture.js";
+import {
+  indexSeed, upgradeVotesMissing, validateGuard, validateProposal, type FixtureSource, type Guard, type Proposal,
+} from "./guard-fixture.js";
 import type { HashEvidence, Matches } from "./expectations.js";
 import type { Clock } from "./rpc.js";
 import type { Intent, WatcherStore } from "./store.js";
@@ -51,7 +53,8 @@ export function restore(raw: unknown): Snapshot | undefined {
 }
 
 function configuration(guard: Guard) {
-  return [guard.operator, guard.guardians, guard.guardian_threshold, guard.operator_delay, guard.guardian_delay];
+  return [guard.operator, guard.guardians, guard.guardian_threshold, guard.operator_delay, guard.guardian_delay,
+    guard.fast_track_threshold];
 }
 
 export function beginFixture(guard: Guard, source: FixtureSource, context: Context) {
@@ -85,13 +88,13 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
   }
   const events: Event[] = [];
 
-  function emit(event: Event, level: Level, proposal?: Proposal, reminder = "initial") {
+  function emit(event: Event, level: Level, proposal?: Proposal, reminder = "initial", note?: string) {
     events.push(event);
     let subject: Intent["subject"] = `transition:config:${revision}`;
     if (proposal) subject = `proposal:${proposal.index}`;
     else if (event === "E7" || event === "E8") subject = `epoch:${guard.mode_epoch}`;
     const message = formatAlert(guard.address, event, level, reminder, context.config, proposal,
-      proposal && evidence(proposal));
+      proposal && evidence(proposal), undefined, note);
     for (const guardian of guard.guardians) {
       const route = routes.get(guardian);
       if (!route) {
@@ -132,8 +135,16 @@ export function beginFixture(guard: Guard, source: FixtureSource, context: Conte
       tracked.unusual = proposal.by_guardian || !matched();
       if (proposal.by_guardian) emit("E2", "Cảnh báo", proposal);
       else emit("E1", tracked.unusual ? "Cảnh báo" : "Thông tin", proposal);
-    } else if (proposal.approvals & ~old.approvals) {
-      emit("E3", "Thông tin", proposal, `bitmap:${proposal.approvals}`);
+    }
+    // Phiếu có sẵn ngay lần đầu thấy đề xuất chỉ báo riêng khi nó sắp hoặc đã đủ để cài code ngay.
+    const missingVotes = upgradeVotesMissing(guard, proposal, now);
+    const nearlyFast = missingVotes !== null && missingVotes <= 1;
+    if (proposal.approvals & ~(old?.approvals ?? 0) && (old || nearlyFast)) {
+      let level: Level = "Thông tin";
+      if (nearlyFast) level = matched() ? "Cảnh báo" : "Khẩn cấp";
+      emit("E3", level, proposal, `bitmap:${proposal.approvals}`, !nearlyFast ? undefined : missingVotes === 0
+        ? "Đường nhanh: đã đủ phiếu, code mới cài được ngay, không chờ ETA"
+        : "Đường nhanh: chỉ còn thiếu 1 phiếu là cài được code mới ngay, không chờ ETA");
     }
 
     if (proposal.status !== 0) {

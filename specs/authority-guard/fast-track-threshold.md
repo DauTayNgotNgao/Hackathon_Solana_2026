@@ -1,7 +1,7 @@
 # Đề xuất: ngưỡng riêng cho đường nhanh
 
-Trạng thái: **Hưng duyệt ngày 30/12/2026; program, client, CLI và Console đã xong, chưa deploy**. Luật đã nhập vào
-`spec.md` mục 5.4, 5.5 và 6 (AC17–22). Còn chờ Được: Guard Watcher và `docs/data-contract.md` (mục 8).
+Trạng thái: **Hưng duyệt ngày 30/12/2026; program, client, CLI, Console và Guard Watcher đã xong, chưa deploy**. Luật đã nhập vào
+`spec.md` mục 5.4, 5.5 và 6 (AC17–22). `docs/data-contract.md` và Guard Watcher (AC23 của `specs/guard-watcher/spec.md`) đã sửa theo mục 8.
 
 ## 1. Vấn đề
 
@@ -79,8 +79,8 @@ Mỗi luật trong AC17, 18, 20, 21 phải thử đảo code để thấy test �
 | IDL, client TypeScript | Sinh lại; `GUARD_OFFSETS`; `proposalState` trả `fast_track_ready` theo loại hành động |
 | CLI `falcon-guardian` | Đọc Guard 274 byte; khi duyệt, báo "phiếu này đủ để cài code ngay" |
 | Migration Console | Ô chọn k khi tạo Guard, giải thích đánh đổi; cảnh báo khi k nhỏ hơn số guardian |
-| Guard Watcher (Được duyệt) | Đọc 274 byte; đề xuất nâng cấp còn thiếu 1 phiếu là đủ k thì báo khẩn cấp |
-| `docs/data-contract.md` (Được duyệt) | Kích thước Guard, Proposal, offset 273, lỗi 6024, luật tăng `mode_epoch` |
+| Guard Watcher | Đọc 274 byte; đề xuất nâng cấp còn thiếu 1 phiếu là đủ k thì báo khẩn cấp |
+| `docs/data-contract.md` | Kích thước Guard, Proposal, offset 273, lỗi 6024, luật tăng `mode_epoch` |
 | Devnet | Deploy bản mới, diễn tập lại. **Hỏi Hưng trước khi deploy.** |
 
 ## 7. Đã chốt (Hưng, 30/12/2026: đồng ý cả ba đề xuất)
@@ -89,7 +89,7 @@ Mỗi luật trong AC17, 18, 20, 21 phải thử đảo code để thấy test �
 2. **Mặc định là 0 (mọi guardian)?** Đề xuất: có, đội nào muốn nhanh hơn thì tự chọn.
 3. **Bỏ các Guard diễn tập cũ trên devnet, không viết lệnh chuyển đổi?** Đề xuất: có.
 
-## 8. Nội dung đề nghị cho `docs/data-contract.md` (chờ Được duyệt)
+## 8. Nội dung đã đưa vào `docs/data-contract.md` (30/12/2026)
 
 - Guard dài **274 byte** (đang ghi 273). Thêm dòng: offset 273, `fast_track_threshold`, u8, 0 = mọi guardian.
 - Proposal dài **334 byte** (đang ghi 332). Offset các trường không đổi. `UpdateConfig` có thêm trường cuối
@@ -98,7 +98,7 @@ Mỗi luật trong AC17, 18, 20, 21 phải thử đảo code để thấy test �
 - `fast_track`: true khi thực thi trước `eta` nhờ đủ phiếu đường nhanh (không nhất thiết là mọi guardian).
 - Mã lỗi mới: 6024 `InvalidFastTrackThreshold`.
 
-Watcher phải sửa cùng lúc với lần deploy tới: `GUARD_SIZE` đang là 273 nên sẽ từ chối Guard mới.
+Watcher bản mới chỉ đọc Guard 274 byte, nên phải merge cùng lúc với lần deploy tới.
 
 ## 9. Kết quả (30/12/2026)
 

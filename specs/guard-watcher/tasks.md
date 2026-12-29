@@ -153,3 +153,10 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
 - Bộ e2e local validator (`guard-live.e2e.test.ts`) cũng chạy đạt trên `surfpool start -n devnet` với bản Guard đang
   deploy trên devnet (3 ca; ca program nạp sẵn chỉ có ở `start-validator.sh`).
 - Surfpool 1.12 không có `getProgramAccountsV2` ("Method not found"): phần tự dò vẫn phải thử trên Helius.
+
+## Ngưỡng đường nhanh (30/12/2026)
+
+- [x] W4.6 Đọc layout Guard 274 byte và Proposal 334 byte, `fast_track_threshold` trong Guard và `UpdateConfig`, E9 khi
+  đổi ngưỡng, E3 khẩn cấp khi bản nâng cấp sắp đủ phiếu (AC23). Fixture tạo lại từ bản Guard mới.
+- Test "100 Guards" có giới hạn 20 giây, vì WSL cần hơn 5 giây khi chạy cả bộ.
+- Bản này không đọc được Guard 273 byte đang có trên devnet: chỉ merge cùng lần deploy lại Guard.
