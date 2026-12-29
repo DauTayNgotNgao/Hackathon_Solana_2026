@@ -1,0 +1,89 @@
+import { type Address } from "@solana/kit";
+
+// Semantic dev fixtures only. These are not wire tags or Borsh payloads.
+export interface Guard {
+  address: Address;
+  creator: Address;
+  guard_id: bigint;
+  operator: Address;
+  guardians: readonly Address[];
+  guardian_count: number;
+  guardian_threshold: number;
+  operator_delay: bigint;
+  guardian_delay: bigint;
+  mode: 0 | 1;
+  mode_epoch: number;
+  proposal_count: bigint;
+  authority_bump: number;
+  bump: number;
+}
+
+export interface Proposal {
+  guard: Address;
+  index: bigint;
+  proposer: Address;
+  by_guardian: boolean;
+  mode_epoch: number;
+  action: { name: string; params: Record<string, unknown> };
+  created_at: bigint;
+  eta: bigint;
+  approvals: number;
+  status: 0 | 1 | 2;
+  fast_track: boolean;
+  executed_at: bigint;
+}
+
+function integer(value: number, max: number) {
+  if (!Number.isInteger(value) || value < 0 || value > max) throw new Error("Invalid fixture integer");
+}
+
+function wide(value: bigint, signed = false) {
+  const exact = signed ? BigInt.asIntN(64, value) : BigInt.asUintN(64, value);
+  if (typeof value !== "bigint" || exact !== value) throw new Error("Invalid 64-bit fixture value");
+}
+
+export function indexSeed(index: bigint) {
+  wide(index);
+  const bytes = Buffer.alloc(8);
+  bytes.writeBigUInt64LE(index);
+  return bytes;
+}
+
+export function validateGuard(guard: Guard) {
+  wide(guard.guard_id);
+  wide(guard.proposal_count);
+  wide(guard.operator_delay, true);
+  wide(guard.guardian_delay, true);
+  integer(guard.mode_epoch, 0xffffffff);
+  integer(guard.mode, 1);
+  integer(guard.authority_bump, 255);
+  integer(guard.bump, 255);
+  integer(guard.guardian_count, 5);
+  integer(guard.guardian_threshold, guard.guardian_count);
+  if (guard.guardian_threshold === 0 || guard.guardians.length !== guard.guardian_count ||
+      new Set(guard.guardians).size !== guard.guardian_count) throw new Error("Invalid active guardians");
+}
+
+export function validateProposal(proposal: Proposal, guard: Guard, index: bigint) {
+  wide(proposal.index);
+  wide(proposal.created_at, true);
+  wide(proposal.eta, true);
+  wide(proposal.executed_at, true);
+  integer(proposal.mode_epoch, 0xffffffff);
+  integer(proposal.approvals, 31);
+  integer(proposal.status, 2);
+  if (proposal.guard !== guard.address || proposal.index !== index ||
+      proposal.mode_epoch > guard.mode_epoch ||
+      (proposal.mode_epoch === guard.mode_epoch && proposal.approvals >= 2 ** guard.guardian_count) ||
+      typeof proposal.by_guardian !== "boolean" || typeof proposal.fast_track !== "boolean") {
+    throw new Error("Invalid proposal fixture");
+  }
+}
+
+export interface FixtureSource {
+  kind: "fixture";
+  firstIndex: bigint;
+  // A trusted fixture can identify proposals already pending at the initial observation.
+  initialPending?: readonly Proposal[];
+  read(indices: readonly bigint[]): Promise<ReadonlyMap<bigint, Proposal | null>>;
+}

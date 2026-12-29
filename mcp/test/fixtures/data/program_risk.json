@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "snapshot": {
+    "snapshot_id": "offline-v1",
+    "source": "fixture",
+    "slot": 424242,
+    "captured_at": null,
+    "tvl_captured_at": null,
+    "generated_at": "2026-12-12T00:00:00",
+    "git_commit": null
+  },
+  "programs": {
+    "US517G5965aydkZ46HS38QLi7UQiSojurfbQfKCELFx": {
+      "authority_type": "upgrade",
+      "key": "gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5",
+      "assessment_status": "assessed",
+      "missing_reasons": [],
+      "structure": "Khoá đơn",
+      "v": 5000000,
+      "k_power": 1,
+      "k_pq": 1,
+      "k_active": 1,
+      "risk": 5000000,
+      "tier": "Đỏ",
+      "evidence": {
+        "source": "fixture",
+        "programdata_observed": true
+      }
+    },
+    "YMN9Qj5jPNp7j14VPcML1B6xGgcPWVZUGLFU3Mnyfaf": {
+      "authority_type": "upgrade",
+      "key": "gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5",
+      "assessment_status": "assessed",
+      "missing_reasons": [],
+      "structure": "Multisig, không time lock",
+      "v": 0,
+      "k_power": 1,
+      "k_pq": 1,
+      "k_active": 1,
+      "risk": 0,
+      "tier": "Thấp",
+      "evidence": {
+        "source": "fixture",
+        "programdata_observed": true
+      },
+      "m": 2,
+      "n": 3,
+      "time_lock_seconds": 0,
+      "pq_status": "unverified"
+    },
+    "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi": {
+      "authority_type": "upgrade",
+      "key": "gBxS1f6uyyGPuW5MzGBukidSb71jdsCb5fZaoSzULE5",
+      "assessment_status": "insufficient_data",
+      "missing_reasons": [
+        "missing_value"
+      ],
+      "structure": "Khoá đơn",
+      "v": null,
+      "k_power": 1,
+      "k_pq": 1,
+      "k_active": 1,
+      "risk": null,
+      "tier": "Chưa xác định",
+      "evidence": {
+        "source": "fixture",
+        "programdata_observed": true
+      }
+    },
+    "8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR": {
+      "authority_type": "upgrade",
+      "key": null,
+      "assessment_status": "revoked",
+      "k_active": 0,
+      "structure": "Program bất biến",
+      "evidence": {
+        "source": "fixture",
+        "programdata_observed": true
+      }
+    }
+  }
+}

@@ -66,7 +66,7 @@ Mỗi `poll_seconds` giây:
 4. Mỗi 10 vòng: đọc ProgramData của `watch_programs` với `dataSlice` (offset 0, length 45) để kiểm
    authority (E11) và slot nâng cấp (E12); đọc mint để kiểm authority.
 5. `diff.ts` sinh sự kiện → `expectations.ts` gắn mức → `alerts.ts` gửi và lên lịch báo lặp.
-6. Ghi ảnh chụp mới và các tin đã gửi vào SQLite trong **một transaction**, để khởi động lại không gửi trùng (AC7).
+6. Ghi ảnh chụp và ý định gửi trong cùng transaction. Worker lấy từng ý định có lease, chỉ đánh dấu đã gửi sau khi kênh xác nhận. Lease hết hạn cho phép phục hồi sau crash, có thể gửi trùng nếu kênh đã nhận trước khi DB ghi nhận (AC7, AC13).
 
 Không dùng websocket ở v0.1: hỏi định kỳ 2 phút một lần đủ nhanh so với 48 giờ chờ, và dễ kiểm soát credit hơn.
 
@@ -76,8 +76,12 @@ Không dùng websocket ở v0.1: hỏi định kỳ 2 phút một lần đủ nh
 | --- | --- | --- |
 | Đọc 100 Guard | 2 phút/lần | khoảng 21.600 |
 | Đọc Proposal đang chờ | 2 phút/lần, khi có | tối đa khoảng 21.600 |
-| Đọc ProgramData và mint | 20 phút/lần | khoảng 2.200 |
-| **Tổng** | | **dưới 46.000 (khoảng 4,6%)** |
+| Đọc 100 ProgramData và 100 mint, hai lô riêng | mỗi 10 vòng | 4.320 |
+| Proposal mới và buffer | mỗi ngày một lần mỗi loại | 60 |
+| Retry sau một lỗi tạm thời | một lần mỗi ngày | 30 |
+| **Tổng mô hình 30 ngày** | 21.600 vòng | **47.610 (4,761%)** |
+
+AC9 dùng một lô tối đa 100 Guard và một lô tối đa 100 Pending mỗi vòng. Đọc riêng ProgramData với dataSlice 45 byte và mint đầy đủ. Test dùng MeteredRpc, transport giả và sổ đếm trong bộ nhớ. Kiểm tra riêng ngưỡng 80% và restart với SQLite. Vòng fixture hiện gọi readGuard theo từng job. Cần nguồn gom lô liên Guard trước khi áp dụng chi phí này cho live.
 
 Cách tính credit của từng phương thức phải kiểm tra lại với bảng giá Helius trước khi chạy thật;
 `rpc.ts` đếm theo bảng cấu hình được, không viết cứng.
@@ -92,11 +96,31 @@ Cách tính credit của từng phương thức phải kiểm tra lại với b�
 
 ## 7. Bảng SQLite
 
+Đợt 1 dùng snapshot theo Guard và mã đối tượng, ack theo Guard và proposal, outbox theo khóa AC13 và credit theo tháng UTC. Transaction SQLite IMMEDIATE kiểm tra hạn mức và đặt trước từng lần thử, giữ nguyên chi phí khi timeout. Số chung đầu vào chỉ gồm các nguồn ngoài DB này, lấy mức cao nhất đã thấy trong tháng. Chưa có cơ chế phối hợp liên máy nên chỉ chạy fixture. Clock, transport RPC, store và sender được truyền vào khi khởi tạo.
+
+Các bảng dự kiến cho bước giải mã đầy đủ:
+
 - `guard_snapshot(guard, slot, data_b64, updated_at)`
 - `proposal_snapshot(guard, index, data_b64, status, updated_at)`
 - `alert(id, guard, proposal_index, event, severity, sent_at, channel)`
 - `ack(guard, proposal_index, by, at)`
 - `credit_usage(month, used)`
+
+## Đối chiếu account và execution
+
+Đọc ProgramData theo lát 45 byte, buffer theo header 37 byte của [loader v3](https://docs.rs/solana-loader-v3-interface/latest/solana_loader_v3_interface/state/enum.UpgradeableLoaderState.html). Kiểm tra owner, tag, Option và độ dài trước khi giải mã. Với [mint Token-2022](https://github.com/solana-program/token-2022/blob/main/clients/js/src/generated/accounts/mint.ts), kiểm tra vùng đệm, loại mint và TLV khi có extension. Dùng bigint cho slot và supply.
+
+Lưu baseline theo Guard, target và loại quyền. Chỉ so slot ProgramData với slot giao dịch thực thi do nguồn đã xác minh cung cấp. Trường executed_at trong plan Guard là thời gian, không thay cho slot. E12 thiếu dữ kiện đối chiếu mang trạng thái unverified. E13 dựa trên đồng hồ inject và lỗi transport sau retry. Ghi lỗi và ý định gửi về đích vận hành qua outbox. Test HTTP loopback dùng transport giả đi qua MeteredRpc.
+
+## Đợt 2 — snapshot và khai báo offline
+
+Adapter fixture là nguồn dữ liệu dev, tách khỏi decoder account. Mỗi Guard có snapshot riêng, lưu số lớn dưới dạng chuỗi thập phân khi qua JSON. Dùng index đầu được nguồn xác nhận cộng số thứ tự đã quan sát. Chia lô tối đa 100. Baseline nhận danh sách Pending được fixture chỉ rõ. Giữ Pending khi dữ liệu rỗng và lô kết thúc gần nhất để đối chiếu các trường execution. E10 dùng clock độc lập thay đổi byte account. Outbox phân biệt mốc, bitmap và từng lần đổi cấu hình. Lúc có IDL, kiểm tra discriminator, enum, payload và index khởi đầu bằng cách so kết quả decoder mới với bộ fixture dev trước khi cho phép live.
+
+YAML tại LOCAL_DIR/watcher/expectations.yaml là danh sách khai báo. Nguồn cấu hình riêng xác nhận danh tính, thời điểm và digest của đúng file. Ánh xạ action ở mức nghiệp vụ theo §5.3, kiểm tra đủ tham số và kiểu. Chỉ khớp khi hash SHA-256 khai báo trùng bằng chứng độc lập cho đúng buffer. Không dùng trường tên trong YAML làm danh tính. Thiếu dữ liệu, digest sai hay YAML hỏng đều giữ cảnh báo.
+
+## Vòng lặp W2.4
+
+Mỗi vòng đọc snapshot fixture của các Guard, tính nhắc với clock, lưu cùng outbox rồi dispatch qua sender inject. Lấy mốc đầu từ sent_at của outbox, lưu mốc đã xử lý trong snapshot. Loại ý định nhắc chưa gửi khi dừng. Ack có khóa Guard và index, chỉ nhận từ handler local với danh tính do adapter tin cậy cung cấp. Chưa mở đường nhận tin thật. Template Console thay {guard} và {index}. Khi chưa có route, dùng miền demo .invalid.
 
 ## 8. Mẫu tin báo
 
@@ -126,3 +150,11 @@ Trả lời /ack 12 khi đã xem.
 - Chế độ công khai (sau v0.1): `getProgramAccountsV2` lọc theo discriminator của account Guard, `dataSlice` chỉ lấy phần đầu,
   10 phút một lần, để tìm Guard mới; xuất `public/alerts.json` cho Console.
 - AI không chạy lệnh deploy hay chạy bot trên máy chủ (theo `CLAUDE.md`).
+
+## Kế hoạch tích hợp offline
+
+Một worker cho mỗi DB. Tách tiến độ đọc Proposal khỏi trạng thái quyền trong snapshot JSON. Giữ bảng SQLite và khóa cũ. Đọc bản cũ với con trỏ mặc định theo count đã xử lý. Ghi Guard, dừng nhắc cũ và ý định chuyển trạng thái trước khi chờ Proposal. Kiểm tra phiên bản trong giao dịch ACK. Khi lỗi lưu, dừng dùng quyền không chắc chắn. Không hạ phiên bản trên DB đã có tiến độ dở dang. Dừng worker, đối soát outbox và khôi phục bản sao nhất quán trước nâng cấp nếu cần quay lại.
+
+Nguồn fixture gom theo đối tượng RPC cùng ngữ cảnh, kiểu và slice. Đọc Guard rồi gom Pending và chỉ số mới theo Guard/index. Không suy ra PDA, slot hay layout chưa được xác nhận. Chia tối đa 100, đặt trước từng attempt qua MeteredRpc. Đếm outage trên tài nguyên theo định danh ổn định, phân biệt lỗi cục bộ. Monitor và vòng Guard có thể chia sẻ phạm vi khi cùng tài nguyên. Live tiếp tục tắt.
+
+Đầu vòng, tạm ngưng ACK và retry E1–E10 cho các Guard đã lưu tới khi quan sát được quyền trong vòng mới. Guard không còn trong danh sách sẽ giữ nguyên hàng chờ. Proposal tạm vắng vẫn được đọc lại, chưa đủ căn cứ để ACK đến khi thấy lại. Không tự phát E4 vì thiếu dữ liệu.
