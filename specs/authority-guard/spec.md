@@ -51,7 +51,7 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 ### 5.1 Chế độ
 
 - **Normal:** operator đề xuất, chờ `operator_delay`, rồi thực thi. Guardian có thể huỷ bất kỳ đề
-  xuất nào hoặc bật lockdown.
+  xuất nào của operator hoặc bật lockdown.
 - **Lockdown:** operator mất toàn bộ quyền. Chỉ guardian đề xuất được, cần đủ `guardian_threshold`
   chữ ký và chờ `guardian_delay`. Muốn thoát lockdown cũng phải có đủ threshold guardian.
 
@@ -61,15 +61,19 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 | --- | --- | --- | --- |
 | `init_guard` | Người tạo | Có từ 1 đến 5 guardian; threshold hợp lệ; delay nằm trong giới hạn | Tạo Guard và authority PDA |
 | `adopt_program` | Upgrade authority hiện tại | Program đúng loại upgradeable | Authority PDA thành upgrade authority (dùng `SetAuthorityChecked`) |
-| `adopt_mint` | Authority hiện tại của mint | Đúng token program | Authority PDA nhận quyền (MintTokens / FreezeAccount / PermanentDelegate) |
+| `adopt_mint` | Authority hiện tại của mint | Đúng token program; với quyền trong extension: mint Token-2022 có extension đó | Authority PDA nhận quyền (MintTokens / FreezeAccount, và với Token-2022: PermanentDelegate, CloseMint, TransferFeeConfig, WithheldWithdraw, InterestRate, TransferHookProgramId, MetadataPointer, GroupPointer, GroupMemberPointer, ScaledUiAmount, Pause, ConfidentialTransferMint, ConfidentialTransferFeeConfig) |
 | `propose` | Operator (Normal) hoặc guardian (Lockdown) | Hành động thuộc danh sách cho phép | Tạo Proposal, `eta = now + delay` |
 | `approve` | Guardian | Proposal đang chờ; chưa duyệt trước đó | Thêm phiếu |
-| `cancel` | Guardian bất kỳ; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
+| `cancel` | Guardian bất kỳ với đề xuất của operator; guardian chỉ huỷ đề xuất guardian do chính mình tạo; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
 | `lockdown` | Guardian bất kỳ (một người là đủ) | Đang ở Normal | Chuyển sang Lockdown; mọi đề xuất của operator đều không thực thi được nữa |
-| `unlock` | Qua một proposal của guardian | Đủ threshold, quá `guardian_delay` | Về Normal, có thể kèm operator mới |
+| `unlock` | Qua một proposal của guardian | Đủ threshold, quá `guardian_delay`; bắt buộc có operator mới, khác operator hiện tại | Về Normal với operator mới |
 | `execute` | Bất kỳ ai | `now ≥ eta`, đủ phiếu, chế độ vẫn hợp lệ; hoặc đủ điều kiện đường nhanh (5.5) | Thực hiện CPI |
 
 Lý do một guardian là đủ để bật lockdown: lockdown chỉ đóng băng, không chuyển được tài sản.
+
+Lý do guardian không huỷ được đề xuất của guardian khác (sửa ngày 28/12/2026, `security-review.md` G1): nếu được,
+một khoá guardian bị lộ sẽ huỷ mãi mọi đề xuất bỏ nó ra hoặc mở lockdown, và threshold mất ý nghĩa. Không đồng ý với
+một đề xuất của guardian thì không bỏ phiếu cho nó.
 Nếu khoá guardian bị trộm kiểu thông thường, kẻ trộm chỉ làm dự án tạm dừng chứ không lấy được quyền.
 
 ### 5.3 Hành động được phép (v0.1)
@@ -119,6 +123,13 @@ Mỗi tiêu chí là một test bắt buộc.
 11. Thay operator hoặc guardian chỉ có hiệu lực sau delay, trừ khi đi đường nhanh.
 12. Đề xuất của operator có đủ phiếu của toàn bộ guardian (từ 2 trở lên) thì thực thi được ngay và ghi `fast_track = true`.
 13. Đường nhanh bị từ chối khi: Guard chỉ có 1 guardian, thiếu dù chỉ một phiếu, hoặc Guard đang Lockdown.
+14. Một guardian không huỷ được đề xuất của guardian khác, nên khi một khoá guardian bị lộ, đủ threshold guardian
+    còn lại vẫn bỏ được guardian đó và thoát lockdown. Guardian vẫn huỷ được đề xuất guardian của chính mình.
+15. Đề xuất `Unlock` không có operator mới, hoặc operator mới trùng operator hiện tại, bị từ chối (G2: lockdown thường
+    vì khoá operator bị lộ, nên thoát lockdown phải đổi khoá).
+16. Mọi quyền của mint Token-2022 có `SetAuthority` (đóng mint, phí, lãi suất, transfer hook, metadata/group pointer,
+    scaled UI, pause, confidential transfer) chuyển được vào Guard và ra khỏi Guard qua đề xuất; mint thiếu extension
+    hoặc là SPL Token thì bị từ chối (G7). Metadata, group và permissioned burn chưa hỗ trợ.
 
 Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đảm nhiệm (xem `specs/guard-watcher/`).
 
@@ -126,17 +137,18 @@ Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đ
 
 | Rủi ro | Mức | Cách xử lý |
 | --- | --- | --- |
-| Verifier Falcon-512 của Vector ghi "Unaudited, and not deployed" | Cao | Chỉ dùng trên localnet/devnet, tự deploy bản build của mình; ghi rõ trong demo |
+| Verifier Falcon-512 của Vector chưa audit (28/12/2026: Vector 2.0 và verifier đã có trên devnet và mainnet; ML-DSA-44 đang audit) | Cao | Chỉ dùng trên localnet/devnet; ghi rõ trong demo; cân nhắc guardian ML-DSA-44 khi audit xong |
 | Mỗi lần kiểm Falcon tốn khoảng 174K CU | Trung bình | Thêm lệnh tăng compute budget; đo thực tế |
 | Giao dịch giới hạn 1.232 byte; chữ ký Falcon dài 666 byte | Trung bình | Dùng address lookup table; giữ ít account trong lệnh của guardian |
 | Độ sâu CPI: Vector → Guard → loader | Trung bình | Có test riêng; nếu vượt giới hạn thì đổi thiết kế |
 | Squads Altitude (công bố 7/12/2026) làm việc gần tương tự cho multisig | Sản phẩm | Khác biệt: Guard giữ trực tiếp từng quyền, dùng được với cả ví đơn lẻ, có time lock và lockdown, nối với kết quả Scanner |
 | Bản thân upgrade authority của Guard | Cao | Trên devnet do multisig của đội giữ; về lâu dài phải bất biến sau audit |
-| Khoá guardian bị trộm kiểu thông thường | Trung bình | Lockdown chỉ đóng băng; rút quyền cần đủ threshold |
+| Khoá guardian bị trộm kiểu thông thường | Trung bình | Lockdown chỉ đóng băng; rút quyền cần đủ threshold; guardian bị lộ không huỷ được đề xuất bỏ nó ra (AC14) |
 
 ## 8. Câu hỏi còn mở (cần đội chốt)
 
 1. Có cần cho operator tự thoát lockdown sau một thời gian rất dài (ví dụ 90 ngày) để phòng mất hết khoá guardian không?
    Bản nháp hiện trả lời là không.
 2. Có làm v0.1 cho Token-2022 permanent delegate không, hay chỉ làm upgrade, mint và freeze?
+   Kỹ thuật: làm được (T0.5, test `t0_5_token_2022_permanent_delegate_can_move_into_guard`). Code hiện đã hỗ trợ; đội chốt có giữ trong v0.1 không.
 3. Dùng Anchor hay Pinocchio? Bản nháp dùng Anchor cho nhanh.

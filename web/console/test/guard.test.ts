@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { generateKeyPairSigner, type Address } from "@solana/kit";
+import { AUTHORITY_GUARD_PROGRAM_ADDRESS, findAuthorityPda, findGuardPda } from "@quantum-exposure/authority-guard-client";
+import { DAY, buildAdoptProgram, buildInitGuard, nextGuardId, guardWarnings, validateGuardForm } from "@/lib/guard";
+import { testRpc } from "./helpers";
+
+const A = "CvQZZ23qYDWF2RUpxYJ8y9K4skmuvYEEjH7fK58jtipQ";
+const B = "GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghFMJ";
+const C = "BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG";
+const ok = { operator: A, guardians: [B, C], threshold: 2, operatorDelay: 2 * DAY, guardianDelay: 3600 };
+
+describe("kiểm tham số Guard (giống state.rs)", () => {
+  it("tham số hợp lệ", () => {
+    const r = validateGuardForm(ok);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.params).toMatchObject({ threshold: 2, operatorDelay: 172_800n, guardianDelay: 3_600n });
+  });
+
+  it.each([
+    ["operator là guardian", { guardians: [A, B] }, "Operator không được đồng thời là guardian."],
+    ["guardian trùng", { guardians: [B, B], threshold: 1 }, "Guardian bị trùng."],
+    ["không có guardian", { guardians: [], threshold: 1 }, "Cần ít nhất 1 guardian."],
+    ["threshold lớn hơn số guardian", { threshold: 3 }, "Threshold phải từ 1 đến 2."],
+    ["time lock operator dưới 1 ngày", { operatorDelay: DAY - 1 }, "Thời gian chờ của operator phải từ 86400 giây đến 30 ngày."],
+    ["time lock operator quá 30 ngày", { operatorDelay: 31 * DAY }, "Thời gian chờ của operator phải từ 86400 giây đến 30 ngày."],
+    ["time lock guardian quá 7 ngày", { guardianDelay: 8 * DAY }, "Thời gian chờ của guardian phải từ 0 đến 7 ngày."],
+    ["operator rỗng", { operator: "" }, "Operator phải là một địa chỉ Solana hợp lệ."],
+    ["6 guardian", { guardians: [B, C, "11111111111111111111111111111112", "SysvarC1ock11111111111111111111111111111111", "SysvarRent111111111111111111111111111111111", "Sysvar1nstructions1111111111111111111111111"] }, "Tối đa 5 guardian."],
+  ])("%s", (_, patch, message) => {
+    const r = validateGuardForm({ ...ok, ...patch });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toContain(message);
+  });
+});
+
+describe("G4: cảnh báo cấu hình yếu", () => {
+  const params = (patch: Partial<typeof ok>) => {
+    const r = validateGuardForm({ ...ok, ...patch });
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    return r.params;
+  };
+
+  it("2 guardian, threshold 2, time lock guardian 24 giờ: không cảnh báo", () => {
+    expect(guardWarnings(params({ guardianDelay: DAY }))).toEqual([]);
+  });
+
+  it("threshold 1 và time lock guardian dưới 24 giờ: hai cảnh báo", () => {
+    const w = guardWarnings(params({ threshold: 1, guardianDelay: 3_600 }));
+    expect(w).toHaveLength(2);
+    expect(w[0]).toMatch(/Threshold 1/);
+    expect(w[1]).toMatch(/dưới 24 giờ/);
+  });
+
+  it("chỉ 1 guardian", () => {
+    expect(guardWarnings(params({ guardians: [B], threshold: 1, guardianDelay: DAY }))[0]).toMatch(/Chỉ có 1 guardian/);
+  });
+});
+
+describe("dựng lệnh bằng client sinh từ IDL", () => {
+  it("init_guard: đúng program, PDA và người ký", async () => {
+    const creator = await generateKeyPairSigner();
+    const r = validateGuardForm(ok);
+    if (!r.ok) throw new Error();
+    const { guard, authority, instruction } = await buildInitGuard(creator, 3n, r.params);
+    expect(instruction.programAddress).toBe(AUTHORITY_GUARD_PROGRAM_ADDRESS);
+    expect(guard).toBe((await findGuardPda({ creator: creator.address, guardId: 3n }))[0]);
+    expect(authority).toBe((await findAuthorityPda({ guard }))[0]);
+    expect(instruction.accounts?.[0].address).toBe(creator.address);
+  });
+
+  it("adopt_program: ví hiện tại là người ký, programdata đúng PDA của loader", async () => {
+    const owner = await generateKeyPairSigner();
+    const guard = A as Address;
+    const ix = await buildAdoptProgram(guard, "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4" as Address, owner);
+    const addresses = ix.accounts?.map((a) => a.address);
+    expect(addresses).toContain(owner.address);
+    expect(addresses).toContain("4Ec7ZxZS6Sbdg5UGSLHbAnM7GQHp2eFd4KYWRexAipQT");
+    expect(addresses).toContain("BPFLoaderUpgradeab1e11111111111111111111111");
+  });
+
+  it("nextGuardId: lấy id đầu tiên chưa có account, 1 lời gọi RPC", async () => {
+    const creator = A as Address;
+    const used = (await findGuardPda({ creator, guardId: 0n }))[0];
+    const { rpc, calls } = testRpc({ [used]: { owner: AUTHORITY_GUARD_PROGRAM_ADDRESS, data: new Uint8Array(273) } });
+    expect(await nextGuardId(rpc, creator)).toBe(1n);
+    expect(calls).toHaveLength(1);
+  });
+});

@@ -1,0 +1,9 @@
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+# Dữ liệu Scanner chép từ LOCAL_DIR khi build: không commit.
+public/data/*
+!public/data/.gitkeep
+test-results/
+playwright-report/

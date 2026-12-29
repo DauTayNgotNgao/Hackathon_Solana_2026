@@ -1,0 +1,29 @@
+{
+  "name": "@quantum-exposure/authority-guard-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Client TypeScript (@solana/kit) của Authority Guard, sinh từ IDL bằng Codama. Dùng chung cho Migration Console và Guard Watcher.",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@solana/kit": "^8.6.0",
+    "@solana/program-client-core": "^8.5.0"
+  },
+  "devDependencies": {
+    "@codama/nodes-from-anchor": "^1.5.7",
+    "@codama/renderers-js": "^2.9.1",
+    "@types/node": "^24.19.5",
+    "codama": "^1.11.1",
+    "litesvm": "^1.6.4",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}

@@ -1,0 +1,955 @@
+{
+  "address": "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf",
+  "metadata": {
+    "name": "authority_guard",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Giữ upgrade/mint authority sau time lock, guardian hậu lượng tử có thể huỷ và lockdown. Chưa audit."
+  },
+  "instructions": [
+    {
+      "name": "adopt_mint",
+      "docs": [
+        "Người giữ một quyền của mint (mint, freeze, permanent delegate) chuyển quyền đó vào Authority PDA."
+      ],
+      "discriminator": [
+        104,
+        182,
+        232,
+        42,
+        183,
+        95,
+        140,
+        253
+      ],
+      "accounts": [
+        {
+          "name": "guard"
+        },
+        {
+          "name": "mint",
+          "writable": true
+        },
+        {
+          "name": "current_authority",
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "authority_type",
+          "type": {
+            "defined": {
+              "name": "TokenAuthority"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "adopt_program",
+      "docs": [
+        "Người giữ upgrade authority hiện tại chuyển quyền vào Authority PDA của Guard (SetAuthorityChecked)."
+      ],
+      "discriminator": [
+        96,
+        4,
+        175,
+        0,
+        103,
+        39,
+        132,
+        187
+      ],
+      "accounts": [
+        {
+          "name": "guard"
+        },
+        {
+          "name": "program"
+        },
+        {
+          "name": "programdata",
+          "writable": true
+        },
+        {
+          "name": "current_authority",
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "loader"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "approve",
+      "docs": [
+        "Guardian thêm phiếu. Dùng cho threshold ở Lockdown và cho đường nhanh ở Normal."
+      ],
+      "discriminator": [
+        69,
+        74,
+        217,
+        36,
+        115,
+        117,
+        97,
+        76
+      ],
+      "accounts": [
+        {
+          "name": "guard",
+          "relations": [
+            "proposal"
+          ]
+        },
+        {
+          "name": "proposal",
+          "writable": true
+        },
+        {
+          "name": "guardian",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel",
+      "docs": [
+        "Guardian huỷ được mọi đề xuất của operator, nhưng với đề xuất của guardian thì chỉ huỷ được đề xuất của chính",
+        "mình: nếu không, một khoá guardian bị lộ huỷ mãi được mọi đề xuất bỏ nó ra (security-review.md G1, AC14).",
+        "Operator chỉ huỷ đề xuất của chính mình khi ở Normal."
+      ],
+      "discriminator": [
+        232,
+        219,
+        223,
+        41,
+        219,
+        236,
+        220,
+        190
+      ],
+      "accounts": [
+        {
+          "name": "guard",
+          "relations": [
+            "proposal"
+          ]
+        },
+        {
+          "name": "proposal",
+          "writable": true
+        },
+        {
+          "name": "signer",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "execute",
+      "docs": [
+        "Ai cũng gọi được khi đủ điều kiện (người gọi chỉ trả phí).",
+        "Account cho CPI (program, programdata, buffer, mint, token program, loader, sysvar...) đi qua remaining_accounts."
+      ],
+      "discriminator": [
+        130,
+        221,
+        242,
+        154,
+        13,
+        193,
+        189,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "guard",
+          "writable": true,
+          "relations": [
+            "proposal"
+          ]
+        },
+        {
+          "name": "proposal",
+          "writable": true
+        },
+        {
+          "name": "authority",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "init_guard",
+      "docs": [
+        "Tạo Guard. Authority PDA `[\"authority\", guard]` không có account, chỉ là địa chỉ để nhận quyền."
+      ],
+      "discriminator": [
+        80,
+        108,
+        68,
+        230,
+        253,
+        134,
+        39,
+        155
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "guard_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "guard_id",
+          "type": "u64"
+        },
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "InitGuardParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "lockdown",
+      "docs": [
+        "Một guardian là đủ. Tăng mode_epoch nên mọi đề xuất cũ mất hiệu lực."
+      ],
+      "discriminator": [
+        21,
+        66,
+        102,
+        35,
+        233,
+        188,
+        139,
+        9
+      ],
+      "accounts": [
+        {
+          "name": "guard",
+          "writable": true
+        },
+        {
+          "name": "guardian",
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "propose",
+      "docs": [
+        "Normal: chỉ operator đề xuất. Lockdown: chỉ guardian đề xuất, phiếu của người đề xuất được tính luôn."
+      ],
+      "discriminator": [
+        93,
+        253,
+        82,
+        168,
+        118,
+        33,
+        102,
+        90
+      ],
+      "accounts": [
+        {
+          "name": "guard",
+          "writable": true
+        },
+        {
+          "name": "proposal",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  112,
+                  111,
+                  115,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "guard"
+              },
+              {
+                "kind": "account",
+                "path": "guard.proposal_count",
+                "account": "Guard"
+              }
+            ]
+          }
+        },
+        {
+          "name": "proposer",
+          "docs": [
+            "Operator (Normal) hoặc guardian (Lockdown). Có thể là PDA Vector ký qua Passthrough."
+          ],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": [
+            "Trả rent cho Proposal. Tách khỏi proposer vì tài khoản Vector không trả rent được."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "action",
+          "type": {
+            "defined": {
+              "name": "Action"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Guard",
+      "discriminator": [
+        54,
+        187,
+        84,
+        137,
+        192,
+        15,
+        74,
+        248
+      ]
+    },
+    {
+      "name": "Proposal",
+      "discriminator": [
+        26,
+        94,
+        189,
+        187,
+        116,
+        136,
+        53,
+        33
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotOperator",
+      "msg": "Chỉ operator mới làm được việc này"
+    },
+    {
+      "code": 6001,
+      "name": "NotGuardian",
+      "msg": "Người ký không phải guardian của Guard"
+    },
+    {
+      "code": 6002,
+      "name": "NotAllowedToCancel",
+      "msg": "Người ký không có quyền huỷ đề xuất này"
+    },
+    {
+      "code": 6003,
+      "name": "GuardLocked",
+      "msg": "Guard đang Lockdown"
+    },
+    {
+      "code": 6004,
+      "name": "GuardNotLocked",
+      "msg": "Guard không ở Lockdown"
+    },
+    {
+      "code": 6005,
+      "name": "NotPending",
+      "msg": "Đề xuất không còn ở trạng thái chờ"
+    },
+    {
+      "code": 6006,
+      "name": "StaleProposal",
+      "msg": "Đề xuất thuộc epoch cũ, đã mất hiệu lực"
+    },
+    {
+      "code": 6007,
+      "name": "TooEarly",
+      "msg": "Chưa tới giờ thực thi"
+    },
+    {
+      "code": 6008,
+      "name": "NotEnoughApprovals",
+      "msg": "Chưa đủ phiếu guardian"
+    },
+    {
+      "code": 6009,
+      "name": "AlreadyApproved",
+      "msg": "Guardian này đã duyệt đề xuất"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidOperator",
+      "msg": "Operator không hợp lệ"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidGuardians",
+      "msg": "Danh sách guardian không hợp lệ (1 đến 5, không trùng, không trùng operator)"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidThreshold",
+      "msg": "Threshold phải từ 1 đến số guardian"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidOperatorDelay",
+      "msg": "operator_delay nằm ngoài giới hạn"
+    },
+    {
+      "code": 6014,
+      "name": "InvalidGuardianDelay",
+      "msg": "guardian_delay nằm ngoài giới hạn"
+    },
+    {
+      "code": 6015,
+      "name": "ActionNotAllowed",
+      "msg": "Hành động không được phép trong chế độ hoặc với người đề xuất này"
+    },
+    {
+      "code": 6016,
+      "name": "ActionNotSupported",
+      "msg": "Hành động chưa được hỗ trợ ở phiên bản này"
+    },
+    {
+      "code": 6017,
+      "name": "Overflow",
+      "msg": "Tràn số"
+    },
+    {
+      "code": 6018,
+      "name": "NotCurrentAuthority",
+      "msg": "Người ký không phải authority hiện tại"
+    },
+    {
+      "code": 6019,
+      "name": "InvalidTargetAccount",
+      "msg": "Account đích sai owner, sai loại hoặc không khớp hành động"
+    },
+    {
+      "code": 6020,
+      "name": "MissingAccount",
+      "msg": "Thiếu account cần cho hành động"
+    },
+    {
+      "code": 6021,
+      "name": "BufferNotFrozen",
+      "msg": "Buffer phải có authority là Authority PDA từ lúc đề xuất"
+    },
+    {
+      "code": 6022,
+      "name": "AuthorityNotChanged",
+      "msg": "Đọc lại sau CPI: authority chưa đổi như mong đợi"
+    },
+    {
+      "code": 6023,
+      "name": "UnlockNeedsNewOperator",
+      "msg": "Thoát lockdown phải kèm operator mới, khác operator hiện tại"
+    }
+  ],
+  "types": [
+    {
+      "name": "Action",
+      "docs": [
+        "Thứ tự biến thể là một phần của định dạng account Proposal. Chỉ thêm vào cuối."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Noop"
+          },
+          {
+            "name": "UpgradeProgram",
+            "fields": [
+              {
+                "name": "program",
+                "type": "pubkey"
+              },
+              {
+                "name": "buffer",
+                "type": "pubkey"
+              },
+              {
+                "name": "spill",
+                "type": "pubkey"
+              }
+            ]
+          },
+          {
+            "name": "SetProgramAuthority",
+            "fields": [
+              {
+                "name": "program",
+                "type": "pubkey"
+              },
+              {
+                "name": "new_authority",
+                "type": "pubkey"
+              }
+            ]
+          },
+          {
+            "name": "SetTokenAuthority",
+            "fields": [
+              {
+                "name": "mint",
+                "type": "pubkey"
+              },
+              {
+                "name": "authority_type",
+                "type": {
+                  "defined": {
+                    "name": "TokenAuthority"
+                  }
+                }
+              },
+              {
+                "name": "new_authority",
+                "type": {
+                  "option": "pubkey"
+                }
+              }
+            ]
+          },
+          {
+            "name": "UpdateConfig",
+            "fields": [
+              {
+                "name": "change",
+                "type": {
+                  "defined": {
+                    "name": "ConfigChange"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "Unlock",
+            "fields": [
+              {
+                "name": "new_operator",
+                "type": {
+                  "option": "pubkey"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigChange",
+      "docs": [
+        "Trường nào là None thì giữ nguyên."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "operator",
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "guardians",
+            "type": {
+              "option": {
+                "vec": "pubkey"
+              }
+            }
+          },
+          {
+            "name": "guardian_threshold",
+            "type": {
+              "option": "u8"
+            }
+          },
+          {
+            "name": "operator_delay",
+            "type": {
+              "option": "i64"
+            }
+          },
+          {
+            "name": "guardian_delay",
+            "type": {
+              "option": "i64"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Guard",
+      "docs": [
+        "Thứ tự trường là hợp đồng byte với Watcher (docs/data-contract.md mục 3). Không đổi chỗ."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "guard_id",
+            "type": "u64"
+          },
+          {
+            "name": "operator",
+            "type": "pubkey"
+          },
+          {
+            "name": "guardians",
+            "docs": [
+              "Ô trống là Pubkey::default(). Chỉ `guardian_count` ô đầu có nghĩa."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                5
+              ]
+            }
+          },
+          {
+            "name": "guardian_count",
+            "type": "u8"
+          },
+          {
+            "name": "guardian_threshold",
+            "type": "u8"
+          },
+          {
+            "name": "operator_delay",
+            "type": "i64"
+          },
+          {
+            "name": "guardian_delay",
+            "type": "i64"
+          },
+          {
+            "name": "mode",
+            "type": "u8"
+          },
+          {
+            "name": "mode_epoch",
+            "docs": [
+              "Tăng khi đổi chế độ, đổi operator, guardian hoặc threshold. Đề xuất ở epoch cũ không thực thi được."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "proposal_count",
+            "type": "u64"
+          },
+          {
+            "name": "authority_bump",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitGuardParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "operator",
+            "type": "pubkey"
+          },
+          {
+            "name": "guardians",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "guardian_threshold",
+            "type": "u8"
+          },
+          {
+            "name": "operator_delay",
+            "type": "i64"
+          },
+          {
+            "name": "guardian_delay",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Proposal",
+      "docs": [
+        "Các trường cố định đứng trước, `action` (độ dài thay đổi) đứng cuối. Xem docs/data-contract.md mục 3."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "guard",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u64"
+          },
+          {
+            "name": "proposer",
+            "type": "pubkey"
+          },
+          {
+            "name": "by_guardian",
+            "type": "bool"
+          },
+          {
+            "name": "mode_epoch",
+            "type": "u32"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "eta",
+            "type": "i64"
+          },
+          {
+            "name": "approvals",
+            "docs": [
+              "Bitmap theo vị trí guardian trong `Guard.guardians`."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "fast_track",
+            "type": "bool"
+          },
+          {
+            "name": "executed_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "action",
+            "type": {
+              "defined": {
+                "name": "Action"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenAuthority",
+      "docs": [
+        "Quyền của mint mà Guard giữ được. Thứ tự là một phần của định dạng Proposal: chỉ thêm vào cuối.",
+        "Từ `CloseMint` trở đi là quyền nằm trong extension của Token-2022 (security-review.md G7)."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "MintTokens"
+          },
+          {
+            "name": "FreezeAccount"
+          },
+          {
+            "name": "PermanentDelegate"
+          },
+          {
+            "name": "CloseMint"
+          },
+          {
+            "name": "TransferFeeConfig"
+          },
+          {
+            "name": "WithheldWithdraw"
+          },
+          {
+            "name": "InterestRate"
+          },
+          {
+            "name": "TransferHookProgramId"
+          },
+          {
+            "name": "MetadataPointer"
+          },
+          {
+            "name": "GroupPointer"
+          },
+          {
+            "name": "GroupMemberPointer"
+          },
+          {
+            "name": "ScaledUiAmount"
+          },
+          {
+            "name": "Pause"
+          },
+          {
+            "name": "ConfidentialTransferMint"
+          },
+          {
+            "name": "ConfidentialTransferFeeConfig"
+          }
+        ]
+      }
+    }
+  ]
+}
