@@ -37,3 +37,7 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
   tài khoản demo. `Initialize` của khoá Falcon: hơn 1.232 byte ở v0, 1.309 byte ở v1. Unit test 65/65; LiteSVM với
   `.so` từ devnet 4/4, tài khoản demo tạo bằng giao dịch v1 thật; E2E Playwright 1/1: validator không bơm sẵn tài
   khoản demo, ví giả (hỗ trợ v1) bấm nút tạo rồi chạy trọn diễn tập. Chưa thử ví thật (Phantom, Solflare) với v1.
+- [x] C12 Phục hồi sau lockdown (AC9, AC10): trang `/recover/` cho guardian ký bằng ví; diễn tập thêm bước Unlock.
+  Kết quả 29/12/2026: `lib/recover.ts`, trang `/recover/?guard=<địa chỉ>` (Watcher gắn link được), diễn tập thêm bước 6 và 7.
+  Unit test 86/86; LiteSVM với `.so` thật 5/5 (Unlock dùng lại khoá cũ bị từ chối, mã 6023; `propose` Unlock qua Vector
+  1.173 byte); E2E Playwright trên local validator 2/2. Chưa chạy bước Unlock trên devnet, chưa thử ví thật.

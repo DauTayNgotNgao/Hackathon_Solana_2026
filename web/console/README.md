@@ -45,6 +45,12 @@ hiện khi ví báo hỗ trợ v1. Trang diễn tập dùng cùng cách để t�
    28/12/2026: đạt sau 1,2 phút. Guard `JDtjxxqDRm6oUUD6Ss8TGhfCtXsmcNwySnpSBWKLgaKT` ở lockdown, đề xuất
    `9yQ7n8MXrdBHHfiCVnt3S6HMJWkZWerxr9T92845VDS4` của kẻ tấn công không thực thi được, mint authority vẫn là Authority PDA.
 
+### Phục hồi (C12)
+
+`/recover/?guard=<địa chỉ>`: guardian ký bằng ví bật lockdown, đề xuất Unlock kèm operator mới, duyệt và thực thi. Guardian
+Falcon không ký ở trang này. Luồng và các tình huống: `specs/authority-guard/recovery.md`. Test: `e2e/recover.spec.ts`
+(chỉ local validator, vì cần airdrop).
+
 - Spec: `specs/migration-console/spec.md`, `plan.md`, `tasks.md`. Việc C1–C3 làm được trước khi có program.
 - Công nghệ: Next.js (xuất trang tĩnh), TypeScript, `@solana/kit`.
 - Quy tắc cho AI: `web/console/CLAUDE.md`.

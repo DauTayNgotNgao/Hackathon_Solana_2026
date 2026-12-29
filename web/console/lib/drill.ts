@@ -46,6 +46,7 @@ import {
 } from "@quantum-exposure/authority-guard-client";
 import { DEMO_IDENTITY_HEX, DEMO_PUBLIC_KEY_SHA256, DEMO_SEED_LABEL, DEMO_VECTOR_ADDRESS } from "./drill-key";
 import { buildAdoptMint, buildInitGuard, authorityPdaOf, TokenAuthority } from "./guard";
+import { buildUnlockProposal } from "./recover";
 import type { CountedRpc } from "./rpc";
 import { FALCON_VERIFIER, VECTOR_PROGRAM, buildVectorInitialize, falconVectorKey, fromWeb3, hexToBytes } from "./vector-account";
 
@@ -59,6 +60,11 @@ export const MINT_RENT = 1_461_600n;
 
 /** Địa chỉ "ví kẻ tấn công": cố định, không ai giữ khoá (SHA-256 của một nhãn). */
 export const ATTACKER = getAddressDecoder().decode(sha256(new TextEncoder().encode("quantum-exposure:drill:attacker")));
+
+/** Operator mới trong diễn tập: địa chỉ mẫu, cố định, không ai giữ khoá. Guard thật phải dùng một khoá mới của mình. */
+export const DRILL_NEW_OPERATOR = getAddressDecoder().decode(
+  sha256(new TextEncoder().encode("quantum-exposure:drill:new-operator")),
+);
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -178,9 +184,28 @@ function toWeb3(ix: Instruction): TransactionInstruction {
 }
 
 /**
- * Bước 3: guardian Falcon bật lockdown qua Vector (Verify → Advance → Passthrough). Ký Falcon ngay trong trình duyệt
- * bằng khoá demo; ví người dùng chỉ trả phí.
+ * Guardian Falcon demo chạy `inner` qua Vector (Verify → Advance → Passthrough). Ký Falcon ngay trong trình duyệt bằng
+ * khoá demo; ví người dùng chỉ trả phí.
  */
+async function signAsDemoGuardian(
+  inner: Instruction,
+  nonce: Uint8Array,
+  feePayer: Address,
+  validUntil: bigint,
+): Promise<Instruction[]> {
+  const { secretKey } = demoFalconKeys();
+  const account = vector(demoVectorKey());
+  if (account.address.toBase58() !== DEMO_GUARDIAN) throw new Error("Địa chỉ Vector của khoá demo không khớp.");
+  const { instructions } = await vectorExecute({
+    signers: [{ ...account.at(nonce), sign: (message) => falcon512.sign(message, secretKey) }],
+    feePayer: new PublicKey(feePayer),
+    instructions: [toWeb3(inner)],
+    validUntil,
+  });
+  return instructions.map(fromWeb3);
+}
+
+/** Bước 3: guardian Falcon bật lockdown. */
 export async function buildGuardianLockdown(
   guard: Address,
   nonce: Uint8Array,
@@ -188,16 +213,26 @@ export async function buildGuardianLockdown(
   validUntil: bigint,
 ): Promise<Instruction[]> {
   const lockdown = getLockdownInstruction({ guard, guardian: createNoopSigner(DEMO_GUARDIAN) });
-  const { secretKey } = demoFalconKeys();
-  const account = vector(demoVectorKey());
-  if (account.address.toBase58() !== DEMO_GUARDIAN) throw new Error("Địa chỉ Vector của khoá demo không khớp.");
-  const { instructions } = await vectorExecute({
-    signers: [{ ...account.at(nonce), sign: (message) => falcon512.sign(message, secretKey) }],
-    feePayer: new PublicKey(feePayer),
-    instructions: [toWeb3(lockdown)],
-    validUntil,
-  });
-  return instructions.map(fromWeb3);
+  return signAsDemoGuardian(lockdown, nonce, feePayer, validUntil);
+}
+
+/** Bước 6: guardian Falcon đề xuất Unlock kèm operator mới; ví trả phí và rent của Proposal. */
+export async function buildGuardianUnlock(
+  guard: Address,
+  proposalIndex: bigint,
+  newOperator: Address,
+  nonce: Uint8Array,
+  feePayer: Address,
+  validUntil: bigint,
+): Promise<Instruction[]> {
+  const propose = await buildUnlockProposal(
+    guard,
+    proposalIndex,
+    createNoopSigner(DEMO_GUARDIAN),
+    createNoopSigner(feePayer),
+    newOperator,
+  );
+  return signAsDemoGuardian(propose, nonce, feePayer, validUntil);
 }
 
 /** Bước 4: lệnh thực thi của kẻ tấn công (chỉ mô phỏng). */
@@ -238,6 +273,7 @@ export function customErrorCode(err: unknown): number | null {
 }
 
 export const GUARD_ERRORS: Record<number, string> = {
+  6000: "Người đề xuất không phải operator của Guard",
   6003: "Guard đang lockdown",
   6006: "Đề xuất đã hết hiệu lực (Guard đổi chế độ sau khi đề xuất)",
   6007: "Chưa hết time lock",

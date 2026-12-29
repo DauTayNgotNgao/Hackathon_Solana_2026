@@ -1,18 +1,20 @@
 "use client";
 
 import type { Address, Instruction, TransactionSendingSigner } from "@solana/kit";
-import { AUTHORITY_GUARD_PROGRAM_ADDRESS } from "@quantum-exposure/authority-guard-client";
+import { AUTHORITY_GUARD_PROGRAM_ADDRESS, findProposalPda } from "@quantum-exposure/authority-guard-client";
 import { TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ATTACKER,
   DEMO_GUARDIAN,
+  DRILL_NEW_OPERATOR,
   DRILL_OPERATOR_DELAY,
   GUARD_ERRORS,
   buildAttackExecute,
   buildAttackProposal,
   buildDrillSetup,
   buildGuardianLockdown,
+  buildGuardianUnlock,
   buildDemoVectorInitialize,
   checkReadiness,
   readDemoNonce,
@@ -21,7 +23,8 @@ import {
   type Simulation,
 } from "@/lib/drill";
 import { TokenAuthority, nextGuardId } from "@/lib/guard";
-import { explorerUrl, verifyProtected, type Verification } from "@/lib/protect";
+import { explorerUrl, loadGuard, verifyProtected, type Verification } from "@/lib/protect";
+import { buildUnlockExecute, isRecovered } from "@/lib/recover";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation, type TxVersion } from "@/lib/send";
 import { WithSigner, useWalletAccount, useWalletSupportsV1 } from "../wallet";
@@ -51,6 +54,9 @@ export default function DrillPage() {
   const [locked, setLocked] = useState(false);
   const [attack, setAttack] = useState<Simulation | null>(null);
   const [verification, setVerification] = useState<Verification | null>(null);
+  const [unlockIndex, setUnlockIndex] = useState<bigint | null>(null);
+  const [recovered, setRecovered] = useState(false);
+  const [oldKey, setOldKey] = useState<{ propose: Simulation; execute: Simulation } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -117,6 +123,9 @@ export default function DrillPage() {
       setLocked(false);
       setAttack(null);
       setVerification(null);
+      setUnlockIndex(null);
+      setRecovered(false);
+      setOldKey(null);
     });
 
   const propose = (signer: TransactionSendingSigner, w: World) =>
@@ -150,12 +159,40 @@ export default function DrillPage() {
       );
     });
 
+  const proposeUnlock = (signer: TransactionSendingSigner, w: World) =>
+    run("Guardian đang ký Falcon…", async () => {
+      const guard = await loadGuard(rpc, w.guard);
+      if (!guard) throw new Error("Không đọc được Guard.");
+      const { nonce, validUntil } = await readDemoNonce(rpc);
+      const index = guard.proposalCount;
+      await sendAndConfirm(signer, await buildGuardianUnlock(w.guard, index, DRILL_NEW_OPERATOR, nonce, signer.address, validUntil));
+      setUnlockIndex(index);
+    });
+
+  const executeUnlock = (signer: TransactionSendingSigner, w: World, index: bigint) =>
+    run("Đang mở khoá…", async () => {
+      await sendAndConfirm(signer, [await buildUnlockExecute(w.guard, await findProposalPda(w.guard, index))]);
+      const guard = await loadGuard(rpc, w.guard);
+      if (!guard || !isRecovered(guard, DRILL_NEW_OPERATOR)) throw new Error("Guard chưa về Normal với operator mới.");
+      setRecovered(true);
+    });
+
+  // Khoá operator cũ thử lại cả hai đường: đề xuất mới, và thực thi đề xuất cũ. Chỉ mô phỏng.
+  const tryOldKey = (signer: TransactionSendingSigner, w: World, index: bigint) =>
+    run("Đang mô phỏng khoá operator cũ…", async () => {
+      const { instruction } = await buildAttackProposal(w.guard, index + 1n, signer, w.mint);
+      setOldKey({
+        propose: await simulate(rpc, signer.address, [instruction]),
+        execute: await simulate(rpc, signer.address, [await buildAttackExecute(w.guard, 0n, w.mint)]),
+      });
+    });
+
   return (
     <>
-      <h1>Diễn tập lockdown</h1>
+      <h1>Diễn tập lockdown và phục hồi</h1>
       <p className="lede">
         Dựng lại một vụ tấn công giả trên devnet: khoá operator bị lộ, kẻ tấn công đề xuất chiếm quyền, guardian dùng khoá
-        Falcon-512 bật lockdown, và lệnh của kẻ tấn công bị từ chối.
+        Falcon-512 bật lockdown, lệnh của kẻ tấn công bị từ chối, rồi Guard mở khoá với một operator mới.
       </p>
       <div className="notice notice-warn">
         Trang này dùng một khoá Falcon <strong>DEMO CÔNG KHAI</strong>: ai cũng ký được bằng khoá này. Nó chỉ dùng để diễn tập
@@ -293,6 +330,55 @@ export default function DrillPage() {
                     Mint authority giờ là {verification.holder ?? "không ai"}: quyền đã rời Guard.
                   </div>
                 )}
+              </section>
+
+              <section className="card">
+                <h2>6. Phục hồi với operator mới</h2>
+                <p className="meta">
+                  Guardian Falcon đề xuất Unlock kèm operator mới; program từ chối nếu vẫn dùng khoá cũ. Ở đây operator mới là một
+                  địa chỉ mẫu ({short(DRILL_NEW_OPERATOR)}), không ai giữ khoá. Với Guard thật, đó là một khoá vừa tạo.
+                </p>
+                <div className="actions">
+                  <button
+                    type="button"
+                    disabled={busy || verification?.status !== "protected" || unlockIndex !== null}
+                    onClick={() => world && proposeUnlock(signer, world)}
+                  >
+                    Đề xuất Unlock
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || unlockIndex === null || recovered}
+                    onClick={() => world && unlockIndex !== null && executeUnlock(signer, world, unlockIndex)}
+                  >
+                    Thực thi Unlock
+                  </button>
+                </div>
+                {recovered && <p className="meta">Guard đã về trạng thái bình thường với operator mới.</p>}
+              </section>
+
+              <section className="card">
+                <h2>7. Khoá cũ thử lại</h2>
+                <p className="meta">Khoá operator đã lộ thử đề xuất lần nữa, và thử thực thi đề xuất cũ. Chỉ mô phỏng.</p>
+                <button
+                  type="button"
+                  disabled={busy || !recovered}
+                  onClick={() => world && unlockIndex !== null && tryOldKey(signer, world, unlockIndex)}
+                >
+                  Thử bằng khoá cũ
+                </button>
+                {oldKey &&
+                  (oldKey.propose.ok || oldKey.execute.ok ? (
+                    <div className="notice notice-error">Khoá cũ vẫn dùng được. Hãy báo đội.</div>
+                  ) : oldKey.propose.code === 6000 && oldKey.execute.code === 6006 ? (
+                    <div className="notice ok">
+                      Phục hồi thành công. Đề xuất mới: {GUARD_ERRORS[6000]}. Đề xuất cũ: {GUARD_ERRORS[6006]}.
+                    </div>
+                  ) : (
+                    <div className="notice notice-warn">
+                      Khoá cũ bị từ chối, nhưng vì lý do khác dự kiến (mã {oldKey.propose.code ?? "?"} và {oldKey.execute.code ?? "?"}).
+                    </div>
+                  ))}
               </section>
             </>
           )}

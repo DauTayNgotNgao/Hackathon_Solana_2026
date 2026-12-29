@@ -21,11 +21,14 @@ import {
 import {
   AUTHORITY_GUARD_PROGRAM_ADDRESS,
   MODE_LOCKDOWN,
+  MODE_NORMAL,
   decodeGuard,
+  findProposalPda,
 } from "@quantum-exposure/authority-guard-client";
 import {
   ATTACKER,
   DEMO_GUARDIAN,
+  DRILL_NEW_OPERATOR,
   FALCON_VERIFIER,
   VECTOR_PROGRAM,
   buildAttackExecute,
@@ -33,7 +36,9 @@ import {
   buildDemoVectorInitialize,
   buildDrillSetup,
   buildGuardianLockdown,
+  buildGuardianUnlock,
 } from "@/lib/drill";
+import { buildUnlockExecute } from "@/lib/recover";
 
 const FIXTURES = process.env.DRILL_FIXTURES;
 const START = 1_800_000_000n;
@@ -140,6 +145,36 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
     expect([6003, 6006]).toContain(attack.code);
     expect(mintAuthority(mint)).toEqual(new Uint8Array(enc.encode(authority)));
     expect(mintAuthority(mint)).not.toEqual(new Uint8Array(enc.encode(ATTACKER)));
+  });
+
+  it("AC10: Unlock kèm operator mới; khoá cũ và đề xuất cũ đều vô hiệu, quyền vẫn trong Guard", async () => {
+    await setupWorld();
+    const { guard, authority, mint, instructions } = await buildDrillSetup(wallet, 0n);
+    expect((await send(instructions)).code).toBeNull();
+    expect((await send([(await buildAttackProposal(guard, 0n, wallet, mint)).instruction])).code).toBeNull();
+    expect((await send(await buildGuardianLockdown(guard, nonceOf(), wallet.address, validUntil()))).code).toBeNull();
+
+    // Unlock với chính operator đã lộ: program từ chối (G2).
+    const same = await send(await buildGuardianUnlock(guard, 1n, wallet.address, nonceOf(), wallet.address, validUntil()));
+    expect(same.code, same.logs).toBe(6023);
+
+    const unlock = await send(await buildGuardianUnlock(guard, 1n, DRILL_NEW_OPERATOR, nonceOf(), wallet.address, validUntil()));
+    expect(unlock.code, unlock.logs).toBeNull();
+    expect(unlock.size).toBeLessThanOrEqual(1232);
+    console.info(`[drill] propose Unlock qua Vector: ${unlock.size} byte`);
+    const done = await send([await buildUnlockExecute(guard, await findProposalPda(guard, 1n))]);
+    expect(done.code, done.logs).toBeNull();
+    expect(guardOf(guard).mode).toBe(MODE_NORMAL);
+    expect(guardOf(guard).operator).toBe(DRILL_NEW_OPERATOR);
+
+    // Hết time lock của đề xuất cũ, khoá cũ thử cả hai đường.
+    const clock = svm.getClock();
+    clock.unixTimestamp += 61n;
+    clock.slot += 10n;
+    svm.setClock(clock);
+    expect((await send([(await buildAttackProposal(guard, 2n, wallet, mint)).instruction])).code).toBe(6000);
+    expect((await send([await buildAttackExecute(guard, 0n, mint)])).code).toBe(6006);
+    expect(mintAuthority(mint)).toEqual(new Uint8Array(getAddressEncoder().encode(authority)));
   });
 
   it("đối chứng: không ai lockdown thì hết time lock kẻ tấn công lấy được mint authority", async () => {

@@ -28,6 +28,9 @@ quyền đó vào Authority Guard. Đổi authority bằng dòng lệnh rất d�
    so sánh trước và sau, và yêu cầu người dùng gõ lại 4 ký tự cuối của địa chỉ program.
 6. **Xác minh:** đọc lại từ chuỗi, hiện "Đã bảo vệ" kèm link explorer. Scanner lần sau sẽ xếp quyền này vào loại `pda_program` thuộc Authority Guard.
 7. **Diễn tập (chỉ trên devnet):** mô phỏng operator bị lộ khoá, guardian bật lockdown, xem đề xuất của kẻ tấn công thất bại.
+8. **Phục hồi (`/recover/`, thêm 29/12/2026):** khi khoá operator bị lộ, guardian bật lockdown, đề xuất Unlock kèm
+   operator mới, các guardian khác duyệt, hết thời gian chờ thì ai cũng thực thi được. Trang này ký bằng ví, nên chỉ dùng
+   được cho guardian là ví Ed25519. Guardian Falcon phải ký ngoài Console (Console không nhận khoá riêng).
 
 ## 4. Ngoài phạm vi (v0.1)
 
@@ -45,6 +48,10 @@ quyền đó vào Authority Guard. Đổi authority bằng dòng lệnh rất d�
 6. Không có chỗ nào trong Console nhận hay lưu khoá riêng.
 7. Mọi lời gọi RPC đều có đếm credit; khi dùng Helius, dừng ở 80% hạn mức (theo `CLAUDE.md`).
 8. Kịch bản diễn tập chạy hết trên devnet chỉ bằng nút bấm, không cần dòng lệnh (bước ký Falcon dùng khoá demo công khai).
+9. Đề xuất Unlock bắt buộc có operator mới, khác operator hiện tại, không phải guardian (luật AC15 của Guard). Người đề
+   xuất và người duyệt đều phải gõ lại 4 ký tự cuối của địa chỉ operator mới; sai thì không tạo giao dịch.
+10. Diễn tập chạy hết vòng phục hồi: sau Unlock, chain cho thấy Guard ở Normal với operator mới, khoá operator cũ không
+    đề xuất được nữa, đề xuất cũ của kẻ tấn công vẫn không thực thi được.
 
 ## 6. Câu hỏi còn mở
 

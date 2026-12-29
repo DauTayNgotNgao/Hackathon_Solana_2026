@@ -18,7 +18,7 @@ async function rpc(method: string, params: unknown[]) {
   return res.result;
 }
 
-test("diễn tập: kẻ tấn công bị chặn sau khi guardian Falcon lockdown", async ({ page }) => {
+test("diễn tập: kẻ tấn công bị chặn sau lockdown, rồi Guard phục hồi với operator mới", async ({ page }) => {
   test.setTimeout(240_000);
   let pkcs8: number[], raw: number[];
   if (process.env.E2E_WALLET_FILE) {
@@ -63,4 +63,12 @@ test("diễn tập: kẻ tấn công bị chặn sau khi guardian Falcon lockdow
 
   await page.getByRole("button", { name: "Đọc lại mint authority" }).click();
   await expect(page.getByText(/Diễn tập thành công/)).toBeVisible({ timeout: 30_000 });
+
+  // C12: phục hồi.
+  await page.getByRole("button", { name: "Đề xuất Unlock" }).click();
+  await expect(page.getByRole("button", { name: "Thực thi Unlock" })).toBeEnabled({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Thực thi Unlock" }).click();
+  await expect(page.getByText("Guard đã về trạng thái bình thường với operator mới.")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Thử bằng khoá cũ" }).click();
+  await expect(page.getByText(/^Phục hồi thành công/)).toBeVisible({ timeout: 30_000 });
 });
