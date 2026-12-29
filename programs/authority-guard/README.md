@@ -80,6 +80,7 @@ cargo test --release --manifest-path tests/authority-guard-falcon/Cargo.toml -- 
   verifier Falcon-512 0.1.0-rc.2 (`Fa1con512…`, chưa audit). Mỗi chữ ký Vector 2.0 có hạn (`valid_until`).
 - Lệnh của guardian qua Vector tốn khoảng 170K–190K CU và 1.069–1.202 byte (giao dịch legacy). `propose` của
   guardian chỉ dư 30 byte: thêm lệnh priority fee thì phải dùng address lookup table.
+  Bảng đầy đủ, so với guardian Ed25519: `specs/authority-guard/cost-report.md` (test `--test cost`).
 
 - `anchor build` lần đầu tự tạo `target/deploy/authority_guard-keypair.json` nếu chưa có. Keypair không commit.
   Program ID trong `declare_id!` và `Anchor.toml` phải khớp keypair dùng khi deploy (`anchor keys sync`).

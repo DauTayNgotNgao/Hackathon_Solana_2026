@@ -263,11 +263,12 @@ fn fixture(path: &str) -> Vec<u8> {
 impl Env {
     pub fn new() -> Self {
         let mut mollusk = Mollusk::default();
-        mollusk.add_program_with_loader_and_elf(
-            &guard_program(),
-            &loader_keys::LOADER_V3,
-            &fixture("../../target/deploy/authority_guard.so"),
-        );
+        // GUARD_SO: đo một bản build khác (ví dụ bản production) thay cho bản của `anchor build`.
+        let guard_elf = match std::env::var("GUARD_SO") {
+            Ok(path) => std::fs::read(&path).unwrap_or_else(|_| panic!("không đọc được GUARD_SO={path}")),
+            Err(_) => fixture("../../target/deploy/authority_guard.so"),
+        };
+        mollusk.add_program_with_loader_and_elf(&guard_program(), &loader_keys::LOADER_V3, &guard_elf);
         mollusk.add_program_with_loader_and_elf(
             &FALCON512,
             &loader_keys::LOADER_V3,
@@ -397,6 +398,20 @@ fn compact_len(n: usize) -> usize {
         0x80..=0x3fff => 2,
         _ => 3,
     }
+}
+
+/// Số chữ ký Ed25519 của giao dịch: fee payer cộng các account signer khác. Signer là PDA (Vector ký qua
+/// CPI) vẫn nằm trong danh sách này ở lệnh bên trong, nên chỉ đếm account của các lệnh ngoài cùng.
+pub fn signature_count(payer: &Address, instructions: &[Instruction]) -> usize {
+    let mut signers = vec![*payer];
+    for ix in instructions {
+        for meta in &ix.accounts {
+            if meta.is_signer && !signers.contains(&meta.pubkey) {
+                signers.push(meta.pubkey);
+            }
+        }
+    }
+    signers.len()
 }
 
 /// Cỡ giao dịch legacy (không dùng address lookup table): chữ ký, header, danh sách địa chỉ,
