@@ -27,9 +27,8 @@ strong { color: var(--text); }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 14px 32px; background: linear-gradient(rgb(255 255 255 / .07), transparent 55%), url("/carbon-black.svg"); border-bottom: 3px solid var(--accent-hot); color: #c9ccd2; }
 .brand { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-stretch: 112%; font-size: 19px; font-weight: 800; color: #fff; text-decoration: none; }
-.logo { width: 34px; height: 32px; overflow: visible; }
-.logo-blade { transition: transform .35s cubic-bezier(.2, 1.6, .4, 1); }
-.brand:hover .logo-blade { transform: translate(-5px, 5px); }
+.logo { width: 42px; height: 37px; overflow: visible; transition: transform .35s cubic-bezier(.2, 1.6, .4, 1); }
+.brand:hover .logo { transform: translate(3px, 2px) rotate(9deg); }
 nav { display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; }
 nav a { color: #c9ccd2; text-decoration: none; padding: 8px 10px; white-space: nowrap; box-shadow: inset 0 0 0 var(--accent-hot); }
 nav a:hover { color: #fff; }
@@ -219,7 +218,6 @@ form.search { position: relative; }
 .paths a::before { background: #0b0b0d; width: 12%; inset: 0 auto 0 -20%; transform: skewX(-26deg); }
 .paths a:first-child::before { background: #fff; }
 @media (prefers-reduced-motion: no-preference) {
-  .backdrop { animation: surface 1.4s ease-out backwards; }
   main:not(.landing) > h1 { animation: cut .7s cubic-bezier(.2, .8, .2, 1) backwards; }
   main > .paths > a, .card, .notice { animation: slice .5s cubic-bezier(.2, .8, .2, 1) backwards; }
   main > .paths > a + a, .card + .card { animation-delay: .08s; }
@@ -234,7 +232,6 @@ form.search { position: relative; }
   .figure:not([data-draft="true"]) .fig-pulse { animation: pulse .9s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) { .figure *, .marks i { transition: none !important; } }
-@keyframes surface { from { opacity: 0; transform: translate(60px, -47px); } }
 @keyframes slice { from { clip-path: polygon(0 0, 0 0, -12% 100%, 0 100%); transform: translateX(-14px); } to { clip-path: polygon(0 0, 112% 0, 100% 100%, 0 100%); transform: none; } }
 @keyframes glint { from { left: -20%; } to { left: 115%; } }
 @keyframes scan { from { left: 0; } to { left: 78%; } }

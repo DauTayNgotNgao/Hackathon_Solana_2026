@@ -45,8 +45,8 @@ function LandingHeader() {
   );
 }
 
-/** Các trang có ảnh chim cắt chìm trong nền. Trang chủ và trang diễn tập đã có hình riêng. */
-const BACKDROPS = ["/lookup", "/guard/new", "/protect", "/recover"];
+/** Các trang có ảnh chim cắt chìm trong nền. Trang diễn tập đã có chim 3D. */
+const BACKDROPS = ["/", "/lookup", "/guard/new", "/protect", "/recover"];
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname().replace(/\/$/, "") || "/";
