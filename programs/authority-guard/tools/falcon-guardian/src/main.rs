@@ -2,11 +2,14 @@ use std::collections::HashMap;
 use std::io::{BufRead, Write};
 use std::process::ExitCode;
 
-use falcon_guardian::guard::{proposal_address, show, Guard, Proposal};
+use falcon_guardian::guard::{
+    authority_address, execute, programdata_address, proposal_address, show, Action, Guard, Proposal, TokenAuthority, LOADER_V3, TOKEN_PROGRAMS,
+};
 use falcon_guardian::plan::{self, Plan};
 use falcon_guardian::rpc::Rpc;
 use falcon_guardian::tx::{parse_payer, wire, Guardian};
-use falcon_keygen::{check_name, local_dir, read_secret, secret_path};
+use falcon_keygen::{ask_passphrase, check_name, local_dir, read_secret, secret_path};
+use ed25519_dalek::SigningKey;
 use solana_address::Address;
 use vector_signer::ID as VECTOR;
 
@@ -16,6 +19,9 @@ falcon-guardian lockdown <tên khoá> --guard <địa chỉ> --payer <file>
 falcon-guardian unlock <tên khoá> --guard <địa chỉ> --payer <file> --new-operator <địa chỉ>
 falcon-guardian approve <tên khoá> --guard <địa chỉ> --payer <file> --proposal <số>
 falcon-guardian cancel <tên khoá> --guard <địa chỉ> --payer <file> --proposal <số>
+falcon-guardian move-program <tên khoá> --guard <địa chỉ> --payer <file> --program <địa chỉ> --new-authority <địa chỉ>
+falcon-guardian move-mint <tên khoá> --guard <địa chỉ> --payer <file> --mint <địa chỉ> --authority <quyền> --new-authority <địa chỉ>
+falcon-guardian execute --guard <địa chỉ> --payer <file> --proposal <số>
 
   --payer     keypair Solana CLI, chỉ trả phí
   --rpc       mặc định FALCON_GUARDIAN_RPC, không có thì devnet công khai
@@ -30,7 +36,8 @@ struct Args {
 }
 
 fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
-    const KNOWN: [&str; 6] = ["guard", "payer", "rpc", "new-operator", "proposal", "confirm"];
+    const KNOWN: [&str; 10] =
+        ["guard", "payer", "rpc", "new-operator", "proposal", "confirm", "program", "mint", "authority", "new-authority"];
     let mut words = vec![];
     let mut options = HashMap::new();
     let mut dry_run = false;
@@ -76,6 +83,62 @@ fn read_guard(rpc: &Rpc, at: &Address) -> Result<Guard, String> {
 fn read_proposal(rpc: &Rpc, at: &Address, index: u64) -> Result<Proposal, String> {
     let account = rpc.accounts(&[proposal_address(at, index)])?.1.remove(0).ok_or(format!("không có đề xuất #{index}"))?;
     Proposal::parse(&account.owner, &account.data, at, index)
+}
+
+/// Dựng đề xuất chuyển quyền, sau khi đọc chain để chắc Guard đang giữ quyền đó.
+fn move_action(rpc: &Rpc, at: &Address, args: &Args) -> Result<Action, String> {
+    let new_authority = args.address("new-authority")?.to_bytes();
+    let pda = authority_address(at);
+    let read = |a: Address| -> Result<_, String> { Ok(rpc.accounts(&[a])?.1.remove(0)) };
+    if args.command == "move-program" {
+        let program = args.address("program")?;
+        let data = read(programdata_address(&program))?.filter(|a| a.owner == LOADER_V3).ok_or("đây không phải program nâng cấp được")?.data;
+        if data.get(12..45) != Some([&[1u8][..], pda.as_ref()].concat().as_slice()) {
+            return Err("Guard không giữ upgrade authority của program này".into());
+        }
+        return Ok(Action::SetProgramAuthority { program: program.to_bytes(), new_authority });
+    }
+    let mint = args.address("mint")?;
+    let kind = TokenAuthority::parse(args.get("authority")?)?;
+    let account = read(mint)?.filter(|a| TOKEN_PROGRAMS.contains(&a.owner.as_str())).ok_or("đây không phải mint")?;
+    // Program kiểm chính xác từng loại quyền lúc thực thi; ở đây chỉ chặn sớm mint mà Guard không giữ quyền nào.
+    if !account.data.windows(32).any(|w| w == pda.as_ref()) {
+        return Err("Guard không giữ quyền nào của mint này".into());
+    }
+    Ok(Action::SetTokenAuthority { mint: mint.to_bytes(), authority_type: kind, new_authority: Some(new_authority) })
+}
+
+/// Thực thi đề xuất đã đủ điều kiện. Không cần khoá guardian, chỉ cần ví trả phí.
+fn run_execute(rpc: &Rpc, at: &Address, args: &Args) -> Result<(), String> {
+    let payer = read_payer(args)?;
+    let index = args.index()?;
+    rpc.refuse_mainnet()?;
+    let proposal = read_proposal(rpc, at, index)?;
+    let token_program = match &proposal.action {
+        Action::SetTokenAuthority { mint, .. } => {
+            rpc.accounts(&[Address::new_from_array(*mint)])?.1.remove(0).and_then(|a| a.owner.parse().ok())
+        }
+        _ => None,
+    };
+    println!("Thực thi đề xuất #{index}:");
+    proposal.action.describe().iter().for_each(|l| println!("  {l}"));
+    let instruction = execute(at, index, &proposal.action, token_program)?;
+    let bytes = wire(&payer, &[instruction], &rpc.blockhash()?)?;
+    println!("Mô phỏng đạt: {} CU, {} byte.", rpc.simulate(&bytes)?, bytes.len());
+    if args.dry_run {
+        println!("--dry-run: không gửi.");
+        return Ok(());
+    }
+    println!("Đã xác nhận: {}", rpc.send(&bytes)?);
+    if read_proposal(rpc, at, index)?.status != 1 {
+        return Err("giao dịch đã xác nhận nhưng đề xuất chưa được thực thi; chạy lệnh status".into());
+    }
+    println!("Đã thực thi đề xuất #{index}.");
+    Ok(())
+}
+
+fn read_payer(args: &Args) -> Result<SigningKey, String> {
+    parse_payer(&std::fs::read_to_string(args.get("payer")?).map_err(|e| format!("không đọc được --payer: {e}"))?)
 }
 
 fn status(rpc: &Rpc, at: &Address) -> Result<(), String> {
@@ -134,20 +197,23 @@ fn run() -> Result<(), String> {
     let args = parse_args(std::env::args().skip(1))?;
     let url = args.options.get("rpc").cloned().or_else(|| std::env::var("FALCON_GUARDIAN_RPC").ok());
     let rpc = Rpc::new(url.as_deref().unwrap_or("https://api.devnet.solana.com"));
-    if !["status", "lockdown", "unlock", "approve", "cancel"].contains(&args.command.as_str()) {
+    if !["status", "lockdown", "unlock", "approve", "cancel", "move-program", "move-mint", "execute"].contains(&args.command.as_str()) {
         return Err(USAGE.into());
     }
     let at = args.address("guard")?;
     if args.command == "status" {
         return status(&rpc, &at);
     }
+    if args.command == "execute" {
+        return run_execute(&rpc, &at, &args);
+    }
 
     let name = args.name.as_deref().ok_or(USAGE)?;
     check_name(name)?;
-    let payer = parse_payer(&std::fs::read_to_string(args.get("payer")?).map_err(|e| format!("không đọc được --payer: {e}"))?)?;
+    let payer = read_payer(&args)?;
     let payer_address = Address::new_from_array(payer.verifying_key().to_bytes());
     let local = local_dir(std::env::var("LOCAL_DIR").ok(), &std::env::current_dir().map_err(|e| e.to_string())?);
-    let (sk, pk) = read_secret(&secret_path(&local, name)).map_err(|e| format!("không đọc được khoá \"{name}\": {e}"))?;
+    let (sk, pk) = read_secret(&secret_path(&local, name), || ask_passphrase(&format!("Mật khẩu của khoá \"{name}\": "))).map_err(|e| format!("không đọc được khoá \"{name}\": {e}"))?;
     let me = Guardian::new(name, sk, &pk)?;
 
     rpc.refuse_mainnet()?;
@@ -155,6 +221,7 @@ fn run() -> Result<(), String> {
     let plan = match args.command.as_str() {
         "lockdown" => plan::lockdown(&at, &guard, &me.address)?,
         "unlock" => plan::unlock(&at, &guard, &me.address, &payer_address, &args.address("new-operator")?)?,
+        "move-program" | "move-mint" => plan::move_out(&at, &guard, &me.address, &payer_address, move_action(&rpc, &at, &args)?)?,
         "approve" => plan::approve(&at, &guard, &me.address, args.index()?, &read_proposal(&rpc, &at, args.index()?)?)?,
         _ => plan::cancel(&at, &guard, &me.address, args.index()?, &read_proposal(&rpc, &at, args.index()?)?)?,
     };
@@ -167,8 +234,16 @@ fn run() -> Result<(), String> {
         me.address
     ))?;
     let nonce: [u8; 32] = vector.data[..32].try_into().unwrap();
-    let signed = me.sign(nonce, slot, &payer_address, plan.instruction)?;
-    let bytes = wire(&payer, &signed, &rpc.blockhash()?)?;
+    let blockhash = rpc.blockhash()?;
+    // Đề xuất chuyển quyền sát giới hạn 1.232 byte. Chữ ký Falcon dài ngắn ngẫu nhiên vài byte, nên ký lại tới khi vừa.
+    let mut attempt = Err(String::new());
+    for _ in 0..200 {
+        attempt = me.sign(nonce, slot, &payer_address, plan.instruction.clone()).and_then(|signed| wire(&payer, &signed, &blockhash));
+        if attempt.is_ok() {
+            break;
+        }
+    }
+    let bytes = attempt?;
     let units = rpc.simulate(&bytes)?;
     println!("Mô phỏng đạt: {units} CU, {} byte.", bytes.len());
     if args.dry_run {
@@ -179,7 +254,8 @@ fn run() -> Result<(), String> {
 
     // Đọc lại chain, không tin mỗi trạng thái giao dịch.
     let after = read_guard(&rpc, &at)?;
-    let index = if args.command == "unlock" { guard.proposal_count } else { args.index().unwrap_or(0) };
+    let proposes = ["unlock", "move-program", "move-mint"].contains(&args.command.as_str());
+    let index = if proposes { guard.proposal_count } else { args.index().unwrap_or(0) };
     let ok = match args.command.as_str() {
         "lockdown" => after.locked(),
         "cancel" => read_proposal(&rpc, &at, index)?.status == 2,

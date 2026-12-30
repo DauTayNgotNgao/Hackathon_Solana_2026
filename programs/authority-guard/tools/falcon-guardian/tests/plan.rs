@@ -51,6 +51,7 @@ fn khop_idl() {
         ("propose", propose(&g, 0, &me, &payer, &Action::Noop)),
         ("approve", vote("approve", &g, 0, &me)),
         ("cancel", vote("cancel", &g, 0, &me)),
+        ("execute", execute(&g, 0, &Action::Noop, None).unwrap()),
     ];
     for (name, ix) in built {
         let spec = idl["instructions"].as_array().unwrap().iter().find(|i| i["name"] == name).unwrap();
@@ -127,6 +128,30 @@ fn unlock_bat_buoc_operator_moi() {
         assert!(plan::unlock(&at, &guard(1), &me, &payer, &addr(bad)).is_err(), "{bad}");
     }
     assert!(plan::unlock(&at, &guard(0), &me, &payer, &addr(5)).is_err());
+}
+
+#[test]
+fn chuyen_quyen_khan_cap_chi_khi_lockdown_va_khong_ve_khoa_da_lo() {
+    let (at, me, payer) = (addr(AT), addr(3), addr(8));
+    let to = |n: Address| Action::SetProgramAuthority { program: [6; 32], new_authority: n.to_bytes() };
+    let ok = plan::move_out(&at, &guard(1), &me, &payer, to(addr(5))).unwrap();
+    assert_eq!(ok.subject, addr(5).to_string());
+    assert!(ok.lines.join("\n").contains("RỜI KHỎI Guard"));
+    assert!(plan::move_out(&at, &guard(0), &me, &payer, to(addr(5))).is_err(), "chưa lockdown");
+    assert!(plan::move_out(&at, &guard(1), &addr(7), &payer, to(addr(5))).is_err(), "không phải guardian");
+    for bad in [addr(0), addr(2), authority_address(&at)] {
+        assert!(plan::move_out(&at, &guard(1), &me, &payer, to(bad)).is_err(), "{bad}");
+    }
+    let drop = Action::SetTokenAuthority { mint: [6; 32], authority_type: TokenAuthority::MintTokens, new_authority: None };
+    assert!(plan::move_out(&at, &guard(1), &me, &payer, drop).is_err(), "bỏ quyền vĩnh viễn");
+}
+
+#[test]
+fn ten_quyen_cua_mint() {
+    assert_eq!(TokenAuthority::all().count(), 18);
+    assert_eq!(TokenAuthority::parse("minttokens"), Ok(TokenAuthority::MintTokens));
+    assert_eq!(TokenAuthority::parse("TokenGroup"), Ok(TokenAuthority::TokenGroup));
+    assert!(TokenAuthority::parse("mint").unwrap_err().contains("MintTokens"));
 }
 
 #[test]

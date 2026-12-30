@@ -57,6 +57,29 @@ pub fn unlock(at: &Address, guard: &Guard, me: &Address, payer: &Address, new_op
     })
 }
 
+/// Chuyển hẳn một quyền ra khỏi Guard khi đang lockdown, ví dụ Guard không còn đáng tin.
+pub fn move_out(at: &Address, guard: &Guard, me: &Address, payer: &Address, action: Action) -> Result<Plan, String> {
+    member(guard, me)?;
+    if !guard.locked() {
+        return Err("guardian chỉ đề xuất được khi Guard đang lockdown".into());
+    }
+    let next = action.subject().ok_or("thiếu chủ mới")?;
+    if next == [0; 32] || next == guard::authority_address(at).to_bytes() {
+        return Err("chủ mới không hợp lệ".into());
+    }
+    if next == guard.operator {
+        return Err("chủ mới là operator hiện tại, khoá này coi như đã lộ; hãy dùng một khoá mới".into());
+    }
+    let mut lines = vec![format!("Đề xuất #{} cho Guard {at}, tính luôn là phiếu của bạn", guard.proposal_count)];
+    lines.extend(action.describe());
+    lines.push("CHÚ Ý: quyền này RỜI KHỎI Guard. Sau đó chủ mới dùng được ngay, không còn time lock hay guardian".into());
+    Ok(Plan {
+        lines,
+        subject: show(&next),
+        instruction: guard::propose(at, guard.proposal_count, me, payer, &action),
+    })
+}
+
 fn about(at: &Address, index: u64, p: &Proposal, verb: &str) -> Vec<String> {
     let mut lines = vec![format!("{verb} đề xuất #{index} của Guard {at}")];
     lines.push(format!("Người đề xuất: {} ({})", show(&p.proposer), if p.by_guardian { "guardian" } else { "operator" }));

@@ -6,6 +6,8 @@ use solana_instruction::{AccountMeta, Instruction};
 
 pub const GUARD_PROGRAM: &str = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf";
 pub const SYSTEM_PROGRAM: &str = "11111111111111111111111111111111";
+pub const LOADER_V3: &str = "BPFLoaderUpgradeab1e11111111111111111111111";
+pub const TOKEN_PROGRAMS: [&str; 2] = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
 pub const GUARD_SIZE: usize = 274;
 
 pub type Key = [u8; 32];
@@ -39,6 +41,22 @@ pub enum TokenAuthority {
     Pause,
     ConfidentialTransferMint,
     ConfidentialTransferFeeConfig,
+    PermissionedBurn,
+    TokenMetadata,
+    TokenGroup,
+}
+
+impl TokenAuthority {
+    pub fn all() -> impl Iterator<Item = Self> {
+        (0u8..).map_while(|i| borsh::from_slice(&[i]).ok())
+    }
+
+    /// Tên như trong IDL, không phân biệt hoa thường.
+    pub fn parse(name: &str) -> Result<Self, String> {
+        Self::all().find(|k| format!("{k:?}").eq_ignore_ascii_case(name)).ok_or_else(|| {
+            format!("--authority phải là một trong: {}", Self::all().map(|k| format!("{k:?}")).collect::<Vec<_>>().join(", "))
+        })
+    }
 }
 
 #[derive(BorshSerialize, BorshDeserialize, Clone, PartialEq, Eq, Debug, Default)]
@@ -222,6 +240,49 @@ pub fn proposal_address(guard: &Address, index: u64) -> Address {
     Address::find_program_address(&[b"proposal", guard.as_ref(), &index.to_le_bytes()], &guard_program()).0
 }
 
+/// Authority PDA: địa chỉ giữ quyền thay cho Guard.
+pub fn authority_address(guard: &Address) -> Address {
+    Address::find_program_address(&[b"authority", guard.as_ref()], &guard_program()).0
+}
+
+pub fn programdata_address(program: &Address) -> Address {
+    Address::find_program_address(&[program.as_ref()], &LOADER_V3.parse().unwrap()).0
+}
+
+/// Ai cũng gửi được. `token_program` là owner của mint, chỉ cần cho SetTokenAuthority.
+pub fn execute(guard: &Address, index: u64, action: &Action, token_program: Option<Address>) -> Result<Instruction, String> {
+    let known = |a: &str| AccountMeta::new_readonly(a.parse().unwrap(), false);
+    let at = |k: &Key| Address::new_from_array(*k);
+    let mut accounts = vec![
+        AccountMeta::new(*guard, false),
+        AccountMeta::new(proposal_address(guard, index), false),
+        AccountMeta::new_readonly(authority_address(guard), false),
+    ];
+    match action {
+        Action::Noop | Action::UpdateConfig { .. } | Action::Unlock { .. } => {}
+        Action::UpgradeProgram { program, buffer, spill } => accounts.extend([
+            AccountMeta::new(programdata_address(&at(program)), false),
+            AccountMeta::new(at(program), false),
+            AccountMeta::new(at(buffer), false),
+            AccountMeta::new(at(spill), false),
+            known("SysvarRent111111111111111111111111111111111"),
+            known("SysvarC1ock11111111111111111111111111111111"),
+            known(LOADER_V3),
+        ]),
+        Action::SetProgramAuthority { program, new_authority } => accounts.extend([
+            AccountMeta::new(programdata_address(&at(program)), false),
+            AccountMeta::new_readonly(at(program), false),
+            AccountMeta::new_readonly(at(new_authority), false),
+            known(LOADER_V3),
+        ]),
+        Action::SetTokenAuthority { mint, .. } => accounts.extend([
+            AccountMeta::new(at(mint), false),
+            AccountMeta::new_readonly(token_program.ok_or("không đọc được mint")?, false),
+        ]),
+    }
+    Ok(ix("execute", &[], accounts))
+}
+
 fn ix(name: &str, args: &[u8], accounts: Vec<AccountMeta>) -> Instruction {
     let mut data = sha8(&format!("global:{name}")).to_vec();
     data.extend_from_slice(args);
@@ -268,7 +329,10 @@ pub fn error_text(code: u64) -> String {
         6004 => "Guard chưa lockdown".into(),
         6005 => "đề xuất không còn chờ".into(),
         6006 => "đề xuất đã hết hiệu lực (Guard đổi chế độ)".into(),
+        6007 => "chưa hết thời gian chờ".into(),
+        6008 => "chưa đủ phiếu guardian".into(),
         6009 => "guardian này đã duyệt rồi".into(),
+        6018 => "Guard không giữ quyền này".into(),
         6023 => "operator mới phải khác operator hiện tại".into(),
         _ => format!("mã lỗi {code}"),
     }
