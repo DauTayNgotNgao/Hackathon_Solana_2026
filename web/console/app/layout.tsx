@@ -8,7 +8,7 @@ const body = Inter({ subsets: ["latin"], variable: "--font-body" });
 const display = Saira({ subsets: ["latin"], axes: ["wdth"], variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: "Migration Console · Quantum Exposure",
+  title: "Shorline Console",
   description: "Look up who controls a Solana program and move its authorities into an Authority Guard.",
 };
 

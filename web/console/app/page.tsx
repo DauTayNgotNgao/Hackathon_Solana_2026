@@ -7,13 +7,13 @@ const REPO = "https://github.com/DauTayNgotNgao/Hackathon_Solana_2026";
 const PROGRAM = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf";
 
 export const metadata: Metadata = {
-  title: "Authority Guard: lose a key, keep your program",
+  title: "Shorline: lose a key, keep your program",
   description:
-    "Authority Guard puts a time lock and post-quantum Falcon-512 guardians in front of upgrade and mint authorities on Solana.",
+    "Shorline builds Authority Guard, which puts a time lock and post-quantum Falcon-512 guardians in front of upgrade and mint authorities on Solana.",
 };
 
 const TOOLS = [
-  { name: "Migration Console", body: "Create a Guard, move authorities into it and recover from an incident, all in the browser.", href: "/guard/new", link: "Open the Console" },
+  { name: "Shorline Console", body: "Create a Guard, move authorities into it and recover from an incident, all in the browser.", href: "/guard/new", link: "Open the Console" },
   { name: "Guard Watcher", body: "Watches your Guard and alerts you on Telegram or Discord, so guardians can stop a bad proposal in time.", href: `${REPO}/tree/main/watcher`, link: "View the Watcher code" },
   { name: "Scanner", body: "Scans Solana programs to show which key holds which authority. Still in progress.", href: "/lookup", link: "Look up a program" },
   { name: "MCP gateway", body: "Lets an AI agent check a program’s risk before interacting with it. A prototype that runs on your machine.", href: `${REPO}/tree/main/mcp`, link: "View the MCP code" },
@@ -28,7 +28,7 @@ export default function LandingPage() {
             <span>Lose a key.</span> <span>Keep your program.</span>
           </h1>
           <p className="lede">
-            Authority Guard stands in front of your upgrade and mint authorities on Solana. Orders have to wait, and guardians with post-quantum Falcon-512 keys can stop them.
+            Shorline’s Authority Guard stands in front of your upgrade and mint authorities on Solana. Orders have to wait, and guardians with post-quantum Falcon-512 keys can stop them.
           </p>
           <div className="cta">
             <Link className="button" href="/drill">
@@ -188,6 +188,7 @@ export default function LandingPage() {
       </section>
 
       <footer className="foot">
+        <strong>Shorline</strong>
         <a href={REPO} target="_blank" rel="noreferrer">
           GitHub
         </a>

@@ -27,6 +27,7 @@ strong { color: var(--text); }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 14px 32px; background: linear-gradient(rgb(255 255 255 / .07), transparent 55%), url("/carbon-black.svg"); border-bottom: 3px solid var(--accent-hot); color: #c9ccd2; }
 .brand { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-stretch: 112%; font-size: 19px; font-weight: 800; color: #fff; text-decoration: none; }
+.brand-part { font-weight: 500; color: var(--muted); }
 .logo { width: 42px; height: 37px; overflow: visible; transition: transform .35s cubic-bezier(.2, 1.6, .4, 1); }
 .brand:hover .logo { transform: translate(3px, 2px) rotate(9deg); }
 nav { display: flex; flex-wrap: wrap; gap: 4px; font-size: 14px; }

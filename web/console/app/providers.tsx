@@ -28,7 +28,7 @@ function LandingHeader() {
     <header className="top top-landing">
       <Link href="/" className="brand">
         <Logo />
-        Authority Guard
+        Shorline
       </Link>
       <nav aria-label="Page sections">
         {SECTIONS.map(([href, label]) => (
@@ -59,7 +59,9 @@ export function Shell({ children }: { children: ReactNode }) {
         <header className="top">
           <Link href="/" className="brand">
             <Logo />
-            Migration Console
+            <span>
+              Shorline <span className="brand-part">Console</span>
+            </span>
           </Link>
           <nav aria-label="Pages">
             {/* Link giữ kết nối ví khi chuyển trang; thẻ a thường tải lại trang và làm mất ví. */}
