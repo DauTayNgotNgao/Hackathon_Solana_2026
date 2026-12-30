@@ -31,7 +31,8 @@ const CORE = new THREE.Vector3(0, 1.75, 0);
 const KEY = new THREE.Vector3(4.7, 1.55, 1.1);
 const NEW_KEY = new THREE.Vector3(3.15, 1.3, 2.5);
 const FRONT = new THREE.Vector3(0, 0, 3.35); // chỗ đặt nhãn "Guard", trước vòng time lock
-const PERCH = new THREE.Vector3(-0.9, 4.75, -0.4);
+const PERCH = new THREE.Vector3(-0.75, 4.75, -0.3); // tâm vòng lượn của guardian
+const STRIKE = new THREE.Vector3(0.55, 4.15, 0.5); // nơi nó hãm lại để ra lệnh lockdown
 
 /** Lò xo một chiều: đủ cho mọi chuyển động ở đây, bị ngắt giữa chừng vẫn mượt. */
 class Spring {
@@ -75,12 +76,13 @@ function buildKey(material: THREE.Material) {
 
 function triangles(points: number[][]) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(points.flat(), 3));
+  g.setAttribute("position", new THREE.Float32BufferAttribute(points.flatMap((p) => p.slice(0, 3)), 3));
   g.computeVertexNormals();
   return g;
 }
 
-type Point = [number, number, number];
+/** x, y, z và (chỉ với cánh) vị trí dọc sải cánh mà điểm đó bám theo. */
+type Point = [number, number, number, number?];
 
 /** Thân tròn nhiều cạnh, nối qua các lát cắt [z, bán kính ngang, bán kính dọc, độ cao]. `from`–`to`: phần cung được vẽ. */
 function loft(rings: [number, number, number, number][], from = 0, to = 1, sides = 10) {
@@ -101,7 +103,10 @@ function loft(rings: [number, number, number, number][], from = 0, to = 1, sides
 /** Một chiếc lông có sống giữa, chĩa theo góc `turn` (0 = ra ngoài, 90° = về phía đuôi). Phần ngọn tách riêng để tô đỏ. */
 function feather(base: Point[], tip: Point[], root: Point, turn: number, length: number, width: number, split: number) {
   const dx = Math.cos(turn), dz = -Math.sin(turn);
-  const at = (along: number, across: number, lift: number): Point => [root[0] + dx * along - dz * across, root[1] + lift, root[2] + dz * along + dx * across];
+  const at = (along: number, across: number, lift: number): Point => {
+    const x = root[0] + dx * along - dz * across;
+    return [x, root[1] + lift, root[2] + dz * along + dx * across, root[0] + (x - root[0]) * 0.3]; // ngọn lông trễ hơn gốc một chút
+  };
   const w = width / 2, cut = length * split;
   const r0 = at(0, 0, 0.012), m = at(cut, 0, 0.03), end = at(length, -w * 0.5, 0);
   const a1 = at(length * 0.2, w, 0), b1 = at(length * 0.2, -w, 0), a2 = at(cut, w, 0), b2 = at(cut, -w, 0);
@@ -109,7 +114,7 @@ function feather(base: Point[], tip: Point[], root: Point, turn: number, length:
   tip.push(m, a2, end, m, end, b2);
 }
 
-/** Chim cắt lớn (loài của chữ ký Falcon), mũi hướng về +z. Cánh hai khớp, xếp lại được khi bổ nhào. */
+/** Chim cắt lớn (loài của chữ ký Falcon), mũi hướng về +z. Cánh có chuỗi xương dọc sải nên uốn liền, không gãy khúc. */
 function buildFalcon(material: THREE.Material) {
   const bird = new THREE.Group();
   const white = new THREE.Color("#ffffff"), grey = new THREE.Color("#b9bec9"), red = RED, ink = new THREE.Color("#101114");
@@ -121,6 +126,26 @@ function buildFalcon(material: THREE.Material) {
     const n = g.getAttribute("position").count;
     g.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: n }, () => tint.toArray()).flat(), 3));
     pieces.set(parent, [...(pieces.get(parent) ?? []), g]);
+  };
+  /** Gắn lưới vào chuỗi xương: mỗi điểm chia trọng số cho hai xương kề vị trí của nó. */
+  const skin = (list: THREE.BufferGeometry[], bones: THREE.Bone[], place: (n: number) => number) => {
+    const g = mergeGeometries(list);
+    const index: number[] = [], weight: number[] = [];
+    for (let n = 0; n < g.getAttribute("position").count; n++) {
+      const at = THREE.MathUtils.clamp(place(n), 0, bones.length - 1);
+      const k = Math.min(bones.length - 2, Math.floor(at));
+      index.push(k, k + 1, 0, 0);
+      weight.push(1 - (at - k), at - k, 0, 0);
+    }
+    g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(index, 4));
+    g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weight, 4));
+    const mesh = new THREE.SkinnedMesh(g, material);
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    mesh.add(bones[0]!);
+    bird.add(mesh);
+    mesh.updateMatrixWorld(true);
+    mesh.bind(new THREE.Skeleton(bones));
   };
   const add = (parent: THREE.Object3D, points: Point[], tint: THREE.Color, side = 1) =>
     put(parent, triangles(points.map(([x, y, z]) => [x * side, y, z])), tint);
@@ -134,30 +159,35 @@ function buildFalcon(material: THREE.Material) {
   // Mỏ quặp.
   add(bird, loft([[0.92, 0.075, 0.075, 0.075], [1.02, 0.058, 0.06, 0.065], [1.1, 0.034, 0.045, 0.03], [1.12, 0.004, 0.006, -0.055]], 0, 1, 6), ink);
 
+  const STEP = 0.25; // khoảng cách hai xương dọc sải cánh
   const wings = [-1, 1].map((side) => {
-    const inner = new THREE.Group();
-    const outer = new THREE.Group();
-    inner.position.set(side * 0.16, 0.08, 0.2);
-    outer.position.set(side * 0.86, 0, 0.12);
-    const near: Record<"skin" | "cover" | "grey" | "tip", Point[]> = { skin: [], cover: [], grey: [], tip: [] };
-    const far: typeof near = { skin: [], cover: [], grey: [], tip: [] };
-    // Xương cánh, dày ở mép trước.
-    near.skin.push(...loft([[-0.08, 0.5, 0.02, 0], [0.06, 0.5, 0.055, 0], [0.16, 0.44, 0.02, 0]], 0, 1, 8).map(([x, y, z]): Point => [x + 0.42, y, z + x * 0.13]));
-    far.skin.push([0, 0.05, 0.16], [0.72, 0.02, -0.02], [0, 0.03, -0.14], [0, 0.05, 0.16], [0, -0.03, -0.02], [0.72, 0.02, -0.02]);
-    // Lông thứ cấp, rồi lớp lông phủ ngắn đè lên.
-    for (let k = 0; k < 7; k++) feather(near.grey, near.tip, [0.02 + k * 0.13, -0.012 - k * 0.003, 0.02 + k * 0.018], 1.62 - k * 0.055, 0.66 + k * 0.012, 0.19, 0.84);
-    for (let k = 0; k < 6; k++) feather(near.cover, near.cover, [0.05 + k * 0.145, 0.035 + k * 0.002, 0.1 + k * 0.018], 1.6 - k * 0.06, 0.36, 0.2, 0.7);
-    // Lông sơ cấp xoè như ngón tay.
-    for (let k = 0; k < 8; k++) feather(far.grey, far.tip, [0.03 + k * 0.085, -0.01 - k * 0.004, 0.03 - k * 0.006], 1.32 - k * 0.135, 0.74 + k * 0.075, 0.17 - k * 0.006, 0.52);
-    for (let k = 0; k < 5; k++) feather(far.cover, far.cover, [0.02 + k * 0.12, 0.04, 0.08 - k * 0.018], 1.3 - k * 0.17, 0.36, 0.17, 0.7);
-    for (const [group, set] of [[inner, near], [outer, far]] as const) {
-      add(group, [...set.skin, ...set.cover], white, side);
-      add(group, set.grey, grey, side);
-      add(group, set.tip, red, side);
+    const cover: Point[] = [], under: Point[] = [], tip: Point[] = [];
+    // Xương cánh, dày ở mép trước, thon dần ra ngoài.
+    cover.push(...loft([[-0.08, 0.5, 0.02, 0], [0.06, 0.5, 0.055, 0], [0.16, 0.44, 0.02, 0]], 0, 1, 8).map(([x, y, z]): Point => [x + 0.42, y, z + x * 0.13, x + 0.42]));
+    for (const [x, y, z] of [[0, 0.05, 0.16], [0.36, 0.035, 0.07], [0, 0.03, -0.14], [0.36, 0.035, 0.07], [0.72, 0.02, -0.02], [0, 0.03, -0.14], [0, 0.05, 0.16], [0, -0.03, -0.02], [0.72, 0.02, -0.02]] as const) {
+      cover.push([x + 0.86, y, z + 0.12, x + 0.86]);
     }
-    inner.add(outer);
-    bird.add(inner);
-    return { side, inner, outer };
+    // Lông thứ cấp, rồi lớp lông phủ ngắn đè lên.
+    for (let k = 0; k < 7; k++) feather(under, tip, [0.02 + k * 0.13, -0.012 - k * 0.003, 0.02 + k * 0.018], 1.62 - k * 0.055, 0.66 + k * 0.012, 0.19, 0.84);
+    for (let k = 0; k < 6; k++) feather(cover, cover, [0.05 + k * 0.145, 0.035 + k * 0.002, 0.1 + k * 0.018], 1.6 - k * 0.06, 0.36, 0.2, 0.7);
+    // Lông sơ cấp xoè như ngón tay.
+    for (let k = 0; k < 8; k++) feather(under, tip, [0.89 + k * 0.085, -0.01 - k * 0.004, 0.15 - k * 0.006], 1.32 - k * 0.135, 0.74 + k * 0.075, 0.17 - k * 0.006, 0.52);
+    for (let k = 0; k < 5; k++) feather(cover, cover, [0.88 + k * 0.12, 0.04, 0.2 - k * 0.018], 1.3 - k * 0.17, 0.36, 0.17, 0.7);
+    const holder = new THREE.Group();
+    for (const [points, tint] of [[cover, white], [under, grey], [tip, red]] as const) add(holder, points, tint, side);
+    const bones = Array.from({ length: 8 }, (_, k) => {
+      const bone = new THREE.Bone();
+      bone.position.set(side * (k ? STEP : 0.16), k ? 0 : 0.08, k ? 0 : 0.2);
+      bone.rotation.order = "YZX";
+      return bone;
+    });
+    bones.forEach((bone, k) => k && bones[k - 1]!.add(bone));
+    const list = pieces.get(holder)!;
+    pieces.delete(holder);
+    for (const g of list) g.translate(side * 0.16, 0.08, 0.2);
+    const stations = [...cover, ...under, ...tip].map((q) => q[3]! / STEP);
+    skin(list, bones, (n) => stations[n]!);
+    return { side, bones };
   });
 
   const tail = [-3, -2, -1, 0, 1, 2, 3].map((k) => {
@@ -187,20 +217,42 @@ function buildFalcon(material: THREE.Material) {
     return leg;
   });
 
-  for (const [parent, list] of pieces) {
-    const mesh = new THREE.Mesh(mergeGeometries(list), material);
-    // Đuôi và chân quá nhỏ để thấy bóng.
-    mesh.castShadow = parent === bird || wings.some((w) => w.inner === parent || w.outer === parent);
-    parent.add(mesh);
-  }
+  // Thân và đầu: cổ là khớp mềm, để đầu giữ yên và nhìn quanh được khi thân nghiêng.
+  const spine = new THREE.Bone(), head = new THREE.Bone();
+  head.position.set(0, 0.06, 0.52);
+  head.rotation.order = "YXZ";
+  spine.add(head);
+  const trunk = pieces.get(bird)!;
+  pieces.delete(bird);
+  const depth = trunk.flatMap((g) => {
+    const at = g.getAttribute("position");
+    return Array.from({ length: at.count }, (_, n) => THREE.MathUtils.smoothstep(at.getZ(n), 0.4, 0.68));
+  });
+  skin(trunk, [spine, head], (n) => depth[n]!);
+  for (const [parent, list] of pieces) parent.add(new THREE.Mesh(mergeGeometries(list), material)); // đuôi và chân: quá nhỏ để thấy bóng
 
-  /** `fold`: 0 = dang cánh, 1 = cụp để lao. `flare`: hãm lại, xoè đuôi, duỗi vuốt. */
-  function pose(flap: number, power: number, fold: number, flare: number) {
-    for (const { side, inner, outer } of wings) {
-      inner.rotation.set(-flare * 0.35, side * (fold * 0.55 - flare * 0.12), side * (0.16 + Math.sin(flap) * power + flare * 0.5 - fold * 0.1));
-      outer.rotation.set(0, side * (0.1 + fold * 0.95), side * (-0.08 + Math.sin(flap - 0.9) * power * 1.15 + flare * 0.2));
+  /**
+   * `beat`: pha vỗ cánh. `power`: 0 = lượn, 1 = vỗ mạnh. `fold`: cụp cánh để lao. `flare`: hãm, xoè đuôi, duỗi vuốt.
+   * `steer`: đang vòng sang bên nào. `look`: hướng đầu so với thân [ngang, dọc, nghiêng].
+   */
+  function pose(beat: number, power: number, fold: number, flare: number, steer: number, look: readonly [number, number, number]) {
+    const up = Math.max(0, -Math.sin(beat)) * power; // đang kéo cánh lên: co cổ tay lại cho nhẹ
+    const down = Math.max(0, Math.sin(beat)) * power;
+    for (const { side, bones } of wings) {
+      bones.forEach((bone, k) => {
+        const u = k / 7;
+        // Sóng chạy từ vai ra ngọn: ngọn cánh luôn trễ hơn vai.
+        const lift = k === 0
+          ? 0.14 + Math.cos(beat) * power * 0.5 + flare * 0.42 - fold * 0.12
+          : -0.012 + Math.cos(beat - 0.45 - u * 1.5) * power * 0.12 + down * u * 0.05 + (1 - power) * u * 0.035 + flare * 0.03;
+        const wrist = k === 3 || k === 4 ? 0.5 : 0;
+        const sweep = k === 0 ? fold * 0.5 - flare * 0.12 - up * 0.1 : wrist * (fold * 1.05 + up * 0.5 + 0.12) + u * 0.02;
+        const twist = k === 0 ? down * 0.16 - up * 0.2 - flare * 0.35 + steer * side * 0.1 : (down * 0.03 - up * 0.04) * u;
+        bone.rotation.set(twist, side * sweep, side * lift);
+      });
     }
-    for (const { k, plume } of tail) plume.rotation.set(flare * 0.45, -k * (0.075 + flare * 0.11 - fold * 0.045), 0);
+    head.rotation.set(look[1], look[0], look[2]);
+    for (const { k, plume } of tail) plume.rotation.set(flare * 0.45 - down * 0.05, -k * (0.075 + flare * 0.11 + Math.abs(steer) * 0.03 - fold * 0.045) + steer * 0.18, steer * 0.3);
     for (const leg of legs) {
       leg.rotation.x = 1.35 - flare * 1.75;
       leg.scale.setScalar(0.35 + flare * 0.75);
@@ -371,7 +423,62 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   scene.add(bird);
   const birdIn = new Spring(0, 0, 22, 8);
   let dive = 9; // giây kể từ lúc lao xuống; lớn = đang lượn
-  let flap = 0;
+  bird.rotation.order = "YXZ";
+  let beat = 0;
+  let power = 0.4;
+  const fly = { at: PERCH.clone(), v: new THREE.Vector3(), yaw: 1.2, turn: 0, stiff: 11 };
+  const nose = new Spring(0, 0, 60, 13);
+  const bank = new Spring(0, 0, 34, 10);
+  const tuck = new Spring(0, 0, 220, 25);
+  const brake = new Spring(0, 0, 70, 14);
+  const look = [new Spring(0, 0, 45, 12), new Spring(0, 0, 45, 12)] as const;
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const aim = new THREE.Vector3();
+
+  /** Bay thật: lực kéo về điểm cần tới, thân quay theo hướng bay và nghiêng theo độ gắt của vòng lượn. */
+  function flyBird(dt: number, signing: boolean) {
+    const striking = dive < 1.25;
+    const a = clock * 0.62;
+    if (striking) aim.copy(STRIKE);
+    else aim.set(PERCH.x + Math.sin(a) * 0.6, PERCH.y + Math.sin(clock * 0.47) * 0.13, PERCH.z + Math.cos(a) * 1.25);
+    aim.y += (1 - birdIn.value) * 5;
+    const want = striking ? 170 : 11;
+    fly.stiff += (want - fly.stiff) * Math.min(1, dt * (striking ? 30 : 5));
+    const pull = aim.sub(fly.at).multiplyScalar(fly.stiff).addScaledVector(fly.v, -2 * Math.sqrt(fly.stiff));
+    fly.v.addScaledVector(pull, dt);
+    fly.at.addScaledVector(fly.v, dt);
+
+    // Lúc ra lệnh lockdown thì quay về phía khoá đã lộ; còn lại thì mũi hướng theo đường bay.
+    const heading = striking ? 1.05 : Math.atan2(Math.cos(a) * 0.6, -Math.sin(a) * 1.25);
+    const rate = striking ? 80 : 9;
+    fly.turn += (wrap(heading - fly.yaw) * rate - fly.turn * 2 * Math.sqrt(rate)) * dt;
+    fly.yaw = wrap(fly.yaw + fly.turn * dt);
+    tuck.target = dive < 0.33 ? 1 : 0;
+    brake.target = dive > 0.3 && dive < 1.15 ? 1 : 0;
+    nose.target = 0.12 + tuck.target * 0.75 - brake.target * 0.5 - (striking ? 0 : THREE.MathUtils.clamp(fly.v.y * 0.35, -0.3, 0.3));
+    bank.target = THREE.MathUtils.clamp(-fly.turn * 0.55, -0.6, 0.6) + Math.sin(clock * 1.7) * 0.03 + Math.sin(clock * 2.9 + 1) * 0.02;
+    for (const s of [nose, bank, tuck, brake, ...look]) s.step(dt);
+
+    // Vỗ vài nhịp rồi lượn, như chim săn mồi thật; bay lên, hãm lại hay đang ký thì vỗ liên tục.
+    const bout = THREE.MathUtils.smoothstep(Math.sin(clock * 0.95) + Math.sin(clock * 0.37 + 2) * 0.5, 0.1, 0.8);
+    const effort = Math.max(bout * 0.62, signing ? 0.8 : 0, brake.target, THREE.MathUtils.clamp(fly.v.y * 0.7, 0, 0.9)) * (1 - tuck.value);
+    power += (effort - power) * Math.min(1, dt * 4.5);
+    beat += dt * (4.2 + power * 6.5);
+
+    bird.position.copy(fly.at);
+    bird.position.y -= Math.cos(beat + 0.4) * power * 0.09; // cánh đập xuống thì thân nhấc lên
+    bird.rotation.set(nose.value + Math.sin(beat) * power * 0.05, fly.yaw, bank.value);
+    bird.scale.setScalar(1);
+
+    // Đầu nhìn về mũi dao hoặc khoá đã lộ nếu nó ở phía trước, không thì đảo mắt nhìn quanh.
+    const threat = view.step >= 2 && view.step < 7;
+    const to = blade.visible ? blade.position : key.position;
+    const side = wrap(Math.atan2(to.x - fly.at.x, to.z - fly.at.z) - fly.yaw);
+    const watching = threat && Math.abs(side) < 1.9;
+    look[0].target = watching ? THREE.MathUtils.clamp(side, -0.85, 0.85) : Math.sin(clock * 0.8) * 0.3 + Math.sin(clock * 0.31) * 0.25;
+    look[1].target = (watching ? 0.3 : 0.08) - nose.value * 0.6;
+    pose(beat, power, tuck.value, brake.value, THREE.MathUtils.clamp(-bank.value * 1.4, -1, 1), [look[0].value, look[1].value, -bank.value * 0.8]);
+  }
   const wave = new THREE.Mesh(
     new THREE.RingGeometry(0.93, 1, 72),
     new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
@@ -662,21 +769,9 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
       waveAge = 0;
       shake = 0.1;
     }
-    const swoop = dive < 1.7 ? Math.sin(Math.min(1, dive < 0.42 ? dive / 0.84 : 0.5 + (dive - 0.42) / 2.56) * Math.PI) : 0;
-    const signing = view.busy && (view.step === 2 || view.step === 5) ? 1 : 0;
-    flap += dt * (2.6 + signing * 8 + swoop * 4);
-    const fold = dive < 0.42 ? Math.sin((dive / 0.42) * Math.PI * 0.5) : Math.max(0, 1 - (dive - 0.42) * 7);
-    const brake = dive < 0.36 ? 0 : dive < 1.7 ? Math.sin(Math.min(1, (dive - 0.36) / 1.34) * Math.PI) : 0;
-    const circle = clock * 0.35;
-    bird.position.set(
-      PERCH.x + Math.sin(circle) * 0.4 + swoop * 1.5,
-      PERCH.y - 0.12 + Math.sin(clock * 0.9) * 0.1 - swoop * 0.55 + (1 - birdIn.value) * 5,
-      PERCH.z + Math.cos(circle) * 0.3 + swoop * 0.9,
-    );
-    bird.rotation.set(0.62 + fold * 0.55 - brake * 0.5, 0.7 + Math.sin(circle) * 0.25, -0.3 + Math.sin(circle) * 0.12);
-    bird.scale.setScalar(1.08);
-    pose(flap, 0.2 + signing * 0.12, dive < 1 ? fold : 0, brake);
-    paper.emissiveIntensity = 0.14 + signing * (0.35 + 0.25 * Math.sin(clock * 12));
+    const signing = view.busy && (view.step === 2 || view.step === 5);
+    flyBird(dt, signing);
+    paper.emissiveIntensity = 0.14 + (signing ? 0.35 + 0.25 * Math.sin(clock * 12) : 0);
 
     waveAge += dt;
     wave.scale.setScalar(1.6 + waveAge * 7.5);
@@ -796,6 +891,7 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose();
+        (o as THREE.SkinnedMesh).skeleton?.dispose();
         for (const m of [mesh.material].flat()) m?.dispose();
       });
       glow.dispose();
