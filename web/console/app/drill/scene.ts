@@ -273,6 +273,10 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   let shake = 0;
   let clock = 0;
   let size = { w: 1, h: 1, left: 0, top: 0 };
+  /** 0 = đẹp nhất. Mỗi mức giảm số điểm ảnh; mức cuối bỏ luôn bóng đổ. */
+  let quality = 0;
+  let lit = -1;
+  const pixelRatio = () => Math.min(devicePixelRatio || 1, [2, 1.5, 1, 0.75][quality]!);
 
   const shellRadius = () => 1.62 + (1 - shut.value) * 0.3;
   /** Điểm trên mặt giáp, phía hướng về `from`. */
@@ -380,12 +384,15 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
 
     // Vòng time lock: vạch tắt dần theo số giây còn lại.
     const running = view.step === 2 || view.step === 3;
-    for (let i = 0; i < TICKS; i++) {
-      const on = running && i < Math.ceil(view.timeLeft * TICKS - 0.001);
-      color.set(on ? (view.step === 2 ? "#ff2d4b" : "#ffffff") : "#3a3c43");
-      ticks.setColorAt(i, color);
+    const left = running ? Math.ceil(view.timeLeft * TICKS - 0.001) : 0;
+    const state = left * 2 + (view.step === 2 ? 1 : 0);
+    if (state !== lit) {
+      lit = state;
+      for (let i = 0; i < TICKS; i++) {
+        ticks.setColorAt(i, color.set(i < left ? (view.step === 2 ? "#ff2d4b" : "#ffffff") : "#3a3c43"));
+      }
+      ticks.instanceColor!.needsUpdate = true;
     }
-    ticks.instanceColor!.needsUpdate = true;
 
     // Khoá.
     const jitter = view.step === 2 ? Math.max(0, Math.sin(clock * 3.1)) * 0.035 : 0;
@@ -524,10 +531,26 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     label,
     resize(w: number, h: number, left: number, top: number) {
       size = { w, h, left, top };
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(pixelRatio());
       renderer.setSize(w, h, false);
+      // Phần nằm dưới khung chữ không ai thấy (cạnh chéo rộng 84px), nên không vẽ.
+      const hidden = Math.max(0, left - 88);
+      renderer.setScissorTest(hidden > 0);
+      renderer.setScissor(hidden, 0, w - hidden, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+    },
+    /** Biên dịch sẵn mọi shader, kể cả của vật đang ẩn, để không khựng đúng lúc va chạm. */
+    prepare: () => renderer.compileAsync(scene, camera),
+    /** Hạ một mức chất lượng. Trả về false nếu đã ở mức thấp nhất. */
+    lower() {
+      if (quality === 3) return false;
+      const before = pixelRatio();
+      do quality++;
+      while (quality < 3 && pixelRatio() === before);
+      if (quality === 3) sun.castShadow = false;
+      this.resize(size.w, size.h, size.left, size.top);
+      return true;
     },
     turn(dx: number, dy: number) {
       drag.yaw = THREE.MathUtils.clamp(drag.yaw - dx * 0.006, -1.1, 1.1);

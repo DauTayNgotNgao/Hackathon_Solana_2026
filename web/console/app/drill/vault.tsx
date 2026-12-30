@@ -45,14 +45,19 @@ export function Vault({ step, timeLeft, busy, breached, children }: DrillView & 
 
     // three.js nặng, nên chỉ tải khi trang đã hiện.
     import("./scene")
-      .then(({ createDrillScene }) => {
+      .then(async ({ createDrillScene }) => {
         if (stopped) return;
         const s = createDrillScene(el);
+        cleanup = () => s.dispose();
+        await s.prepare();
+        if (stopped) return;
         scene.current = s;
         s.set(view.current);
         let frame = 0;
         let last = 0;
         let visible = false;
+        let slow = 0; // thời gian trung bình mỗi khung hình, ms
+        let counted = 0;
 
         const paint = () => {
           s.render();
@@ -65,8 +70,20 @@ export function Vault({ step, timeLeft, busy, breached, children }: DrillView & 
           }
         };
         const loop = (now: number) => {
-          s.step(Math.min(0.033, (now - (last || now)) / 1000));
+          const elapsed = last ? now - last : 0;
+          // Khung hình rớt thì chia nhỏ bước tính, để chuyển động vẫn đúng tốc độ thay vì thành quay chậm.
+          const time = Math.min(0.13, elapsed / 1000);
+          const parts = Math.max(1, Math.ceil(time / 0.033));
+          for (let i = 0; i < parts; i++) s.step(time / parts);
           last = now;
+          // Dưới khoảng 45 khung hình/giây thì giảm chất lượng một mức, rồi đo lại.
+          if (elapsed > 0 && elapsed < 1000 && ++counted > 20) {
+            slow += elapsed;
+            if (counted === 60) {
+              if (slow / 40 > 22) s.lower();
+              slow = counted = 0;
+            }
+          }
           paint();
           frame = visible ? requestAnimationFrame(loop) : 0;
         };
