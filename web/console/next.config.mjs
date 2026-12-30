@@ -11,10 +11,10 @@ const config = {
   transpilePackages: ["@quantum-exposure/authority-guard-client"],
   turbopack: {
     root: fileURLToPath(new URL("../..", import.meta.url)),
-    // Dùng chung một bản @solana/kit với Console, không lấy bản trong node_modules của client.
+    // Dùng chung một bản @solana/kit với Console, không cần cài riêng trong thư mục client. Đường dẫn tính từ web/console.
     resolveAlias: {
-      "@solana/kit": "./web/console/node_modules/@solana/kit",
-      "@solana/program-client-core": "./web/console/node_modules/@solana/program-client-core",
+      "@solana/kit": "./node_modules/@solana/kit",
+      "@solana/program-client-core": "./node_modules/@solana/program-client-core",
     },
   },
 };
