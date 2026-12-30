@@ -41,7 +41,7 @@ Guard Watcher là một chương trình chạy liên tục, có nhiệm vụ:
 | --- | --- | --- | --- |
 | E1 | Đề xuất mới của operator | `proposal_count` tăng; Proposal mới có `by_guardian = false` | Cảnh báo, hoặc Thông tin nếu khớp khai báo |
 | E2 | Đề xuất mới của guardian | như trên, `by_guardian = true` | Cảnh báo |
-| E3 | Thêm phiếu duyệt | `approvals` thay đổi | Thông tin |
+| E3 | Thêm phiếu duyệt | `approvals` thay đổi | Thông tin; **Khẩn cấp** nếu nâng cấp sắp hoặc đã đủ phiếu đường nhanh (AC23) |
 | E4 | Đề xuất bị huỷ | `status = Cancelled` | Thông tin |
 | E5 | Đề xuất đã thực thi | `status = Executed` | Thông tin; **Khẩn cấp** nếu trước đó chưa ai xác nhận |
 | E6 | Đề xuất thực thi bằng đường nhanh | `status = Executed`, `fast_track = true` | Cảnh báo; **Khẩn cấp** nếu không khớp khai báo |
@@ -123,6 +123,8 @@ Kết quả hiện trong tin báo: Khớp, Không khớp hoặc Không có dữ 
 **AC18 — E1–E10**. Baseline không phát sự kiện tạo mới. Đọc đủ khoảng tăng và đọc lại Pending, giữ chỗ cho mục thiếu tới khi đọc được. Chỉ status 2 xác nhận hủy. Lần đầu thấy đề xuất mới đã kết thúc thì phát cả sự kiện tạo và kết thúc. E3 khi có bit mới. Một execution chỉ phát E5 hoặc E6. Epoch mới vô hiệu nhắc cho proposal cũ, không tự tạo E4. E9 gồm thay đổi thành viên, thứ tự, threshold, operator và delay. E10 kiểm tra mỗi vòng cho Pending đúng epoch chưa ack khi 0 < eta − now < 12 giờ hoặc < 1 giờ. Nếu bỏ qua cả hai ngưỡng, chỉ báo mốc gần nhất, mỗi mốc một lần.
 
 **AC22 — theo dõi program và mint của Guard (E11, E12)** (28/12/2026). `npm run watch` lập danh sách target cho từng Guard từ hai nguồn: tự dò bằng `getProgramAccountsV2` (ProgramData có upgrade authority là Authority PDA; mint SPL Token và Token-2022 có mint hoặc freeze authority là PDA; `dataSlice` độ dài 0; tối đa 5 trang mỗi truy vấn), chạy khi khởi động rồi mỗi ngày một lần, và danh sách `protected` trong cấu hình (program, hoặc mint kèm tên `TokenAuthority`; bắt buộc với quyền trong extension Token-2022 vì không lọc được bằng memcmp). Mỗi `account_poll_seconds` (mặc định 1200) kiểm mọi target trong tối đa 2 lời gọi `getMultipleAccounts` (45 byte ProgramData; toàn bộ dữ liệu mint). Quyền rời PDA qua một E5/E6 `SetProgramAuthority` hoặc `SetTokenAuthority` đã thực thi, đúng target, đúng kiểu quyền và đúng authority mới thì không báo E11 và thôi theo dõi target đó. Nhật ký thực thi giữ trong snapshot của Guard (50 lần gần nhất). Chính program Authority Guard được thêm vào danh sách E14 (G3).
+
+**AC23 — sắp đủ phiếu đường nhanh** (30/12/2026). Đề xuất `UpgradeProgram` của operator, Guard ở Normal, cùng `mode_epoch`, chưa tới ETA: khi có phiếu mới mà số phiếu còn thiếu một hoặc đã đủ thì E3 lên Khẩn cấp và tin ghi rõ code sắp cài được ngay. Khớp khai báo thì hạ xuống Cảnh báo, không tắt. Số phiếu cần là `fast_track_threshold`, hoặc mọi guardian nếu trường này bằng 0. Lần đầu thấy đề xuất mà đã có đủ phiếu như vậy thì gửi E3 kèm E1. Đã `/ack` vẫn báo, vì `/ack` chỉ dừng báo lặp. Guard 2 guardian thì phiếu đầu tiên của mọi bản nâng cấp đều báo.
 
 **AC21 — program phụ thuộc (E14)**. Lần đọc đầu là baseline, không báo. Slot ProgramData tăng hoặc upgrade authority đổi (kể cả thành None) thì gửi E14 một lần cho mỗi thay đổi. Slot nhỏ hơn lần trước thì bỏ qua, không báo. Mỗi lần kiểm là một lời gọi `getMultipleAccounts` cho mọi program phụ thuộc. Lý do: ai nâng cấp được verifier thì giả được guardian (`specs/authority-guard/security-review.md` G9).
 

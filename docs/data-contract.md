@@ -43,10 +43,11 @@ Client TypeScript (`@solana/kit`) sinh từ IDL: `programs/authority-guard/clien
 Đổi thứ tự hoặc kiểu trường là thay đổi phá vỡ: báo người làm Watcher và Console.
 Test `tests/authority-guard` (Rust) và `programs/authority-guard/client` (TypeScript) kiểm các offset dưới đây, nên đổi layout mà quên sửa bảng thì test hỏng.
 
-Program ID local: `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf` (chưa deploy; đội thay khi deploy devnet).
+Program ID local: `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf` (cũng là địa chỉ trên devnet).
+Bản đang chạy trên devnet (deploy 28/12/2026) còn dùng layout cũ: Guard 273 byte, Proposal 332 byte, chưa có `fast_track_threshold`. Bảng dưới là layout của bản kế tiếp; hai bản không đọc được account của nhau.
 Mọi số nguyên là little-endian. 8 byte đầu là discriminator Anchor: `sha256("account:Guard")[..8]` và `sha256("account:Proposal")[..8]`.
 
-### Guard: 273 byte, seeds `["guard", creator, guard_id u64 LE]`
+### Guard: 274 byte, seeds `["guard", creator, guard_id u64 LE]`
 
 | Offset | Trường | Kiểu |
 | ---: | --- | --- |
@@ -63,13 +64,14 @@ Mọi số nguyên là little-endian. 8 byte đầu là discriminator Anchor: `s
 | 263 | `proposal_count` | u64, cũng là index của đề xuất kế tiếp |
 | 271 | `authority_bump` | u8 |
 | 272 | `bump` | u8 |
+| 273 | `fast_track_threshold` | u8: số phiếu để `UpgradeProgram` chạy ngay; 0 = mọi guardian |
 
-`mode_epoch` tăng khi: bật lockdown, unlock, hoặc `UpdateConfig` đổi operator, guardian hay threshold.
+`mode_epoch` tăng khi: bật lockdown, unlock, hoặc `UpdateConfig` đổi operator, guardian, threshold hay `fast_track_threshold`.
 Đổi riêng delay thì không tăng. Đề xuất có `mode_epoch` khác Guard thì không bao giờ thực thi được nữa.
 
 Authority PDA: seeds `["authority", guard]`, không có account. Đây là địa chỉ được ghi làm upgrade/mint authority.
 
-### Proposal: 332 byte, seeds `["proposal", guard, index u64 LE]`
+### Proposal: 334 byte, seeds `["proposal", guard, index u64 LE]`
 
 | Offset | Trường | Kiểu |
 | ---: | --- | --- |
@@ -82,19 +84,21 @@ Authority PDA: seeds `["authority", guard]`, không có account. Đây là đị
 | 93 | `eta` | i64, Unix giây |
 | 101 | `approvals` | u8, bitmap theo vị trí trong `Guard.guardians` |
 | 102 | `status` | u8: 0 Pending, 1 Executed, 2 Cancelled |
-| 103 | `fast_track` | bool, true khi thực thi trước `eta` nhờ đủ phiếu mọi guardian |
+| 103 | `fast_track` | bool, true khi thực thi trước `eta` nhờ đủ phiếu đường nhanh (không nhất thiết mọi guardian) |
 | 104 | `executed_at` | i64, 0 nếu chưa thực thi |
 | 112 | `bump` | u8 |
 | 113 | `action` | Borsh enum, phần còn lại là số 0 |
 
 Tag của `action` (byte 113): 0 `Noop`, 1 `UpgradeProgram`, 2 `SetProgramAuthority`, 3 `SetTokenAuthority`,
 4 `UpdateConfig`, 5 `Unlock`. Chi tiết trường của từng biến thể xem IDL.
+`UpdateConfig` có trường cuối `fast_track_threshold: Option<u8>` (thêm 30/12/2026).
 
 `authority_type` của `SetTokenAuthority` (u8, từ 28/12/2026 thêm từ 3 trở đi): 0 `MintTokens`, 1 `FreezeAccount`,
 2 `PermanentDelegate`, 3 `CloseMint`, 4 `TransferFeeConfig`, 5 `WithheldWithdraw`, 6 `InterestRate`,
 7 `TransferHookProgramId`, 8 `MetadataPointer`, 9 `GroupPointer`, 10 `GroupMemberPointer`, 11 `ScaledUiAmount`,
 12 `Pause`, 13 `ConfidentialTransferMint`, 14 `ConfidentialTransferFeeConfig`. Đây là thứ tự của Guard, không phải
-mã `AuthorityType` của Token-2022. Chỉ thêm vào cuối. Mã lỗi mới: 6023 `UnlockNeedsNewOperator`.
+mã `AuthorityType` của Token-2022. Chỉ thêm vào cuối. Mã lỗi mới: 6023 `UnlockNeedsNewOperator`,
+6024 `InvalidFastTrackThreshold`.
 
 Lọc gợi ý cho Watcher: `memcmp` offset 8 = Guard để lấy mọi Proposal của một Guard; `dataSlice` offset 81 dài 32
 đủ đọc epoch, thời gian, phiếu, trạng thái, đường nhanh và giờ thực thi.

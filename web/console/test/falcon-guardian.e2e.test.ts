@@ -105,7 +105,7 @@ describe.runIf(BIN)("CLI falcon-guardian trên local validator", () => {
       guardians: [pubs[0].vectorAddress, pubs[1].vectorAddress],
       threshold: 2,
       operatorDelay: 60n,
-      guardianDelay: 0n,
+      guardianDelay: 0n, fastTrackThreshold: 0,
     });
     guard = built.guard;
     await send(payer, [built.instruction]);

@@ -37,6 +37,7 @@ Seeds: `["guard", creator, guard_id: u64 LE]`.
 | `proposal_count` | u64 | |
 | `authority_bump` | u8 | |
 | `bump` | u8 | |
+| `fast_track_threshold` | u8 | Số phiếu để `UpgradeProgram` đi đường nhanh; 0 = mọi guardian |
 
 ### Authority PDA
 Seeds: `["authority", guard]`. Không có dữ liệu, không tạo account. Đây là địa chỉ được ghi làm
@@ -68,7 +69,8 @@ Quy tắc ở `execute`: `status == Pending`, `proposal.mode_epoch == guard.mode
 - **Đường thường:** `now ≥ eta`; nếu `by_guardian` thì `guard.mode == Lockdown` và số bit trong `approvals` phải ≥ threshold;
   nếu không phải guardian thì `guard.mode == Normal`.
 - **Đường nhanh:** `!by_guardian`, `guard.mode == Normal`, `guardian_count ≥ 2`,
-  `popcount(approvals) == guardian_count`. `fast_track = true` chỉ khi thực thi trước `eta`
+  `popcount(approvals)` đủ `Guard::fast_track_votes(action)`: mọi guardian, riêng `UpgradeProgram` là
+  `fast_track_threshold` nếu khác 0. `fast_track = true` chỉ khi thực thi trước `eta`
   (đủ phiếu nhưng đã quá `eta` thì vẫn là đường thường).
 
 `propose` tự tính phiếu của guardian đã tạo đề xuất. `approve` yêu cầu đề xuất còn Pending và cùng `mode_epoch`.

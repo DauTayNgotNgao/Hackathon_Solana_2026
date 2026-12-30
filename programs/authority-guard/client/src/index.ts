@@ -16,7 +16,7 @@ import {
   type Address,
   type Instruction,
 } from "@solana/kit";
-import { AUTHORITY_GUARD_PROGRAM_ADDRESS, type ActionArgs, type Guard, type Proposal } from "./generated";
+import { AUTHORITY_GUARD_PROGRAM_ADDRESS, type Action, type ActionArgs, type Guard, type Proposal } from "./generated";
 
 export * from "./generated";
 
@@ -47,8 +47,9 @@ export const GUARD_OFFSETS = {
   proposalCount: 263,
   authorityBump: 271,
   bump: 272,
+  fastTrackThreshold: 273,
 } as const;
-export const GUARD_SIZE = 273;
+export const GUARD_SIZE = 274;
 
 export const PROPOSAL_OFFSETS = {
   guard: 8,
@@ -66,7 +67,7 @@ export const PROPOSAL_OFFSETS = {
   action: 113,
 } as const;
 /** Proposal luôn được cấp đủ chỗ cho Action lớn nhất. */
-export const PROPOSAL_SIZE = 332;
+export const PROPOSAL_SIZE = 334;
 
 export async function findProposalPda(guard: Address, index: bigint | number): Promise<Address> {
   const [pda] = await getProgramDerivedAddress({
@@ -162,8 +163,19 @@ export function approvalCount(proposal: Proposal): number {
 }
 
 /**
+ * Số phiếu để đề xuất của operator chạy ngay, không chờ `eta`; `null` nếu Guard không có đường nhanh.
+ * Chỉ `UpgradeProgram` dùng `fastTrackThreshold`; hành động khác luôn cần mọi guardian (spec 5.5).
+ */
+export function fastTrackVotes(guard: Guard, action: Pick<Action, "__kind">): number | null {
+  if (guard.guardianCount < 2) return null;
+  return action.__kind === "UpgradeProgram" && guard.fastTrackThreshold !== 0
+    ? guard.fastTrackThreshold
+    : guard.guardianCount;
+}
+
+/**
  * Trạng thái để hiển thị. `now` là unix timestamp (giây) của cluster.
- * Đường nhanh (đủ mọi guardian, ≥ 2) được thực thi trước `eta`.
+ * Đường nhanh (đủ `fastTrackVotes` phiếu) được thực thi trước `eta`.
  */
 export function proposalState(
   guard: Guard,
@@ -178,6 +190,6 @@ export function proposalState(
     return now >= proposal.eta ? "ready" : "waiting";
   }
   if (now >= proposal.eta) return "ready";
-  const everyGuardian = guard.guardianCount >= 2 && approvalCount(proposal) === guard.guardianCount;
-  return everyGuardian && guard.mode === MODE_NORMAL ? "fast_track_ready" : "waiting";
+  const need = fastTrackVotes(guard, proposal.action);
+  return need !== null && approvalCount(proposal) >= need && guard.mode === MODE_NORMAL ? "fast_track_ready" : "waiting";
 }

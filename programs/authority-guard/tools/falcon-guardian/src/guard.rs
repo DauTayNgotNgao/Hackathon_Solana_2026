@@ -6,7 +6,7 @@ use solana_instruction::{AccountMeta, Instruction};
 
 pub const GUARD_PROGRAM: &str = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf";
 pub const SYSTEM_PROGRAM: &str = "11111111111111111111111111111111";
-pub const GUARD_SIZE: usize = 273;
+pub const GUARD_SIZE: usize = 274;
 
 pub type Key = [u8; 32];
 
@@ -48,6 +48,7 @@ pub struct ConfigChange {
     pub guardian_threshold: Option<u8>,
     pub operator_delay: Option<i64>,
     pub guardian_delay: Option<i64>,
+    pub fast_track_threshold: Option<u8>,
 }
 
 #[derive(BorshSerialize, BorshDeserialize, Clone, PartialEq, Eq, Debug)]
@@ -98,6 +99,12 @@ impl Action {
                 if let Some(d) = change.guardian_delay {
                     out.push(format!("Thời gian chờ của guardian: {d} giây"));
                 }
+                if let Some(k) = change.fast_track_threshold {
+                    out.push(match k {
+                        0 => "Vá khẩn cấp: cần phiếu của mọi guardian".into(),
+                        k => format!("Vá khẩn cấp: chỉ cần {k} phiếu guardian là cài được code ngay"),
+                    });
+                }
                 out
             }
             Action::Unlock { new_operator } => vec![
@@ -135,6 +142,8 @@ pub struct Guard {
     pub proposal_count: u64,
     pub authority_bump: u8,
     pub bump: u8,
+    /// 0 = mọi guardian.
+    pub fast_track_threshold: u8,
 }
 
 impl Guard {
@@ -156,6 +165,17 @@ impl Guard {
 
     pub fn active(&self) -> &[Key] {
         &self.guardians[..self.guardian_count as usize]
+    }
+
+    /// Số phiếu để đề xuất của operator chạy ngay (`Guard::fast_track_votes` trong program). None: phải chờ.
+    pub fn fast_track_votes(&self, action: &Action) -> Option<u8> {
+        if self.guardian_count < 2 {
+            return None;
+        }
+        match action {
+            Action::UpgradeProgram { .. } if self.fast_track_threshold != 0 => Some(self.fast_track_threshold),
+            _ => Some(self.guardian_count),
+        }
     }
 
     pub fn index_of(&self, who: &Address) -> Option<usize> {

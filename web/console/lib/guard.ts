@@ -33,6 +33,8 @@ export type GuardForm = {
   threshold: number;
   operatorDelay: number;
   guardianDelay: number;
+  /** Số phiếu để nâng cấp program ngay; 0 hoặc bỏ trống = mọi guardian. */
+  fastTrackThreshold?: number;
 };
 
 export type GuardParams = {
@@ -41,6 +43,7 @@ export type GuardParams = {
   threshold: number;
   operatorDelay: bigint;
   guardianDelay: bigint;
+  fastTrackThreshold: number;
 };
 
 /** Kiểm tham số; trả về danh sách lỗi bằng tiếng Việt, hoặc tham số đã chuẩn hoá. */
@@ -69,6 +72,10 @@ export function validateGuardForm(form: GuardForm): { ok: true; params: GuardPar
   if (!Number.isInteger(form.guardianDelay) || form.guardianDelay < 0 || form.guardianDelay > MAX_GUARDIAN_DELAY) {
     errors.push("The guardian time lock must be between 0 and 7 days.");
   }
+  const fastTrack = form.fastTrackThreshold ?? 0;
+  if (fastTrack !== 0 && !(Number.isInteger(fastTrack) && fastTrack >= Math.max(2, form.threshold) && fastTrack <= guardians.length)) {
+    errors.push("Emergency votes must be every guardian, or at least 2 and no lower than the threshold.");
+  }
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
@@ -78,6 +85,7 @@ export function validateGuardForm(form: GuardForm): { ok: true; params: GuardPar
       threshold: form.threshold,
       operatorDelay: BigInt(form.operatorDelay),
       guardianDelay: BigInt(form.guardianDelay),
+      fastTrackThreshold: fastTrack,
     },
   };
 }
@@ -95,7 +103,17 @@ export function guardWarnings(params: GuardParams): string[] {
   if (params.guardianDelay < BigInt(DAY)) {
     warnings.push("Guardian time lock under 24 hours: the other guardians have little time to spot and cancel a proposal from a leaked guardian key.");
   }
+  const { fastTrackThreshold: k, guardians } = params;
+  if (k !== 0 && k < guardians.length) {
+    warnings.push(`Emergency upgrades need only ${k} of ${guardians.length} guardians: anyone with the operator key and ${k} guardian keys can install bad code right away, with no time lock.`);
+  }
   return warnings;
+}
+
+/** Các ngưỡng thấp hơn "mọi guardian" mà program cho phép. */
+export function fastTrackChoices(guardianCount: number, threshold: number): number[] {
+  const from = Math.max(2, threshold);
+  return Array.from({ length: Math.max(0, guardianCount - from) }, (_, i) => from + i);
 }
 
 /** guard_id nhỏ nhất chưa dùng của `creator` (1 lời gọi getMultipleAccounts cho 10 id đầu). */
@@ -123,6 +141,7 @@ export async function buildInitGuard(
     guardianThreshold: params.threshold,
     operatorDelay: params.operatorDelay,
     guardianDelay: params.guardianDelay,
+    fastTrackThreshold: params.fastTrackThreshold,
   });
   return { guard, authority, instruction };
 }

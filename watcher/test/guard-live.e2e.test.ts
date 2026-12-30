@@ -35,7 +35,7 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
     const [creator, operator, a, b] = await Promise.all([c.funded(), c.funded(), c.funded(), c.funded()]);
     const someone = (await generateKeyPairSigner()).address;
     const guard = await c.initGuard(creator, 7n, { operator: operator.address, guardians: [a.address, b.address],
-      threshold: 2, operatorDelay: 60n, guardianDelay: 0n });
+      threshold: 2, operatorDelay: 60n, guardianDelay: 0n, fastTrack: 2 });
     const buffer = await c.frozenBuffer(guard, operator);
     const program = (await generateKeyPairSigner()).address;
     const mint = (await generateKeyPairSigner()).address;
@@ -50,7 +50,8 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
       { name: "program-authority", action: { kind: "SetProgramAuthority", program, new_authority: someone },
         params: { program, new_authority: someone } },
       { name: "update-config", action: { kind: "UpdateConfig", guardians: [b.address, a.address], threshold: 1,
-        operator_delay: 120n }, params: { guardians: [b.address, a.address], threshold: 1n, operator_delay: 120n } },
+        operator_delay: 120n, fast_track_threshold: 2 }, params: { guardians: [b.address, a.address], threshold: 1n,
+        operator_delay: 120n, fast_track_threshold: 2n } },
       { name: "noop-fast-track", action: { kind: "Noop" }, params: {} },
       { name: "noop-cancelled", action: { kind: "Noop" }, params: {} },
       { name: "noop-one-vote", action: { kind: "Noop" }, params: {} },
@@ -72,7 +73,8 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
 
     const expectGuard = (mode: number, epoch: number) => ({ address: guard, creator: creator.address,
       guard_id: 7n, operator: operator.address, guardians: [a.address, b.address], guardian_count: 2,
-      guardian_threshold: 2, operator_delay: 60n, guardian_delay: 0n, mode, mode_epoch: epoch, proposal_count: 0n });
+      guardian_threshold: 2, operator_delay: 60n, guardian_delay: 0n, mode, mode_epoch: epoch, proposal_count: 0n,
+      fast_track_threshold: 2 });
     const state: Record<string, { approvals: number; status: number; fast_track: boolean }> = {
       "noop-fast-track": { approvals: 3, status: 1, fast_track: true },
       "noop-cancelled": { approvals: 0, status: 2, fast_track: false },
@@ -209,9 +211,10 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
     new URL("../../target/vendor/vector/target/deploy/vector_program.so", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1");
   it.skipIf(!existsSync(smallSo))("AC16 AC22 upgrade and handover through Guard proposals raise no E11/E12", async () => {
     const c = chain!;
-    const [creator, operator, a, b] = await Promise.all([c.funded(), c.funded(100n), c.funded(), c.funded()]);
-    const guard = await c.initGuard(creator, 7n, { operator: operator.address, guardians: [a.address, b.address],
-      threshold: 2, operatorDelay: 60n, guardianDelay: 0n });
+    const [creator, operator, a, b, d] = await Promise.all([c.funded(), c.funded(100n), c.funded(), c.funded(), c.funded()]);
+    // Ba guardian, hai phiếu đủ để nâng cấp ngay (fast_track_threshold = 2).
+    const guard = await c.initGuard(creator, 7n, { operator: operator.address, guardians: [a.address, b.address, d.address],
+      threshold: 2, operatorDelay: 60n, guardianDelay: 0n, fastTrack: 2 });
     const pda = await authorityAddress(GUARD_PROGRAM, guard);
     const elf = readFileSync(smallSo);
     const { program, programData } = await c.deploy(operator, elf);
@@ -230,7 +233,8 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
       readGuard: async () => (await batch.guards.getMultipleAccounts([guard]))[0]!,
       source: liveSource(batch, guard, await pendingAtStart(batch, guard)) };
     const events: string[] = [];
-    const send = async (_to: string, text: string) => { events.push(text.match(/\bE\d+\b/)![0]); };
+    const texts: string[] = [];
+    const send = async (_to: string, text: string) => { texts.push(text); events.push(text.match(/\bE\d+\b/)![0]); };
     const cycle = async () => {
       expect((await runCycle({ jobs: [job], clock: systemClock, store, senders: { telegram: send, discord: send } }))
         .failures).toEqual([]);
@@ -248,10 +252,12 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
     expect(await check()).toBe("baseline");
     const slot = (await c.raw(programData)).data;
 
-    // Nâng cấp qua Guard: buffer do Authority PDA giữ, hai guardian đồng ý nên thực thi ngay (đường nhanh).
+    // Nâng cấp qua Guard: buffer do Authority PDA giữ, hai guardian đồng ý nên thực thi ngay (đường nhanh), guardian thứ ba vắng.
     const buffer = await c.buffer(operator, elf, pda);
     await c.propose(guard, 0n, operator, { kind: "UpgradeProgram", program, buffer, spill: operator.address }, [buffer]);
     await c.vote("approve", guard, 0n, a);
+    await cycle();
+    expect(texts.some((text) => text.includes("[Khẩn cấp] E3") && text.includes("chỉ còn thiếu 1 phiếu"))).toBe(true);
     await c.vote("approve", guard, 0n, b);
     await c.execute(guard, 0n, creator, [program, programData, buffer, operator.address], [RENT, CLOCK, LOADER_ID]);
     expect((await c.raw(programData)).data).not.toBe(slot);
@@ -264,6 +270,9 @@ describe.skipIf(!url)("Authority Guard on a local validator", () => {
       [operator.address]);
     await c.vote("approve", guard, 1n, a);
     await c.vote("approve", guard, 1n, b);
+    // Chuyển quyền vẫn cần mọi guardian.
+    await expect(c.execute(guard, 1n, creator, [programData], [program, operator.address, LOADER_ID])).rejects.toThrow();
+    await c.vote("approve", guard, 1n, d);
     await c.execute(guard, 1n, creator, [programData], [program, operator.address, LOADER_ID]);
     await cycle();
     expect(await check()).toBe("released");

@@ -55,7 +55,7 @@ function link(template: string | undefined, guard: string, index: string) {
 
 export function formatAlert(
   guard: string, event: string, level: Level, reminder: string,
-  config?: AlertConfig, proposal?: Proposal, hash?: HashEvidence, detail?: string,
+  config?: AlertConfig, proposal?: Proposal, hash?: HashEvidence, detail?: string, note?: string,
 ) {
   const index = proposal?.index.toString() ?? "";
   const explorer = link(config?.explorer_url, guard, index) ?? `https://explorer.solana.com/address/${guard}?cluster=devnet`;
@@ -77,6 +77,7 @@ export function formatAlert(
     `Hành động: ${action}`,
     `ETA: ${proposal ? etaText(proposal.eta) : "Không áp dụng"}`,
     `Hash: ${status}`,
+    note ?? "",
     `Explorer: ${explorer}`,
     consoleUrl ? `Console: ${consoleUrl}` : `Console (demo): https://console.invalid/guard/${guard}?action=lockdown`,
     proposal ? `Đề xuất #${index}` : "",

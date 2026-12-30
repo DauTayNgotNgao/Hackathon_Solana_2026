@@ -29,7 +29,7 @@ function fixture(size: number, retries = 0) {
     address: key(1, i), creator: key(5, i), operator: key(6, i), guard_id: BigInt(i),
     guardians: [key(3, i)], guardian_count: 1, guardian_threshold: 1,
     mode: 0, mode_epoch: 1, proposal_count: 0n, operator_delay: 86400n, guardian_delay: 3600n,
-    authority_bump: 1, bump: 2,
+    authority_bump: 1, bump: 2, fast_track_threshold: 0,
   }));
   const byAddress = new Map(guards.map(g => [g.address, g]));
   const proposals = new Map<Address, Proposal>();
@@ -127,7 +127,7 @@ it.each([25, 1000])("P0.4 AC1 AC9 100 Guards at %i ms through runCycle", async d
   expect(f.messages).toHaveLength(101);
   expect(first).toBe(120000 + 2 * delay);
   expect(last).toBeLessThanOrEqual(300000);
-});
+}, 20_000); // WSL cần hơn 5 giây khi chạy cả bộ
 
 it.each([0, 1, 99, 100, 101, 201])("AC9 AC18 %i Pending from one Guard preserve positions", async count => {
   const f = fixture(1);

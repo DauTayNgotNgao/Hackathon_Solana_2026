@@ -85,6 +85,7 @@ pub struct InitGuardParams {
     pub guardian_threshold: u8,
     pub operator_delay: i64,
     pub guardian_delay: i64,
+    pub fast_track_threshold: u8,
 }
 
 #[derive(BorshSerialize, Clone, Copy)]
@@ -101,6 +102,7 @@ pub struct ConfigChange {
     pub guardian_threshold: Option<u8>,
     pub operator_delay: Option<i64>,
     pub guardian_delay: Option<i64>,
+    pub fast_track_threshold: Option<u8>,
 }
 
 #[derive(BorshSerialize, Clone)]
@@ -465,6 +467,7 @@ impl Fixture {
             guardian_threshold: threshold,
             operator_delay: OPERATOR_DELAY,
             guardian_delay: GUARDIAN_DELAY,
+            fast_track_threshold: 0,
         };
         let sent = env.send(&[ix_init_guard(&creator, 0, &params)]);
         assert!(sent.ok(), "init_guard: {:?}", sent.result.program_result);

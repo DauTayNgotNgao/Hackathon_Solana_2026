@@ -50,6 +50,7 @@ pub mod err {
     pub const BUFFER_NOT_FROZEN: u32 = 6021;
     pub const AUTHORITY_NOT_CHANGED: u32 = 6022;
     pub const UNLOCK_NEEDS_NEW_OPERATOR: u32 = 6023;
+    pub const INVALID_FAST_TRACK_THRESHOLD: u32 = 6024;
     /// Lỗi của Anchor khi has_one không khớp.
     pub const CONSTRAINT_HAS_ONE: u32 = 2001;
     /// Lỗi của Anchor khi account không đúng địa chỉ yêu cầu.
@@ -69,7 +70,11 @@ pub fn program_id() -> Address {
     Address::new_from_array(bytes)
 }
 
+/// `GUARD_SO` trỏ tới bản build khác; mặc định là `target/deploy`.
 fn so_path() -> PathBuf {
+    if let Some(path) = std::env::var_os("GUARD_SO") {
+        return path.into();
+    }
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/deploy/authority_guard.so")
 }
 
@@ -113,6 +118,7 @@ pub struct InitGuardParams {
     pub guardian_threshold: u8,
     pub operator_delay: i64,
     pub guardian_delay: i64,
+    pub fast_track_threshold: u8,
 }
 
 #[derive(BorshSerialize, Clone, Copy, Debug)]
@@ -141,6 +147,7 @@ pub struct ConfigChange {
     pub guardian_threshold: Option<u8>,
     pub operator_delay: Option<i64>,
     pub guardian_delay: Option<i64>,
+    pub fast_track_threshold: Option<u8>,
 }
 
 #[derive(BorshSerialize, Clone)]
@@ -245,7 +252,8 @@ pub mod guard_offset {
     pub const PROPOSAL_COUNT: usize = 263;
     pub const AUTHORITY_BUMP: usize = 271;
     pub const BUMP: usize = 272;
-    pub const LEN: usize = 273;
+    pub const FAST_TRACK_THRESHOLD: usize = 273;
+    pub const LEN: usize = 274;
 }
 
 pub mod proposal_offset {
@@ -262,8 +270,8 @@ pub mod proposal_offset {
     pub const EXECUTED_AT: usize = 104;
     pub const BUMP: usize = 112;
     pub const ACTION: usize = 113;
-    /// 8 + 105 byte cố định + 219 byte cho Action dài nhất.
-    pub const LEN: usize = 332;
+    /// 8 + 105 byte cố định + 221 byte cho Action dài nhất.
+    pub const LEN: usize = 334;
 }
 
 fn addr(d: &[u8], at: usize) -> Address {
@@ -293,6 +301,7 @@ pub struct GuardView {
     pub proposal_count: u64,
     pub authority_bump: u8,
     pub bump: u8,
+    pub fast_track_threshold: u8,
 }
 
 pub fn read_guard(d: &[u8]) -> GuardView {
@@ -313,6 +322,7 @@ pub fn read_guard(d: &[u8]) -> GuardView {
         proposal_count: u64_at(d, PROPOSAL_COUNT),
         authority_bump: d[AUTHORITY_BUMP],
         bump: d[BUMP],
+        fast_track_threshold: d[FAST_TRACK_THRESHOLD],
     }
 }
 
@@ -456,6 +466,10 @@ pub const GUARDIAN_DELAY: i64 = DAY;
 
 impl Fixture {
     pub fn new(n_guardians: usize, threshold: u8) -> Self {
+        Self::with_fast_track(n_guardians, threshold, 0)
+    }
+
+    pub fn with_fast_track(n_guardians: usize, threshold: u8, fast_track_threshold: u8) -> Self {
         let mut env = Env::new();
         let operator = Keypair::new();
         let guardians: Vec<Keypair> = (0..n_guardians).map(|_| Keypair::new()).collect();
@@ -465,6 +479,7 @@ impl Fixture {
             guardian_threshold: threshold,
             operator_delay: OPERATOR_DELAY,
             guardian_delay: GUARDIAN_DELAY,
+            fast_track_threshold,
         };
         let creator = env.payer.insecure_clone();
         env.send(&[ix_init_guard(&creator.pubkey(), 1, &params)], &[])

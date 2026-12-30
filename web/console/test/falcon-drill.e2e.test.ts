@@ -103,7 +103,7 @@ describe.runIf(BIN && DIR && WALLET)("diễn tập trọn vòng với guardian F
       guardians: pubs.map((p) => p.vectorAddress),
       threshold: 2,
       operatorDelay: 60n,
-      guardianDelay: 0n,
+      guardianDelay: 0n, fastTrackThreshold: 0,
     });
     const mint = await drillMintAddress(payer.address, guardId);
     Object.assign(report, {

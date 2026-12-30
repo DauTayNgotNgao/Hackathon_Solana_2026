@@ -3,6 +3,10 @@
 Đo ngày 29/12/2026 trên bản production của Guard (commit `7fc7a49`, SHA-256 `c9a5d8b8…`, code program không
 đổi đến nay), Vector 2.0 và verifier Falcon-512 0.1.0-rc.2, chạy trong Mollusk. Không dùng mạng, 0 credit.
 
+**Cập nhật 30/12/2026:** đo lại sau khi thêm `fast_track_threshold`. CU của Guard tăng dưới 70 CU mỗi lệnh, `init_guard` dài
+thêm 1 byte, cỡ giao dịch của guardian không đổi. Guard thành 274 byte (0,002798 SOL), Proposal 334 byte (0,003216 SOL).
+Các bảng dưới giữ số đo ngày 29/12.
+
 ## Tóm tắt
 
 - Một lệnh của guardian Falcon tốn **khoảng 169K–189K CU**, vẫn dưới 14% giới hạn 1,4 triệu CU của giao dịch.

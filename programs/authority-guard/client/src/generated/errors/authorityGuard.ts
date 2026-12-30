@@ -63,6 +63,8 @@ export const AUTHORITY_GUARD_ERROR__BUFFER_NOT_FROZEN = 0x1785; // 6021
 export const AUTHORITY_GUARD_ERROR__AUTHORITY_NOT_CHANGED = 0x1786; // 6022
 /** UnlockNeedsNewOperator: Thoát lockdown phải kèm operator mới, khác operator hiện tại */
 export const AUTHORITY_GUARD_ERROR__UNLOCK_NEEDS_NEW_OPERATOR = 0x1787; // 6023
+/** InvalidFastTrackThreshold: Ngưỡng đường nhanh phải là 0, hoặc từ max(2, threshold) đến số guardian */
+export const AUTHORITY_GUARD_ERROR__INVALID_FAST_TRACK_THRESHOLD = 0x1788; // 6024
 
 export type AuthorityGuardError =
   | typeof AUTHORITY_GUARD_ERROR__ACTION_NOT_ALLOWED
@@ -72,6 +74,7 @@ export type AuthorityGuardError =
   | typeof AUTHORITY_GUARD_ERROR__BUFFER_NOT_FROZEN
   | typeof AUTHORITY_GUARD_ERROR__GUARD_LOCKED
   | typeof AUTHORITY_GUARD_ERROR__GUARD_NOT_LOCKED
+  | typeof AUTHORITY_GUARD_ERROR__INVALID_FAST_TRACK_THRESHOLD
   | typeof AUTHORITY_GUARD_ERROR__INVALID_GUARDIAN_DELAY
   | typeof AUTHORITY_GUARD_ERROR__INVALID_GUARDIANS
   | typeof AUTHORITY_GUARD_ERROR__INVALID_OPERATOR
@@ -101,6 +104,7 @@ if (process.env["NODE_ENV"] !== "production") {
     [AUTHORITY_GUARD_ERROR__BUFFER_NOT_FROZEN]: `Buffer phải có authority là Authority PDA từ lúc đề xuất`,
     [AUTHORITY_GUARD_ERROR__GUARD_LOCKED]: `Guard đang Lockdown`,
     [AUTHORITY_GUARD_ERROR__GUARD_NOT_LOCKED]: `Guard không ở Lockdown`,
+    [AUTHORITY_GUARD_ERROR__INVALID_FAST_TRACK_THRESHOLD]: `Ngưỡng đường nhanh phải là 0, hoặc từ max(2, threshold) đến số guardian`,
     [AUTHORITY_GUARD_ERROR__INVALID_GUARDIAN_DELAY]: `guardian_delay nằm ngoài giới hạn`,
     [AUTHORITY_GUARD_ERROR__INVALID_GUARDIANS]: `Danh sách guardian không hợp lệ (1 đến 5, không trùng, không trùng operator)`,
     [AUTHORITY_GUARD_ERROR__INVALID_OPERATOR]: `Operator không hợp lệ`,
