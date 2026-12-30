@@ -49,25 +49,25 @@ export function validateGuardForm(form: GuardForm): { ok: true; params: GuardPar
   const operator = form.operator.trim();
   const guardians = form.guardians.map((g) => g.trim()).filter(Boolean);
 
-  if (!isAddress(operator) || operator === DEFAULT_ADDRESS) errors.push("Operator phải là một địa chỉ Solana hợp lệ.");
-  if (guardians.length === 0) errors.push("Cần ít nhất 1 guardian.");
-  if (guardians.length > MAX_GUARDIANS) errors.push(`Tối đa ${MAX_GUARDIANS} guardian.`);
+  if (!isAddress(operator) || operator === DEFAULT_ADDRESS) errors.push("The operator must be a valid Solana address.");
+  if (guardians.length === 0) errors.push("Add at least 1 guardian.");
+  if (guardians.length > MAX_GUARDIANS) errors.push(`Use at most ${MAX_GUARDIANS} guardians.`);
   for (const g of guardians) {
-    if (!isAddress(g) || g === DEFAULT_ADDRESS) errors.push(`Guardian "${g}" không phải địa chỉ hợp lệ.`);
+    if (!isAddress(g) || g === DEFAULT_ADDRESS) errors.push(`Guardian "${g}" is not a valid address.`);
   }
-  if (new Set(guardians).size !== guardians.length) errors.push("Guardian bị trùng.");
+  if (new Set(guardians).size !== guardians.length) errors.push("The same guardian is listed twice.");
   if (guardians.includes(DEMO_VECTOR_ADDRESS)) {
-    errors.push("Khoá Falcon demo là khoá công khai, chỉ dùng cho trang diễn tập; không được làm guardian của Guard thật.");
+    errors.push("The demo Falcon key is public and only for the drill page; it can’t be a guardian of a real Guard.");
   }
-  if (guardians.includes(operator)) errors.push("Operator không được đồng thời là guardian.");
+  if (guardians.includes(operator)) errors.push("The operator can’t also be a guardian.");
   if (!Number.isInteger(form.threshold) || form.threshold < 1 || form.threshold > guardians.length) {
-    errors.push(`Threshold phải từ 1 đến ${Math.max(guardians.length, 1)}.`);
+    errors.push(`The threshold must be between 1 and ${Math.max(guardians.length, 1)}.`);
   }
   if (!Number.isInteger(form.operatorDelay) || form.operatorDelay < MIN_OPERATOR_DELAY || form.operatorDelay > MAX_OPERATOR_DELAY) {
-    errors.push(`Thời gian chờ của operator phải từ ${MIN_OPERATOR_DELAY} giây đến 30 ngày.`);
+    errors.push(`The operator time lock must be between ${MIN_OPERATOR_DELAY} seconds and 30 days.`);
   }
   if (!Number.isInteger(form.guardianDelay) || form.guardianDelay < 0 || form.guardianDelay > MAX_GUARDIAN_DELAY) {
-    errors.push("Thời gian chờ của guardian phải từ 0 đến 7 ngày.");
+    errors.push("The guardian time lock must be between 0 and 7 days.");
   }
   if (errors.length) return { ok: false, errors };
   return {
@@ -88,12 +88,12 @@ export function validateGuardForm(form: GuardForm): { ok: true; params: GuardPar
 export function guardWarnings(params: GuardParams): string[] {
   const warnings: string[] = [];
   if (params.guardians.length < 2) {
-    warnings.push("Chỉ có 1 guardian: khoá đó mất là không ai mở được lockdown; khoá đó bị lộ là kẻ tấn công tự lockdown rồi tự chuyển quyền.");
+    warnings.push("Only 1 guardian: if that key is lost, no one can lift a lockdown; if it leaks, the attacker can lock the Guard and move the authority alone.");
   } else if (params.threshold < 2) {
-    warnings.push("Threshold 1: khi Guard đang lockdown, một guardian bị lộ là đủ để chuyển quyền đi.");
+    warnings.push("Threshold 1: during a lockdown, one leaked guardian key is enough to move the authority away.");
   }
   if (params.guardianDelay < BigInt(DAY)) {
-    warnings.push("Time lock của guardian dưới 24 giờ: các guardian còn lại có ít thời gian để phát hiện và huỷ lệnh của guardian bị lộ.");
+    warnings.push("Guardian time lock under 24 hours: the other guardians have little time to spot and cancel a proposal from a leaked guardian key.");
   }
   return warnings;
 }
@@ -104,7 +104,7 @@ export async function nextGuardId(rpc: CountedRpc, creator: Address, scan = 10):
   const pdas = await Promise.all(ids.map(async (guardId) => (await findGuardPda({ creator, guardId }))[0]));
   const { value } = await rpc.getMultipleAccounts(pdas, { encoding: "base64", dataSlice: { offset: 0, length: 0 } }).send();
   const free = value.findIndex((account) => account === null);
-  if (free < 0) throw new Error(`Ví này đã có ${scan} Guard; hãy dùng ví khác.`);
+  if (free < 0) throw new Error(`This wallet already has ${scan} Guards; use another wallet.`);
   return ids[free];
 }
 

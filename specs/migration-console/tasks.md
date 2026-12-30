@@ -41,3 +41,20 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
   Kết quả 29/12/2026: `lib/recover.ts`, trang `/recover/?guard=<địa chỉ>` (Watcher gắn link được), diễn tập thêm bước 6 và 7.
   Unit test 86/86; LiteSVM với `.so` thật 5/5 (Unlock dùng lại khoá cũ bị từ chối, mã 6023; `propose` Unlock qua Vector
   1.173 byte); E2E Playwright trên local validator 2/2. Chưa chạy bước Unlock trên devnet, chưa thử ví thật.
+- [x] C13 Diễn tập chạy được với Phantom (30/12/2026). Lần thử ví thật đầu tiên hỏng ở bước lockdown: Phantom tự thêm hai
+  lệnh ComputeBudget trước khi ký, còn chữ ký Falcon phủ cả giao dịch nên Vector từ chối. Giao dịch của guardian Falcon
+  giờ gửi bằng ví tạm sinh trong trang (WebCrypto, không xuất được, chỉ nằm trong bộ nhớ), nạp 0,005 SOL devnet ở bước
+  Chuẩn bị. Ví giả của E2E nay thêm ComputeBudget như Phantom. CLI `falcon-guardian` và trang `/recover/` không dính lỗi
+  này: CLI tự ký và gửi, `/recover/` dùng guardian Ed25519 ký thẳng bằng ví.
+- [x] C14 Làm lại giao diện để demo (30/12/2026): đen chủ đạo, trắng và đỏ làm điểm nhấn, thanh trên cùng vải carbon
+  (vải dệt là SVG tự vẽ trong `public/`, không dùng hình hay logo của bên khác); trang diễn tập thành một sân khấu, mỗi bước
+  một nút, đồng hồ đếm ngược lớn, nhật ký giao dịch có link explorer. Chuyển trang không còn làm mất kết nối ví. Chỉ liệt kê
+  ví hỗ trợ mạng đang dùng. `E2E_SHOTS=<thư mục> npm run e2e -- drill.spec.ts` chụp từng cảnh.
+- [x] C15 Trang giới thiệu dự án ở `/` (30/12/2026), trang tra cứu chuyển sang `/lookup/`. Bố cục theo các đội thắng hackathon của
+  Colosseum: một câu nói sản phẩm, vấn đề, bản ghi chạy thật, cách hoạt động, chi phí, công cụ, giới hạn, mời dùng thử. Bản ghi
+  dùng 5 giao dịch devnet thật, mỗi bước có link explorer. Trang viết bằng tiếng Anh. Test: `e2e/landing.spec.ts`.
+- [x] C16 Toàn bộ chữ trên Console bằng tiếng Anh (30/12/2026). Hạng rủi ro trong dữ liệu Scanner vẫn là `Đỏ`, `Vàng`, `Thấp` theo
+  `docs/data-contract.md`; Console hiển thị High, Medium, Low.
+- [x] C17 Logo và hiệu ứng (30/12/2026): logo chữ A (`app/logo.tsx`, `app/icon.svg`); hình động canvas ở đầu trang giới thiệu
+  (`app/assault.tsx`, dừng được, tĩnh khi hệ điều hành bật giảm chuyển động, nghỉ khi cuộn khuất); lưỡi cắt quét khi đổi cảnh ở
+  bản ghi và trang diễn tập; nút phát bản ghi. Tự viết, không thêm thư viện.

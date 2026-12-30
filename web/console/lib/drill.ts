@@ -29,7 +29,7 @@ import {
   type Instruction,
   type TransactionSigner,
 } from "@solana/kit";
-import { getCreateAccountWithSeedInstruction } from "@solana-program/system";
+import { getCreateAccountWithSeedInstruction, getTransferSolInstruction } from "@solana-program/system";
 import { getInitializeMint2Instruction, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 import { falcon512 } from "@noble/post-quantum/falcon.js";
 import { sha256, sha512 } from "@noble/hashes/sha2.js";
@@ -57,6 +57,8 @@ export const DEMO_GUARDIAN = address(DEMO_VECTOR_ADDRESS);
 export const DRILL_OPERATOR_DELAY = 60n;
 /** Rent-exempt cho mint 82 byte: (82 + 128) × 6.960 lamport. */
 export const MINT_RENT = 1_461_600n;
+/** Nạp cho ví tạm của guardian: phí hai giao dịch, rent của Proposal Unlock, và phần còn lại vẫn trên mức rent-exempt. */
+export const GUARDIAN_PAYER_LAMPORTS = 5_000_000n;
 
 /** Địa chỉ "ví kẻ tấn công": cố định, không ai giữ khoá (SHA-256 của một nhãn). */
 export const ATTACKER = getAddressDecoder().decode(sha256(new TextEncoder().encode("quantum-exposure:drill:attacker")));
@@ -75,7 +77,7 @@ export function demoFalconKeys(): { publicKey: Uint8Array; secretKey: Uint8Array
   const seed = sha512(new TextEncoder().encode(DEMO_SEED_LABEL)).slice(0, 48);
   const keys = falcon512.keygen(seed);
   if (toHex(sha256(keys.publicKey)) !== DEMO_PUBLIC_KEY_SHA256) {
-    throw new Error("Khoá Falcon demo sinh ra không khớp hằng số: thư viện Falcon đã đổi cách sinh khoá.");
+    throw new Error("The generated demo Falcon key does not match the expected one: the Falcon library changed how it generates keys.");
   }
   return keys;
 }
@@ -122,7 +124,7 @@ export async function readDemoNonce(rpc: CountedRpc): Promise<{ nonce: Uint8Arra
     .getMultipleAccounts([DEMO_GUARDIAN], { encoding: "base64", dataSlice: { offset: 0, length: 32 } })
     .send();
   const account = value[0];
-  if (!account || account.owner !== VECTOR_PROGRAM) throw new Error("Tài khoản Vector của khoá demo chưa có trên mạng này.");
+  if (!account || account.owner !== VECTOR_PROGRAM) throw new Error("The demo key’s Vector account does not exist on this network yet.");
   return {
     nonce: new Uint8Array(getBase64Encoder().encode(account.data[0])),
     validUntil: BigInt(context.slot) + BigInt(DEFAULT_VALID_SLOTS),
@@ -133,8 +135,11 @@ export async function drillMintAddress(wallet: Address, guardId: bigint): Promis
   return createAddressWithSeed({ baseAddress: wallet, programAddress: TOKEN_PROGRAM_ADDRESS, seed: `qe-drill-${guardId}` });
 }
 
-/** Bước 1: tạo mint mới (ví là mint authority), tạo Guard (guardian = khoá demo), chuyển mint authority vào Guard. */
-export async function buildDrillSetup(wallet: TransactionSigner, guardId: bigint) {
+/**
+ * Bước 1: tạo mint mới (ví là mint authority), tạo Guard (guardian = khoá demo), chuyển mint authority vào Guard, và nạp
+ * phí cho ví tạm gửi giao dịch của guardian.
+ */
+export async function buildDrillSetup(wallet: TransactionSigner, guardId: bigint, guardianPayer: Address) {
   const mint = await drillMintAddress(wallet.address, guardId);
   const { guard, authority, instruction: initGuard } = await buildInitGuard(wallet, guardId, {
     operator: wallet.address,
@@ -156,6 +161,7 @@ export async function buildDrillSetup(wallet: TransactionSigner, guardId: bigint
     getInitializeMint2Instruction({ mint, decimals: 0, mintAuthority: wallet.address }),
     initGuard,
     await buildAdoptMint(guard, mint, TOKEN_PROGRAM_ADDRESS, wallet, TokenAuthority.MintTokens),
+    getTransferSolInstruction({ source: wallet, destination: guardianPayer, amount: GUARDIAN_PAYER_LAMPORTS }),
   ];
   return { guard, authority, mint, instructions };
 }
@@ -185,7 +191,7 @@ function toWeb3(ix: Instruction): TransactionInstruction {
 
 /**
  * Guardian Falcon demo chạy `inner` qua Vector (Verify → Advance → Passthrough). Ký Falcon ngay trong trình duyệt bằng
- * khoá demo; ví người dùng chỉ trả phí.
+ * khoá demo. `feePayer` là ví tạm: chữ ký phủ cả giao dịch, nên không được để ví nào thêm lệnh sau khi ký.
  */
 async function signAsDemoGuardian(
   inner: Instruction,
@@ -195,7 +201,7 @@ async function signAsDemoGuardian(
 ): Promise<Instruction[]> {
   const { secretKey } = demoFalconKeys();
   const account = vector(demoVectorKey());
-  if (account.address.toBase58() !== DEMO_GUARDIAN) throw new Error("Địa chỉ Vector của khoá demo không khớp.");
+  if (account.address.toBase58() !== DEMO_GUARDIAN) throw new Error("The demo key’s Vector address does not match.");
   const { instructions } = await vectorExecute({
     signers: [{ ...account.at(nonce), sign: (message) => falcon512.sign(message, secretKey) }],
     feePayer: new PublicKey(feePayer),
@@ -216,7 +222,7 @@ export async function buildGuardianLockdown(
   return signAsDemoGuardian(lockdown, nonce, feePayer, validUntil);
 }
 
-/** Bước 6: guardian Falcon đề xuất Unlock kèm operator mới; ví trả phí và rent của Proposal. */
+/** Bước 6: guardian Falcon đề xuất Unlock kèm operator mới; `feePayer` trả phí và rent của Proposal. */
 export async function buildGuardianUnlock(
   guard: Address,
   proposalIndex: bigint,
@@ -273,8 +279,8 @@ export function customErrorCode(err: unknown): number | null {
 }
 
 export const GUARD_ERRORS: Record<number, string> = {
-  6000: "Người đề xuất không phải operator của Guard",
-  6003: "Guard đang lockdown",
-  6006: "Đề xuất đã hết hiệu lực (Guard đổi chế độ sau khi đề xuất)",
-  6007: "Chưa hết time lock",
+  6000: "the proposer is not the Guard’s operator",
+  6003: "the Guard is in lockdown",
+  6006: "the proposal is no longer valid (the Guard changed mode after it was made)",
+  6007: "the time lock is not over",
 };

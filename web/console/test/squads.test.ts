@@ -50,7 +50,7 @@ describe("C8: quyền nằm trong vault Squads", () => {
     const { rpc, vault0 } = await setup([{ key: other, mask: 7 }, { key: wallet, mask: multisig.Permission.Vote }]);
     expect(await checkSquads(rpc, MS, vault0, other)).toMatchObject({ ok: true });
     const r = await checkSquads(rpc, MS, vault0, wallet);
-    expect(r).toEqual({ ok: false, reason: "Ví đang kết nối không có quyền tạo đề xuất (Initiate)." });
+    expect(r).toEqual({ ok: false, reason: "The connected wallet can’t create proposals (Initiate)." });
     const stranger = (await generateKeyPairSigner()).address;
     expect((await checkSquads(rpc, MS, vault0, stranger)).ok).toBe(false);
   });

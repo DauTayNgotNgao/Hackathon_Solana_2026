@@ -75,27 +75,27 @@ test("phục hồi: guardian lockdown, đề xuất Unlock, guardian thứ hai d
   await page.addInitScript(fakeWalletScript({ pkcs8, publicKey: raw, address: wallet.address, rpc: RPC, chain: "solana:devnet" }));
   await page.goto(`/recover/?guard=${guard}`);
   await page.getByRole("button", { name: "E2E Wallet" }).click();
-  await page.getByRole("button", { name: "Mở Guard" }).click();
-  await page.getByRole("button", { name: "Bật lockdown" }).click();
-  await expect(page.getByText("Guard đang lockdown")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Open Guard" }).click();
+  await page.getByRole("button", { name: "Trigger lockdown" }).click();
+  await expect(page.getByText("The Guard is in lockdown")).toBeVisible({ timeout: 60_000 });
 
   // Operator cũ bị từ chối; sai 4 ký tự thì nút vẫn khoá (AC9).
-  const propose = page.getByRole("button", { name: "Tạo đề xuất Unlock" });
-  await page.getByLabel("Operator mới", { exact: true }).fill(operator.address);
-  await expect(page.getByText(/Đây là operator hiện tại/)).toBeVisible();
+  const propose = page.getByRole("button", { name: "Create unlock proposal" });
+  await page.getByLabel("New operator", { exact: true }).fill(operator.address);
+  await expect(page.getByText(/This is the current operator/)).toBeVisible();
   await expect(propose).toBeDisabled();
-  await page.getByLabel("Operator mới", { exact: true }).fill(fresh.address);
+  await page.getByLabel("New operator", { exact: true }).fill(fresh.address);
   await page.locator("#confirm").fill("0000"); // số 0 không có trong base58
   await expect(propose).toBeDisabled();
   await page.locator("#confirm").fill(fresh.address.slice(-4));
   await propose.click();
-  await expect(page.getByText(/1\/2 phiếu/)).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("button", { name: "Thực thi Unlock" })).toHaveCount(0);
+  await expect(page.getByText(/1\/2 votes/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Execute unlock" })).toHaveCount(0);
 
   await send(second, [buildApprove(guard, await findProposalPda(guard, 0n), second)]);
-  await page.getByRole("button", { name: "Đọc lại" }).click();
-  await page.getByRole("button", { name: "Thực thi Unlock" }).click();
-  await expect(page.getByText(/^Đã phục hồi/)).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await page.getByRole("button", { name: "Execute unlock" }).click();
+  await expect(page.getByText(/^Recovered/)).toBeVisible({ timeout: 60_000 });
 
   const after = await loadGuard(rpc as unknown as CountedRpc, guard);
   expect(after?.operator).toBe(fresh.address);

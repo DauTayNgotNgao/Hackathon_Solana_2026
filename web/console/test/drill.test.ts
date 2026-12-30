@@ -35,14 +35,14 @@ describe("C9: khoá Falcon demo", () => {
   it("form tạo Guard thật từ chối khoá demo làm guardian", () => {
     const r = validateGuardForm({ operator: WALLET, guardians: [DEMO_GUARDIAN], threshold: 1, operatorDelay: 86_400, guardianDelay: 0 });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.join(" ")).toContain("Khoá Falcon demo");
+    if (!r.ok) expect(r.errors.join(" ")).toContain("The demo Falcon key");
   });
 });
 
 describe("C9: dựng giao dịch diễn tập", () => {
-  it("bước chuẩn bị gồm tạo mint, khởi tạo mint, tạo Guard, chuyển mint authority", async () => {
-    const { instructions, mint, guard } = await buildDrillSetup(createNoopSigner(WALLET), 2n);
-    expect(instructions).toHaveLength(4);
+  it("bước chuẩn bị gồm tạo mint, khởi tạo mint, tạo Guard, chuyển mint authority, nạp ví tạm", async () => {
+    const { instructions, mint, guard } = await buildDrillSetup(createNoopSigner(WALLET), 2n, DEMO_GUARDIAN);
+    expect(instructions).toHaveLength(5);
     expect(mint).not.toBe(guard);
     expect(ATTACKER).not.toBe(WALLET);
   });

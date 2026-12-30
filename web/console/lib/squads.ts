@@ -62,17 +62,17 @@ export async function checkSquads(
   authority: Address | null,
   wallet: Address | null,
 ): Promise<SquadsCheck> {
-  if (!wallet) return { ok: false, reason: "Chưa kết nối ví." };
-  if (!authority) return { ok: false, reason: "Không có authority để chuyển." };
+  if (!wallet) return { ok: false, reason: "No wallet is connected." };
+  if (!authority) return { ok: false, reason: "There is no authority to move." };
   const ms = await loadMultisig(rpc, multisigAddress);
-  if (!ms) return { ok: false, reason: "Địa chỉ này không phải multisig Squads v4." };
+  if (!ms) return { ok: false, reason: "This address is not a Squads v4 multisig." };
   const vaultIndex = await findVaultIndex(multisigAddress, authority);
   if (vaultIndex === null) {
-    return { ok: false, reason: `Authority hiện tại (${authority}) không phải vault 0–${MAX_VAULT_INDEX} của multisig này.` };
+    return { ok: false, reason: `The current authority (${authority}) is not vault 0–${MAX_VAULT_INDEX} of this multisig.` };
   }
   const permissions = memberPermissions(ms, wallet);
-  if (!permissions) return { ok: false, reason: "Ví đang kết nối không phải member của multisig." };
-  if (!permissions.initiate) return { ok: false, reason: "Ví đang kết nối không có quyền tạo đề xuất (Initiate)." };
+  if (!permissions) return { ok: false, reason: "The connected wallet is not a member of the multisig." };
+  if (!permissions.initiate) return { ok: false, reason: "The connected wallet can’t create proposals (Initiate)." };
   return { ok: true, vault: authority, vaultIndex, canVote: permissions.vote, multisig: ms };
 }
 

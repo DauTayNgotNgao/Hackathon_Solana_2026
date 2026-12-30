@@ -17,15 +17,15 @@ describe("kiểm tham số Guard (giống state.rs)", () => {
   });
 
   it.each([
-    ["operator là guardian", { guardians: [A, B] }, "Operator không được đồng thời là guardian."],
-    ["guardian trùng", { guardians: [B, B], threshold: 1 }, "Guardian bị trùng."],
-    ["không có guardian", { guardians: [], threshold: 1 }, "Cần ít nhất 1 guardian."],
-    ["threshold lớn hơn số guardian", { threshold: 3 }, "Threshold phải từ 1 đến 2."],
-    ["time lock operator dưới 1 ngày", { operatorDelay: DAY - 1 }, "Thời gian chờ của operator phải từ 86400 giây đến 30 ngày."],
-    ["time lock operator quá 30 ngày", { operatorDelay: 31 * DAY }, "Thời gian chờ của operator phải từ 86400 giây đến 30 ngày."],
-    ["time lock guardian quá 7 ngày", { guardianDelay: 8 * DAY }, "Thời gian chờ của guardian phải từ 0 đến 7 ngày."],
-    ["operator rỗng", { operator: "" }, "Operator phải là một địa chỉ Solana hợp lệ."],
-    ["6 guardian", { guardians: [B, C, "11111111111111111111111111111112", "SysvarC1ock11111111111111111111111111111111", "SysvarRent111111111111111111111111111111111", "Sysvar1nstructions1111111111111111111111111"] }, "Tối đa 5 guardian."],
+    ["operator là guardian", { guardians: [A, B] }, "The operator can’t also be a guardian."],
+    ["guardian trùng", { guardians: [B, B], threshold: 1 }, "The same guardian is listed twice."],
+    ["không có guardian", { guardians: [], threshold: 1 }, "Add at least 1 guardian."],
+    ["threshold lớn hơn số guardian", { threshold: 3 }, "The threshold must be between 1 and 2."],
+    ["time lock operator dưới 1 ngày", { operatorDelay: DAY - 1 }, "The operator time lock must be between 86400 seconds and 30 days."],
+    ["time lock operator quá 30 ngày", { operatorDelay: 31 * DAY }, "The operator time lock must be between 86400 seconds and 30 days."],
+    ["time lock guardian quá 7 ngày", { guardianDelay: 8 * DAY }, "The guardian time lock must be between 0 and 7 days."],
+    ["operator rỗng", { operator: "" }, "The operator must be a valid Solana address."],
+    ["6 guardian", { guardians: [B, C, "11111111111111111111111111111112", "SysvarC1ock11111111111111111111111111111111", "SysvarRent111111111111111111111111111111111", "Sysvar1nstructions1111111111111111111111111"] }, "Use at most 5 guardians."],
   ])("%s", (_, patch, message) => {
     const r = validateGuardForm({ ...ok, ...patch });
     expect(r.ok).toBe(false);
@@ -48,11 +48,11 @@ describe("G4: cảnh báo cấu hình yếu", () => {
     const w = guardWarnings(params({ threshold: 1, guardianDelay: 3_600 }));
     expect(w).toHaveLength(2);
     expect(w[0]).toMatch(/Threshold 1/);
-    expect(w[1]).toMatch(/dưới 24 giờ/);
+    expect(w[1]).toMatch(/under 24 hours/);
   });
 
   it("chỉ 1 guardian", () => {
-    expect(guardWarnings(params({ guardians: [B], threshold: 1, guardianDelay: DAY }))[0]).toMatch(/Chỉ có 1 guardian/);
+    expect(guardWarnings(params({ guardians: [B], threshold: 1, guardianDelay: DAY }))[0]).toMatch(/Only 1 guardian/);
   });
 });
 

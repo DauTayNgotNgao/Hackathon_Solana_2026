@@ -1,227 +1,204 @@
-"use client";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Assault } from "./assault";
+import { Replay } from "./replay";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import type { LiveAuthority } from "@/lib/authorities";
-import { lookup, type LiveReason, type LookupResult } from "@/lib/lookup";
-import { CreditMeter, DEFAULT_BUDGET, LOOKUP_RPC_URL, createCountedRpc, type Usage } from "@/lib/rpc";
-import { capturedAt, loadSnapshot, type ProgramRisk, type SnapshotResult } from "@/lib/scanner";
+const REPO = "https://github.com/DauTayNgotNgao/Hackathon_Solana_2026";
+const PROGRAM = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf";
 
-const TIER_CLASS: Record<string, string> = { "Đỏ": "tier-red", "Vàng": "tier-amber", "Thấp": "tier-green" };
-
-const REASON_TEXT: Record<LiveReason, string> = {
-  not_in_scanner: "Program không có trong dữ liệu Scanner: đọc trực tiếp từ chain.",
-  stale_snapshot: "Dữ liệu Scanner cũ hơn 24 giờ: đọc lại authority từ chain.",
-  no_snapshot: "Chưa có dữ liệu Scanner: đọc trực tiếp từ chain.",
+export const metadata: Metadata = {
+  title: "Shorline: lose a key, keep your program",
+  description:
+    "Shorline builds Authority Guard, which puts a time lock and post-quantum Falcon-512 guardians in front of upgrade and mint authorities on Solana.",
 };
 
-function Tier({ tier }: { tier: string | null }) {
-  const label = tier ?? "Chưa xác định";
-  return <span className={`tier ${TIER_CLASS[label] ?? "tier-grey"}`}>{label}</span>;
-}
+const TOOLS = [
+  { name: "Shorline Console", body: "Create a Guard, move authorities into it and recover from an incident, all in the browser.", href: "/guard/new", link: "Open the Console" },
+  { name: "Guard Watcher", body: "Watches your Guard and alerts you on Telegram or Discord, so guardians can stop a bad proposal in time.", href: `${REPO}/tree/main/watcher`, link: "View the Watcher code" },
+  { name: "Scanner", body: "Scans Solana programs to show which key holds which authority. Still in progress.", href: "/lookup", link: "Look up a program" },
+  { name: "MCP gateway", body: "Lets an AI agent check a program’s risk before interacting with it. A prototype that runs on your machine.", href: `${REPO}/tree/main/mcp`, link: "View the MCP code" },
+];
 
-function usd(value: number | null) {
-  return value === null ? "—" : value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-}
-
-function ScannerCard({ record }: { record: ProgramRisk }) {
+export default function LandingPage() {
   return (
-    <section className="card">
-      <h2>Theo Scanner</h2>
-      <dl>
-        <dt>Dự án</dt>
-        <dd>{record.evidence.project ?? "Chưa gán nhãn"}</dd>
-        <dt>Hạng rủi ro</dt>
-        <dd>
-          {record.assessment_status === "revoked" ? <span className="tier tier-green">Đã khoá vĩnh viễn</span> : <Tier tier={record.tier} />}
-        </dd>
-        <dt>Rủi ro (V · k_pq · k_active)</dt>
-        <dd>{usd(record.risk)}</dd>
-        <dt>Giá trị V</dt>
-        <dd>{usd(record.v)}</dd>
-        <dt>Khoá giữ quyền nâng cấp</dt>
-        <dd>{record.key ? <code>{record.key}</code> : "Không ai (đã khoá)"}</dd>
-        <dt>Cấu trúc khoá</dt>
-        <dd>{record.structure ?? "—"}</dd>
-        {record.assessment_status === "insufficient_data" && (
-          <>
-            <dt>Thiếu dữ liệu</dt>
-            <dd>{record.missing_reasons.join(", ")}</dd>
-          </>
-        )}
-      </dl>
-    </section>
-  );
-}
+    <div className="landing">
+      <section className="intro">
+        <div className="intro-text">
+          <h1>
+            <span>Lose a key.</span> <span>Keep your program.</span>
+          </h1>
+          <p className="lede">
+            Shorline’s Authority Guard stands in front of your upgrade and mint authorities on Solana. Orders have to wait, and guardians with post-quantum Falcon-512 keys can stop them.
+          </p>
+          <div className="cta">
+            <Link className="button" href="/drill">
+              Try it on devnet
+            </Link>
+            <a className="button button-white" href={REPO} target="_blank" rel="noreferrer">
+              Read the code
+            </a>
+          </div>
+          <p className="meta">Running on devnet. Not audited yet.</p>
+        </div>
+        <Assault />
+      </section>
 
-function LiveCard({ live, reason }: { live: LiveAuthority; reason: LiveReason | null }) {
-  return (
-    <section className="card">
-      <h2>Trên chain (đọc trực tiếp)</h2>
-      {reason && <p className="meta">{REASON_TEXT[reason]}</p>}
-      <dl>
-        {live.kind === "not_found" && (
-          <>
-            <dt>Kết quả</dt>
-            <dd>Không có account ở địa chỉ này.</dd>
-          </>
-        )}
-        {live.kind === "program_upgradeable" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Program nâng cấp được (loader v3)</dd>
-            <dt>Upgrade authority</dt>
-            <dd>{live.upgradeAuthority ? <code>{live.upgradeAuthority}</code> : "Không ai (đã khoá vĩnh viễn)"}</dd>
-            <dt>Nâng cấp lần cuối ở slot</dt>
-            <dd>{live.lastDeploySlot.toString()}</dd>
-          </>
-        )}
-        {live.kind === "program_upgradeable_missing_data" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Program loader v3 nhưng không đọc được ProgramData</dd>
-          </>
-        )}
-        {live.kind === "program_immutable" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Program không nâng cấp được (loader cũ)</dd>
-          </>
-        )}
-        {live.kind === "mint" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Mint {live.tokenProgram.startsWith("Tokenz") ? "Token-2022" : "SPL Token"}</dd>
-            <dt>Mint authority</dt>
-            <dd>{live.mintAuthority ? <code>{live.mintAuthority}</code> : "Không ai"}</dd>
-            <dt>Freeze authority</dt>
-            <dd>{live.freezeAuthority ? <code>{live.freezeAuthority}</code> : "Không ai"}</dd>
-            {live.permanentDelegate && (
-              <>
-                <dt>Permanent delegate</dt>
-                <dd>
-                  <code>{live.permanentDelegate}</code>
-                </dd>
-              </>
-            )}
-          </>
-        )}
-        {live.kind === "other" && (
-          <>
-            <dt>Loại</dt>
-            <dd>
-              Account thường, chủ sở hữu <code>{live.owner}</code>
-            </dd>
-          </>
-        )}
-      </dl>
-    </section>
-  );
-}
-
-export default function LookupPage() {
-  const meter = useMemo(() => new CreditMeter({ name: "lookup", budget: DEFAULT_BUDGET }), []);
-  const rpc = useMemo(() => createCountedRpc(LOOKUP_RPC_URL, meter), [meter]);
-  const [snapshot, setSnapshot] = useState<SnapshotResult | null>(null);
-  const [query, setQuery] = useState("");
-  const [result, setResult] = useState<LookupResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [usage, setUsage] = useState<Usage | null>(null);
-
-  useEffect(() => {
-    loadSnapshot().then(setSnapshot);
-    setUsage(meter.usage());
-  }, [meter]);
-
-  async function run(value: string) {
-    if (!snapshot) return;
-    setBusy(true);
-    setError(null);
-    try {
-      setResult(await lookup(value, snapshot, rpc));
-    } catch (e) {
-      setResult(null);
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setUsage(meter.usage());
-      setBusy(false);
-    }
-  }
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    void run(query);
-  }
-
-  const at = snapshot?.status === "ready" ? capturedAt(snapshot.data) : null;
-
-  return (
-    <>
-      <h1>Tra cứu rủi ro lượng tử</h1>
-      <p className="lede">Nhập địa chỉ program, mint, hoặc tên dự án.</p>
-      <form className="search" onSubmit={onSubmit}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ví dụ: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 hoặc Raydium"
-          aria-label="Địa chỉ hoặc tên dự án"
-        />
-        <button type="submit" disabled={busy || !snapshot || !query.trim()}>
-          {busy ? "Đang tra…" : "Tra cứu"}
-        </button>
-      </form>
-      <p className="meta">
-        {snapshot === null && "Đang tải dữ liệu Scanner…"}
-        {snapshot?.status === "ready" &&
-          `Dữ liệu Scanner: ${Object.keys(snapshot.data.programs).length} program, chụp ${at ? at.toLocaleString("vi-VN") : "không rõ thời điểm"}${snapshot.data.snapshot.slot ? `, slot ${snapshot.data.snapshot.slot}` : ""}.`}
-        {snapshot?.status === "missing_snapshot" && "Chưa có dữ liệu Scanner: chỉ đọc trực tiếp từ chain."}
-        {snapshot?.status === "invalid_snapshot" && "File dữ liệu Scanner bị lỗi: chỉ đọc trực tiếp từ chain."}
-      </p>
-
-      {error && <div className="notice notice-error">{error}</div>}
-
-      {result?.kind === "address" && (
-        <>
-          {result.authorityChanged && (
-            <div className="notice notice-warn">Upgrade authority trên chain khác với dữ liệu Scanner: quyền đã đổi sau lần quét.</div>
-          )}
-          {result.scanner && <ScannerCard record={result.scanner} />}
-          {result.live && <LiveCard live={result.live} reason={result.liveReason} />}
-        </>
-      )}
-
-      {result?.kind === "project" && (
-        <section className="card">
-          <h2>Kết quả theo tên dự án “{result.query}”</h2>
-          {result.matches.length === 0 ? (
-            <p className="meta">Không có dự án nào khớp trong dữ liệu Scanner.</p>
-          ) : (
-            <ul className="matches">
-              {result.matches.map(({ programId, record }) => (
-                <li key={programId}>
-                  <button
-                    className="link"
-                    type="button"
-                    onClick={() => {
-                      setQuery(programId);
-                      void run(programId);
-                    }}
-                  >
-                    {record.evidence.project} · <code>{programId}</code>
-                  </button>
-                  <Tier tier={record.assessment_status === "revoked" ? "Thấp" : record.tier} />
-                </li>
-              ))}
+      <section id="problem">
+        <h2>Whoever holds the key owns the program</h2>
+        <p className="lede">
+          The upgrade authority can replace all of a program’s code. The mint authority can create new tokens. When a single wallet holds them, one signature is enough.
+        </p>
+        <div className="versus">
+          <div>
+            <h3>A single wallet leaks its key</h3>
+            <ul>
+              <li>The attacker signs one transaction and takes over immediately.</li>
+              <li>There is no time to notice or react.</li>
+              <li>The wallet’s Ed25519 key would not withstand a powerful enough quantum computer.</li>
             </ul>
-          )}
-        </section>
-      )}
+          </div>
+          <div className="versus-guard">
+            <h3>With Authority Guard</h3>
+            <ul>
+              <li>Orders from the leaked key have to wait, at least 24 hours in the production build.</li>
+              <li>A single guardian can trigger a lockdown and stop them.</li>
+              <li>Guardians can sign with Falcon-512, a signature scheme designed to resist quantum computers.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
-      {usage && (
-        <footer className="usage">
-          RPC tra cứu: {LOOKUP_RPC_URL} · đã dùng {usage.used}/{usage.limit} credit tháng {usage.month} (dừng ở 80% của {usage.budget}).
-        </footer>
-      )}
-    </>
+      <section id="recording">
+        <h2>An attack, stopped and undone in 93 seconds</h2>
+        <p className="lede">
+          A recording of our devnet drill on December 30, 2026, run with a Phantom wallet. The devnet time lock is 60 seconds, and the guardian uses a public demo key.
+        </p>
+        <Replay />
+      </section>
+
+      <section id="how-it-works">
+        <h2>From a single wallet to a Guard</h2>
+        <ol className="steps">
+          <li>
+            <h3>Choose guardians</h3>
+            <p>Up to five, each with a Falcon-512 key or a regular wallet. You set the number of votes and the delay.</p>
+          </li>
+          <li>
+            <h3>Move your authority in</h3>
+            <p>Transfer it from a wallet, or create a proposal from your existing Squads vault. The Guard checks that it really holds the authority.</p>
+          </li>
+          <li>
+            <h3>Ship upgrades</h3>
+            <p>The operator proposes, waits out the time lock, then executes. For an urgent fix, every guardian approves and it runs right away.</p>
+          </li>
+          <li>
+            <h3>Stop and recover</h3>
+            <p>If a proposal looks wrong, one guardian locks the Guard. With enough votes, guardians reopen it with a new operator key.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="cost" className="cost">
+        <div>
+          <h2>Post-quantum signatures, same base fee</h2>
+          <p className="lede">
+            Falcon-512 signatures are verified on chain. Each guardian action fits in one transaction and uses less than 14% of the compute limit.
+          </p>
+          <a href={`${REPO}/blob/main/specs/authority-guard/cost-report.md`} target="_blank" rel="noreferrer">
+            See how we measured it (in Vietnamese)
+          </a>
+        </div>
+        <table>
+          <caption>One guardian action</caption>
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">Ed25519</th>
+              <th scope="col">Falcon-512</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Compute</th>
+              <td>2K–9K CU</td>
+              <td>169K–189K CU</td>
+            </tr>
+            <tr>
+              <th scope="row">Transaction size</th>
+              <td>211–343 bytes</td>
+              <td>1,069–1,202 bytes</td>
+            </tr>
+            <tr>
+              <th scope="row">Base fee</th>
+              <td>0.000005 SOL</td>
+              <td>0.000005 SOL</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="tools">
+        <h2>Tools around the Guard</h2>
+        <ul className="tools">
+          {TOOLS.map((tool) => (
+            <li key={tool.name}>
+              <h3>{tool.name}</h3>
+              <p>{tool.body}</p>
+              {tool.href.startsWith("/") ? (
+                <Link href={tool.href}>{tool.link}</Link>
+              ) : (
+                <a href={tool.href} target="_blank" rel="noreferrer">
+                  {tool.link}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="limits">
+        <h2>What to know before you rely on it</h2>
+        <dl className="limits">
+          <div>
+            <dt>Not audited</dt>
+            <dd>The Guard only runs on devnet. Don’t give it real authorities yet.</dd>
+          </div>
+          <div>
+            <dt>Guardians must be trustworthy</dt>
+            <dd>With enough votes, guardians can move the authority elsewhere. Choose people who are independent of each other.</dd>
+          </div>
+          <div>
+            <dt>It depends on Vector</dt>
+            <dd>Falcon signatures are checked by Blueshift’s programs, which Blueshift can upgrade.</dd>
+          </div>
+        </dl>
+        <p>
+          <a href={`${REPO}/blob/main/specs/authority-guard/security-review.md`} target="_blank" rel="noreferrer">
+            Read our security review (in Vietnamese)
+          </a>
+        </p>
+      </section>
+
+      <section className="closing">
+        <h2>Attack a Guard yourself</h2>
+        <p>Play the attacker, then the guardian. You need a Solana wallet set to devnet and a little devnet SOL.</p>
+        <Link className="button button-white" href="/drill">
+          Start the drill
+        </Link>
+      </section>
+
+      <footer className="foot">
+        <strong>Shorline</strong>
+        <a href={REPO} target="_blank" rel="noreferrer">
+          GitHub
+        </a>
+        <a href={`https://explorer.solana.com/address/${PROGRAM}?cluster=devnet`} target="_blank" rel="noreferrer">
+          Program on devnet
+        </a>
+        <a href={`${REPO}/blob/main/specs/authority-guard/recovery.md`} target="_blank" rel="noreferrer">
+          Recovery process (in Vietnamese)
+        </a>
+      </footer>
+    </div>
   );
 }

@@ -27,7 +27,7 @@ const AUTHORITY_LABEL: Record<TokenAuthority, string> = {
   [TokenAuthority.MintTokens]: "mint authority",
   [TokenAuthority.FreezeAccount]: "freeze authority",
   [TokenAuthority.PermanentDelegate]: "permanent delegate",
-  [TokenAuthority.CloseMint]: "close authority (đóng mint)",
+  [TokenAuthority.CloseMint]: "close authority (closes the mint)",
   [TokenAuthority.TransferFeeConfig]: "transfer fee config authority",
   [TokenAuthority.WithheldWithdraw]: "withdraw withheld authority",
   [TokenAuthority.InterestRate]: "interest rate authority",
@@ -77,20 +77,20 @@ export function checkEligibility(
   wallet: Address | null,
   authorityType: TokenAuthority = TokenAuthority.MintTokens,
 ): Eligibility {
-  if (!wallet) return { ok: false, reason: "Chưa kết nối ví." };
+  if (!wallet) return { ok: false, reason: "No wallet is connected." };
   switch (live.kind) {
     case "program_upgradeable": {
-      if (!live.upgradeAuthority) return { ok: false, reason: "Program đã khoá vĩnh viễn: không còn quyền để bảo vệ." };
+      if (!live.upgradeAuthority) return { ok: false, reason: "This program is locked for good: there is no authority left to protect." };
       if (live.upgradeAuthority !== wallet) {
-        return { ok: false, reason: `Ví đang kết nối không phải upgrade authority (${live.upgradeAuthority}).` };
+        return { ok: false, reason: `The connected wallet is not the upgrade authority (${live.upgradeAuthority}).` };
       }
       return { ok: true, target: { kind: "program", address: live.address }, current: wallet };
     }
     case "mint": {
       const holder = mintHolder(live, authorityType);
       const label = authorityLabel(authorityType);
-      if (!holder) return { ok: false, reason: `Mint không có ${label}: không có gì để bảo vệ.` };
-      if (holder !== wallet) return { ok: false, reason: `Ví đang kết nối không phải ${label} (${holder}).` };
+      if (!holder) return { ok: false, reason: `This mint has no ${label}: there is nothing to protect.` };
+      if (holder !== wallet) return { ok: false, reason: `The connected wallet is not the ${label} (${holder}).` };
       return {
         ok: true,
         target: { kind: "mint", address: live.address, tokenProgram: live.tokenProgram, authorityType },
@@ -98,11 +98,11 @@ export function checkEligibility(
       };
     }
     case "program_immutable":
-      return { ok: false, reason: "Program dùng loader cũ, không nâng cấp được: không có quyền để chuyển." };
+      return { ok: false, reason: "This program uses an old loader and can’t be upgraded: there is no authority to move." };
     case "not_found":
-      return { ok: false, reason: "Không có account ở địa chỉ này." };
+      return { ok: false, reason: "There is no account at this address." };
     default:
-      return { ok: false, reason: "Địa chỉ này không phải program nâng cấp được hay mint." };
+      return { ok: false, reason: "This address is not an upgradeable program or a mint." };
   }
 }
 
@@ -117,14 +117,14 @@ export function mintGaps(live: LiveAuthority, authorityType: TokenAuthority, aut
     if (kind === authorityType) continue;
     const holder = mintHolder(live, kind);
     if (holder && holder !== authorityPda) {
-      gaps.push(`${authorityLabel(kind)} vẫn do ${holder} giữ. Bảo vệ quyền này bằng một lần chuyển nữa.`);
+      gaps.push(`${authorityLabel(kind)} is still held by ${holder}. Protect it with another transfer.`);
     }
   }
   for (const other of live.otherAuthorities) {
     if (other.holder === authorityPda || other.authority === authorityType) continue;
     gaps.push(other.authority === undefined
-      ? `Guard chưa giữ được quyền ${other.label} (${other.extension}); quyền này vẫn do ${other.holder} giữ.`
-      : `${authorityLabel(other.authority)} (${other.label}) vẫn do ${other.holder} giữ. Bảo vệ quyền này bằng một lần chuyển nữa.`);
+      ? `The Guard can’t hold the authority to ${other.label} (${other.extension}) yet; it is still held by ${other.holder}.`
+      : `${authorityLabel(other.authority)} (can ${other.label}) is still held by ${other.holder}. Protect it with another transfer.`);
   }
   return gaps;
 }
@@ -144,8 +144,8 @@ export type ChangeRow = { field: string; before: string; after: string };
 export function beforeAfter(target: ProtectTarget, current: Address, guard: Address, authorityPda: Address): ChangeRow[] {
   const field = target.kind === "program" ? "Upgrade authority" : authorityLabel(target.authorityType);
   return [
-    { field, before: `${current} (ví của bạn, Ed25519)`, after: `${authorityPda} (Authority PDA của Guard)` },
-    { field: "Ai đổi được về sau", before: "Riêng ví này, ngay lập tức", after: `Operator sau time lock; guardian huỷ/lockdown được (Guard ${guard})` },
+    { field, before: `${current} (your wallet, Ed25519)`, after: `${authorityPda} (the Guard’s Authority PDA)` },
+    { field: "Who can change it later", before: "This wallet alone, immediately", after: `The operator, after the time lock; guardians can cancel or lock down (Guard ${guard})` },
   ];
 }
 
@@ -165,6 +165,10 @@ export async function verifyProtected(rpc: CountedRpc, target: ProtectTarget, au
 export function explorerUrl(address: string, cluster = process.env.NEXT_PUBLIC_CLUSTER || "devnet"): string {
   const suffix = cluster === "mainnet-beta" ? "" : `?cluster=${cluster}`;
   return `https://explorer.solana.com/address/${address}${suffix}`;
+}
+
+export function explorerTxUrl(signature: string, cluster = process.env.NEXT_PUBLIC_CLUSTER || "devnet"): string {
+  return explorerUrl(signature, cluster).replace("/address/", "/tx/");
 }
 
 /** Đọc một Guard (1 credit); kiểm owner là program Authority Guard và discriminator đúng. */

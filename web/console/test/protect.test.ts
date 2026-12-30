@@ -43,7 +43,7 @@ describe("AC3: chỉ authority hiện tại mới chuyển quyền được", ()
     if (!r.ok) expect(r.reason).toContain(OTHER);
   });
   it("chưa kết nối ví", () => {
-    expect(checkEligibility(program(WALLET), null)).toEqual({ ok: false, reason: "Chưa kết nối ví." });
+    expect(checkEligibility(program(WALLET), null)).toEqual({ ok: false, reason: "No wallet is connected." });
   });
   it("program đã khoá vĩnh viễn", () => {
     expect(checkEligibility(program(null), WALLET).ok).toBe(false);
@@ -106,17 +106,17 @@ describe("G7: quyền của mint còn nằm ngoài Guard", () => {
     const live = {
       ...(mintLive(WALLET, OTHER, PDA) as Extract<LiveAuthority, { kind: "mint" }>),
       otherAuthorities: [
-        { extension: "MintCloseAuthority", label: "đóng mint", holder: WALLET, authority: TokenAuthority.CloseMint },
-        { extension: "PausableConfig", label: "tạm dừng", holder: PDA, authority: TokenAuthority.Pause },
-        { extension: "TokenMetadata", label: "đổi tên", holder: OTHER },
+        { extension: "MintCloseAuthority", label: "close the mint", holder: WALLET, authority: TokenAuthority.CloseMint },
+        { extension: "PausableConfig", label: "pause all transfers", holder: PDA, authority: TokenAuthority.Pause },
+        { extension: "TokenMetadata", label: "change the name", holder: OTHER },
       ],
     };
     const gaps = mintGaps(live, TokenAuthority.MintTokens, PDA);
     expect(gaps).toHaveLength(3);
-    expect(gaps[0]).toContain(`freeze authority vẫn do ${OTHER}`);
+    expect(gaps[0]).toContain(`freeze authority is still held by ${OTHER}`);
     // Quyền Guard giữ được: nhắc chuyển thêm. Quyền Guard chưa giữ được: nói rõ.
-    expect(gaps[1]).toMatch(/close authority .* Bảo vệ quyền này/);
-    expect(gaps[2]).toMatch(/Guard chưa giữ được .*TokenMetadata/);
+    expect(gaps[1]).toMatch(/close authority .* Protect it with another transfer/);
+    expect(gaps[2]).toMatch(/The Guard can’t hold .*TokenMetadata/);
     // permanent delegate và pause đã ở PDA: không báo.
     expect(gaps.join(" ")).not.toContain("pause");
     // Đang chuyển chính quyền đóng mint thì không nhắc lại quyền đó.
@@ -126,12 +126,12 @@ describe("G7: quyền của mint còn nằm ngoài Guard", () => {
   it("chuyển được quyền đóng mint của Token-2022 (đọc từ extension)", () => {
     const live = {
       ...(mintLive(null, null, OTHER) as Extract<LiveAuthority, { kind: "mint" }>),
-      otherAuthorities: [{ extension: "MintCloseAuthority", label: "đóng mint", holder: WALLET, authority: TokenAuthority.CloseMint }],
+      otherAuthorities: [{ extension: "MintCloseAuthority", label: "close the mint", holder: WALLET, authority: TokenAuthority.CloseMint }],
     };
     expect(checkEligibility(live, WALLET, TokenAuthority.CloseMint)).toMatchObject({
       ok: true, target: { kind: "mint", authorityType: TokenAuthority.CloseMint },
     });
-    expect(checkEligibility(live, WALLET, TokenAuthority.Pause)).toEqual({ ok: false, reason: "Mint không có pause authority: không có gì để bảo vệ." });
+    expect(checkEligibility(live, WALLET, TokenAuthority.Pause)).toEqual({ ok: false, reason: "This mint has no pause authority: there is nothing to protect." });
   });
 
   it("program thì không có gì để báo", () => {

@@ -56,7 +56,7 @@ function WalletButton({ wallet }: { wallet: UiWallet }) {
         setAccount(accounts.find((a) => a.chains.includes(CHAIN)) ?? accounts[0] ?? null);
       }}
     >
-      {connecting ? "Đang kết nối…" : wallet.name}
+      {connecting ? "Connecting…" : wallet.name}
     </button>
   );
 }
@@ -66,13 +66,13 @@ function Disconnect({ wallet }: { wallet: UiWallet }) {
   const [, disconnect] = useDisconnect(wallet);
   return (
     <button type="button" className="link" onClick={() => disconnect().finally(() => setAccount(null))}>
-      Ngắt kết nối
+      Disconnect
     </button>
   );
 }
 
 export function WalletBar() {
-  const wallets = useWallets().filter((w) => w.chains.some((c) => c.startsWith("solana:")));
+  const wallets = useWallets().filter((w) => w.chains.includes(CHAIN));
   const { account } = useContext(WalletContext);
   if (account) {
     const owner = wallets.find((w) => w.accounts.some((a) => a.address === account.address));
@@ -83,7 +83,7 @@ export function WalletBar() {
       </span>
     );
   }
-  if (wallets.length === 0) return <span className="meta">Chưa thấy ví Solana nào (Phantom, Solflare, Backpack…)</span>;
+  if (wallets.length === 0) return <span className="meta">No {CHAIN.slice(7)} wallet found</span>;
   return (
     <span className="wallet">
       {wallets.map((w) => (

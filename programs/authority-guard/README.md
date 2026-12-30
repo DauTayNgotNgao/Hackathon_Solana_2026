@@ -22,13 +22,13 @@ mình tạo, để một khoá guardian bị lộ không chặn được việc 
 
 ## Devnet
 
-Deploy ngày 28/12/2026, theo yêu cầu của Hưng.
+Deploy ngày 28/12/2026.
 
 | | |
 |---|---|
 | Program ID | `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf` |
 | ProgramData | `9Ys64LamQXKgNGUAViqRx8yD1qzG72e1EEjCkepQGyJQ` |
-| Upgrade authority | `3dXBR9b1Xdaq7SDMf9fEk9JX7BJUbLeJDmjUxAYCuAY2` (ví deployer devnet trong WSL của Hưng) |
+| Upgrade authority | `3dXBR9b1Xdaq7SDMf9fEk9JX7BJUbLeJDmjUxAYCuAY2` (ví deployer devnet của nhóm) |
 | Slot | 538092216 |
 | Giao dịch | `39UN7dh62QCu4qWE4bmjmmarTtSJpgsBq28uKs7ey8nEwCFhyLE9Gy7eSjYicfUmkiwTe567322QrVRty6qobdoT` |
 | Bản build | `--features devnet` (operator_delay tối thiểu 60 giây), commit `7fc7a49`, SHA-256 `d8340040e774669a785b9b80e0dae9ad5a7165c4c3fd16ab3c11e951d14fcba9` |
@@ -37,7 +37,7 @@ Deploy ngày 28/12/2026, theo yêu cầu của Hưng.
 - Upgrade authority là một ví đơn. Theo spec (G3), nên chuyển sang multisig của nhóm; lâu dài khoá bất biến sau audit.
 - Nâng cấp: `cargo build-sbf --features devnet`, rồi `solana program deploy <so> --program-id target/deploy/authority_guard-keypair.json -k <ví upgrade authority> -u devnet`.
 - Kiểm tra: `solana program show AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf -u devnet`.
-- Chưa có giao dịch thật nào gọi Guard trên devnet (chưa init Guard nào).
+- Đã diễn tập trọn vòng lộ khoá, lockdown và phục hồi trên devnet, có link giao dịch: `specs/authority-guard/recovery.md`.
 
 Account cho CPI truyền qua `remaining_accounts` của `execute`, ví dụ `UpgradeProgram` cần program, programdata,
 buffer, spill, sysvar rent, sysvar clock và loader v3. `propose` một `UpgradeProgram` cần truyền buffer, và buffer

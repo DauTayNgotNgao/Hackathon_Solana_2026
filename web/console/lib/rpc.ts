@@ -60,7 +60,7 @@ export class CreditBudgetError extends Error {
     readonly budget: number,
   ) {
     super(
-      `Đã dùng ${used}/${budget} credit của ${endpoint}; dừng ở ${Math.round(STOP_RATIO * 100)}% theo quy định chi phí.`,
+      `Used ${used}/${budget} credits on ${endpoint}; requests stop at ${Math.round(STOP_RATIO * 100)}% to stay within budget.`,
     );
     this.name = "CreditBudgetError";
   }
@@ -68,7 +68,7 @@ export class CreditBudgetError extends Error {
 
 export class BlockedMethodError extends Error {
   constructor(readonly method: string) {
-    super(`Không được gọi ${method}: dùng getProgramAccountsV2 hoặc getMultipleAccounts.`);
+    super(`${method} is not allowed: use getProgramAccountsV2 or getMultipleAccounts.`);
     this.name = "BlockedMethodError";
   }
 }
@@ -91,7 +91,7 @@ export class CreditMeter {
   private readonly now: () => Date;
 
   constructor(options: MeterOptions) {
-    if (!(options.budget > 0)) throw new Error("budget phải > 0");
+    if (!(options.budget > 0)) throw new Error("budget must be > 0");
     this.name = options.name;
     this.budget = options.budget;
     this.store = options.store ?? defaultStore();
@@ -130,7 +130,7 @@ export function countedTransport(inner: RpcTransport, meter: CreditMeter): RpcTr
   return (async (config: Parameters<RpcTransport>[0]) => {
     const payloads = Array.isArray(config.payload) ? config.payload : [config.payload];
     for (const payload of payloads) {
-      if (!isJsonRpcPayload(payload)) throw new Error("payload không phải JSON-RPC");
+      if (!isJsonRpcPayload(payload)) throw new Error("payload is not JSON-RPC");
       meter.charge(payload.method);
     }
     return inner(config);
@@ -144,7 +144,8 @@ export function createCountedRpc(url: string, meter: CreditMeter, transport?: Rp
 
 export type CountedRpc = ReturnType<typeof createCountedRpc>;
 
-export const LOOKUP_RPC_URL = process.env.NEXT_PUBLIC_LOOKUP_RPC || "https://api.mainnet-beta.solana.com";
+/** api.mainnet-beta.solana.com trả 403 cho mọi yêu cầu có header Origin, tức là từ trình duyệt. */
+export const LOOKUP_RPC_URL = process.env.NEXT_PUBLIC_LOOKUP_RPC || "https://solana-rpc.publicnode.com";
 export const ACTION_RPC_URL = process.env.NEXT_PUBLIC_ACTION_RPC || "https://api.devnet.solana.com";
 
 /** RPC công khai không tính credit nhưng giới hạn tốc độ; vẫn đặt trần để một phiên không gọi vô hạn. */
@@ -153,7 +154,7 @@ export const DEFAULT_BUDGET = Number(process.env.NEXT_PUBLIC_RPC_BUDGET || 2_000
 /** Từ chối URL có api-key: trang tĩnh sẽ lộ key cho mọi người xem. */
 export function assertNoApiKey(url: string): string {
   if (/api[-_]?key=/i.test(url)) {
-    throw new Error("URL RPC có api-key: không đưa key ra trình duyệt (web/console/CLAUDE.md).");
+    throw new Error("The RPC URL contains an api-key: keys must not reach the browser (web/console/CLAUDE.md).");
   }
   return url;
 }

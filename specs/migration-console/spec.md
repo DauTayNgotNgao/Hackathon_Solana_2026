@@ -1,6 +1,6 @@
 # Migration Console: đặc tả (spec)
 
-Trạng thái: bản nháp v0.1, ngày 13/12/2026. Người phụ trách: Hưng.
+Trạng thái: đã làm xong, chạy trên devnet, chưa audit (cập nhật 30/12/2026; bản đầu 13/12/2026). Người phụ trách: Hưng.
 Phụ thuộc: kết quả Scanner (Phần 1) và program Authority Guard.
 
 ## 1. Vấn đề

@@ -32,7 +32,7 @@ export function findSecretField(value: unknown, path = ""): string | null {
 }
 
 export function hexToBytes(hex: string): Uint8Array {
-  if (!/^([0-9a-f]{2})*$/i.test(hex)) throw new Error("Chuỗi hex không hợp lệ.");
+  if (!/^([0-9a-f]{2})*$/i.test(hex)) throw new Error("Invalid hex string.");
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
   return out;
@@ -40,14 +40,14 @@ export function hexToBytes(hex: string): Uint8Array {
 
 /** Khoá Vector của một guardian Falcon-512: chữ ký nén, đệm tới 666 byte. */
 export function falconVectorKey(identity: Uint8Array) {
-  if (identity.length !== FALCON_IDENTITY_LEN) throw new Error(`Identity Falcon-512 phải dài ${FALCON_IDENTITY_LEN} byte.`);
+  if (identity.length !== FALCON_IDENTITY_LEN) throw new Error(`A Falcon-512 identity must be ${FALCON_IDENTITY_LEN} bytes.`);
   return verifierKey({
     verifier: new PublicKey(FALCON_VERIFIER),
     identity,
     signatureLength: FALCON_SIGNATURE_LEN,
     encode: (_update, signature) => {
       if (signature.length <= 41 || signature.length > FALCON_SIGNATURE_LEN || signature[0] !== 0x39) {
-        throw new Error("Không phải chữ ký Falcon-512 dạng nén.");
+        throw new Error("Not a compressed Falcon-512 signature.");
       }
       const padded = new Uint8Array(FALCON_SIGNATURE_LEN);
       padded.set(signature);
@@ -71,21 +71,21 @@ export function parseGuardianPub(text: string): GuardianPub {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error("File không phải JSON.");
+    throw new Error("The file is not JSON.");
   }
-  if (typeof data !== "object" || data === null || Array.isArray(data)) throw new Error("File không đúng định dạng pub.json.");
+  if (typeof data !== "object" || data === null || Array.isArray(data)) throw new Error("The file is not in pub.json format.");
   const o = data as Record<string, unknown>;
   const leaked = findSecretField(o);
-  if (leaked) throw new Error(`File có trường "${leaked}": có vẻ là khoá riêng. Không dán khoá riêng vào Console.`);
-  if (o.scheme !== "falcon512") throw new Error("Chỉ hỗ trợ guardian Falcon-512 (scheme = falcon512).");
-  if (o.verifier !== FALCON_VERIFIER) throw new Error("Verifier không phải Falcon-512 của Vector (Fa1con512…).");
+  if (leaked) throw new Error(`The file has a "${leaked}" field, which looks like a private key. Never put a private key into the Console.`);
+  if (o.scheme !== "falcon512") throw new Error("Only Falcon-512 guardians are supported (scheme = falcon512).");
+  if (o.verifier !== FALCON_VERIFIER) throw new Error("The verifier is not Vector’s Falcon-512 (Fa1con512…).");
   if (typeof o.identity_hex !== "string" || typeof o.vector_address !== "string") {
-    throw new Error("Thiếu identity_hex hoặc vector_address.");
+    throw new Error("identity_hex or vector_address is missing.");
   }
   const identity = hexToBytes(o.identity_hex);
   const computed = falconVectorAddress(identity);
   if (computed !== o.vector_address) {
-    throw new Error(`Địa chỉ Vector không khớp: file ghi ${o.vector_address}, tính từ identity ra ${computed}.`);
+    throw new Error(`The Vector address does not match: the file says ${o.vector_address}, but the identity gives ${computed}.`);
   }
   return { name: typeof o.name === "string" ? o.name : "guardian", identity, vectorAddress: computed };
 }

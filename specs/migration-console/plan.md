@@ -37,7 +37,7 @@ File chỉ có dữ liệu công khai on-chain và nhãn dự án.
 
 ## 4a. RPC và đếm credit
 
-- Hai endpoint: `NEXT_PUBLIC_LOOKUP_RPC` (mặc định `https://api.mainnet-beta.solana.com`, chỉ đọc, vì dữ liệu Scanner
+- Hai endpoint: `NEXT_PUBLIC_LOOKUP_RPC` (mặc định `https://solana-rpc.publicnode.com`, vì `api.mainnet-beta.solana.com` từ chối trình duyệt, chỉ đọc, vì dữ liệu Scanner
   là mainnet) và `NEXT_PUBLIC_ACTION_RPC` (mặc định devnet công khai, cho mọi giao dịch Guard).
 - Trang tĩnh chạy trong trình duyệt nên không có chỗ giấu API key: Console không dùng URL Helius có key.
 - `lib/rpc.ts` đếm mọi lời gọi theo bảng giá credit của Helius (thường 1; `getProgramAccounts` 10, bị chặn;

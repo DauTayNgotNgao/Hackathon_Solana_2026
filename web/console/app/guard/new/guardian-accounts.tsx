@@ -15,10 +15,10 @@ import { WithSigner, useWalletSupportsV1 } from "../../wallet";
 type Row = GuardianPub & { status: VectorAccountStatus | "unknown" };
 
 const STATUS_LABEL: Record<Row["status"], string> = {
-  unknown: "chưa kiểm tra",
-  missing: "chưa có trên mạng",
-  ready: "đã có",
-  foreign: "địa chỉ đã bị tài khoản khác dùng",
+  unknown: "not checked",
+  missing: "not on this network",
+  ready: "ready",
+  foreign: "address is used by another account",
 };
 
 export function GuardianAccounts({
@@ -71,11 +71,11 @@ export function GuardianAccounts({
     setBusy(true);
     setErrors([]);
     try {
-      setStatus(`Mời ký trong ví (tạo tài khoản Vector của ${row.name}, giao dịch v1)…`);
+      setStatus(`Sign in your wallet (creating the Vector account for ${row.name}, v1 transaction)…`);
       const signature = await sendWithWallet(rpc, signer, buildVectorInitialize(row.identity, signer.address), 1);
-      setStatus("Đang chờ xác nhận…");
+      setStatus("Waiting for confirmation…");
       const result = await waitForConfirmation(rpc, signature);
-      if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
+      if (result !== "confirmed") throw new Error(result === "failed" ? "The transaction failed." : "Timed out waiting for confirmation.");
       const [fresh] = await readVectorAccounts(rpc, [row.vectorAddress]);
       setRows((all) => all.map((r) => (r.vectorAddress === row.vectorAddress ? { ...r, status: fresh } : r)));
       setStatus(null);
@@ -89,12 +89,11 @@ export function GuardianAccounts({
 
   return (
     <section className="card">
-      <h2>Tài khoản Vector của guardian</h2>
+      <h2>Guardian Vector accounts</h2>
       <p className="meta">
-        Chọn file <code>&lt;tên&gt;.pub.json</code> do <code>falcon-keygen</code> in ra (chỉ phần công khai). Console tính lại
-        địa chỉ Vector từ khoá công khai và tạo tài khoản nếu mạng chưa có. Ví của cậu trả phí; guardian không cần ký.
+        Choose the <code>&lt;name&gt;.pub.json</code> files from <code>falcon-keygen</code> (public part only). The Console derives each Vector address from the public key and creates the account if it does not exist yet. Your wallet pays; guardians don’t need to sign.
       </p>
-      <label htmlFor="pubfiles">File công khai của guardian</label>
+      <label htmlFor="pubfiles">Guardian public files</label>
       <input id="pubfiles" type="file" accept=".json,application/json" multiple onChange={(e) => void load(e.target.files)} />
 
       {rows.length > 0 && (
@@ -107,10 +106,10 @@ export function GuardianAccounts({
                   {(signer) =>
                     canSendV1 ? (
                       <button type="button" className="link" disabled={busy} onClick={() => void create(signer, r)}>
-                        Tạo tài khoản
+                        Create account
                       </button>
                     ) : (
-                      <span className="meta"> Ví này chưa ký được giao dịch v1, chưa tạo được.</span>
+                      <span className="meta"> This wallet can’t sign v1 transactions, so it can’t create the account.</span>
                     )
                   }
                 </WithSigner>
@@ -130,10 +129,10 @@ export function GuardianAccounts({
 
       <div className="actions">
         <button type="button" disabled={busy || rows.length === 0} onClick={() => void check()}>
-          Kiểm tra trên mạng (1 credit)
+          Check on the network (1 credit)
         </button>
         <button type="button" disabled={rows.length === 0} onClick={() => onUse(rows.map((r) => r.vectorAddress))}>
-          Dùng làm danh sách guardian
+          Use as guardian list
         </button>
         {status && <span className="meta">{status}</span>}
       </div>

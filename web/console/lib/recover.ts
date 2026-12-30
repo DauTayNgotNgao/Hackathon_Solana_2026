@@ -30,12 +30,12 @@ const DEFAULT_ADDRESS = "11111111111111111111111111111111";
 /** Operator mới hợp lệ khi: là địa chỉ, khác operator hiện tại (coi như đã lộ), không phải guardian. */
 export function validateNewOperator(guard: Guard, input: string): { ok: true; operator: Address } | { ok: false; reason: string } {
   const value = input.trim();
-  if (!isAddress(value) || value === DEFAULT_ADDRESS) return { ok: false, reason: "Operator mới phải là một địa chỉ Solana hợp lệ." };
+  if (!isAddress(value) || value === DEFAULT_ADDRESS) return { ok: false, reason: "The new operator must be a valid Solana address." };
   if (value === guard.operator) {
-    return { ok: false, reason: "Đây là operator hiện tại, khoá này coi như đã lộ. Hãy dùng một khoá mới." };
+    return { ok: false, reason: "This is the current operator, so treat the key as leaked. Use a new key." };
   }
-  if (isGuardian(guard, value)) return { ok: false, reason: "Operator không được đồng thời là guardian." };
-  if (value === DEMO_VECTOR_ADDRESS) return { ok: false, reason: "Khoá Falcon demo là khoá công khai, không được làm operator." };
+  if (isGuardian(guard, value)) return { ok: false, reason: "The operator can’t also be a guardian." };
+  if (value === DEMO_VECTOR_ADDRESS) return { ok: false, reason: "The demo Falcon key is public and can’t be the operator." };
   return { ok: true, operator: value };
 }
 
