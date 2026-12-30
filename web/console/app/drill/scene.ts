@@ -34,7 +34,9 @@ const FRONT = new THREE.Vector3(0, 0, 3.35); // chỗ đặt nhãn "Guard", trư
 const PERCH = new THREE.Vector3(0.1, 4.72, -0.2); // tâm vòng lượn của guardian
 const ORBIT = { x: 1.65, z: 1.45 }; // hai bán kính của vòng lượn; rộng ngang để thấy rõ chim đang bay tới
 const DIVE = 0.6; // giây từ lúc lao tới lúc giáp bắt đầu khép
-const STRIKE = new THREE.Vector3(0.55, 4.15, 0.5); // nơi nó hãm lại để ra lệnh lockdown
+const STRIKE = new THREE.Vector3(0.2, 4.55, 0.25); // nơi nó hãm lại để ra lệnh lockdown, ngay trên chỗ đậu
+const ROOF = 3.52; // mặt trên của Guard khi đã khép
+const LEG = 0.42; // từ khớp chân tới vuốt
 
 /** Lò xo một chiều: đủ cho mọi chuyển động ở đây, bị ngắt giữa chừng vẫn mượt. */
 class Spring {
@@ -235,9 +237,10 @@ function buildFalcon(material: THREE.Material) {
 
   /**
    * `beat`: pha vỗ cánh. `power`: 0 = lượn, 1 = vỗ mạnh. `fold`: cụp cánh để lao. `flare`: hãm, xoè đuôi, duỗi vuốt.
+   * `rest`: xếp cánh dọc thân. `stand`: chân đứng thẳng, dài đúng `reach` để vuốt bám yên một chỗ dù thân nhún.
    * `steer`: đang vòng sang bên nào. `look`: hướng đầu so với thân [ngang, dọc, nghiêng].
    */
-  function pose(beat: number, power: number, fold: number, flare: number, steer: number, look: readonly [number, number, number]) {
+  function pose(beat: number, power: number, fold: number, flare: number, steer: number, look: readonly [number, number, number], rest: number, stand: number, reach: number, pitch: number) {
     const up = Math.max(0, -Math.sin(beat)) * power; // đang kéo cánh lên: co cổ tay lại cho nhẹ
     const down = Math.max(0, Math.sin(beat)) * power;
     for (const { side, bones } of wings) {
@@ -250,14 +253,20 @@ function buildFalcon(material: THREE.Material) {
         const wrist = k === 3 || k === 4 ? 0.5 : 0;
         const sweep = k === 0 ? fold * 0.5 - flare * 0.12 - up * 0.1 : wrist * (fold * 1.05 + up * 0.5 + 0.12) + u * 0.02;
         const twist = k === 0 ? down * 0.16 - up * 0.2 - flare * 0.35 + steer * side * 0.1 : (down * 0.03 - up * 0.04) * u;
-        bone.rotation.set(twist, side * sweep, side * lift);
+        // Khi đậu: cánh gập về sau, mép trước ở ngoài, lông phủ lên lưng.
+        const folded = k === 0 ? 1.16 : k === 3 || k === 4 ? 0.17 : 0;
+        const mix = THREE.MathUtils.lerp;
+        bone.rotation.set(mix(twist, k === 0 ? 0.62 : 0, rest), side * mix(sweep, folded, rest), side * mix(lift, k === 0 ? -0.13 : -0.015, rest));
       });
+      bones[0]!.scale.setScalar(1 - rest * 0.42);
     }
     head.rotation.set(look[1], look[0], look[2]);
-    for (const { k, plume } of tail) plume.rotation.set(flare * 0.45 - down * 0.05, -k * (0.075 + flare * 0.11 + Math.abs(steer) * 0.03 - fold * 0.045) + steer * 0.18, steer * 0.3);
+    for (const { k, plume } of tail) {
+      plume.rotation.set(flare * 0.45 - down * 0.05 + rest * 0.1, -k * (0.075 + flare * 0.11 + Math.abs(steer) * 0.03 - fold * 0.045 - rest * 0.045) + steer * 0.18, steer * 0.3);
+    }
     for (const leg of legs) {
-      leg.rotation.x = 1.35 - flare * 1.75;
-      leg.scale.setScalar(0.35 + flare * 0.75);
+      leg.rotation.x = THREE.MathUtils.lerp(1.35 - flare * 1.75, -pitch, stand);
+      leg.scale.setScalar(THREE.MathUtils.lerp(0.35 + flare * 0.75, reach, stand));
     }
   }
   return { bird, pose };
@@ -433,13 +442,23 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   const bank = new Spring(0, 0, 34, 10);
   const tuck = new Spring(0, 0, 220, 25);
   const brake = new Spring(0, 0, 70, 14);
-  const look = [new Spring(0, 0, 45, 12), new Spring(0, 0, 45, 12)] as const;
+  const look = [new Spring(0, 0, 45, 12), new Spring(0, 0, 45, 12), new Spring(0, 0, 45, 12)] as const;
+  const rest = new Spring(0, 0, 38, 10.5);
+  const stand = new Spring(0, 0, 60, 15);
+  const crouch = new Spring(0, 0, 95, 11); // nhún chân: lúc chạm đất, lúc lấy đà, lúc giật mình
+  let leave = 9; // giây kể từ lúc có lệnh mở khoá
+  let landed = 0; // đã đậu được bao lâu; 0 = đang bay
+  const glance = { wait: 0, yaw: 0, tilt: 0, watch: true };
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const aim = new THREE.Vector3();
 
   /** Bay thật: chỉ tiến theo hướng mũi, muốn đổi đường thì phải lái, nên không bao giờ trượt ngang hay lùi. */
   function flyBird(dt: number, signing: boolean) {
-    const striking = dive < DIVE + 0.8;
+    const guarding = view.step >= 3 && view.step < 7;
+    const striking = guarding && dive < DIVE + 0.35;
+    const landing = guarding && !striking;
+    const coiling = !guarding && landed > 0 && leave < 0.2; // chùn chân lấy đà
+    const perched = landing || coiling;
     let height: number;
     if (striking) {
       // Bổ nhào tới đỉnh Guard, rồi hãm tại chỗ và quay mặt về phía khoá đã lộ.
@@ -462,13 +481,21 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
         fly.at.addScaledVector(aim.normalize(), travel);
       } else if (gap > 0.001) fly.at.addScaledVector(aim.divideScalar(gap), travel);
       height = STRIKE.y;
+    } else if (perched) {
+      // Hạ xuống đỉnh Guard rồi đứng gác, quay mặt về phía khoá đã lộ.
+      fly.turn += (wrap(1.05 - fly.yaw) * 4 - fly.turn) * Math.min(1, dt * 10);
+      fly.speed += (0 - fly.speed) * Math.min(1, dt * 8);
+      fly.at.x += (STRIKE.x - fly.at.x) * Math.min(1, dt * 6);
+      fly.at.z += (STRIKE.z - fly.at.z) * Math.min(1, dt * 6);
+      height = ROOF + LEG * 1.16 + 0.14 * Math.cos(nose.value) + 0.02 * Math.sin(nose.value);
     } else {
       // Lượn vòng: nhắm vào điểm phía trước trên vòng bay và lái dần về đó.
       // Lúc đang đếm giờ thì dịch vòng bay sang trái, để không bay sau lưng đồng hồ.
       const middle = PERCH.x - (view.step === 2 || view.step === 3 ? 0.5 : 0);
       const a = Math.atan2((fly.at.x - middle) / ORBIT.x, (fly.at.z - PERCH.z) / ORBIT.z) + 0.8;
       const heading = Math.atan2(middle + Math.sin(a) * ORBIT.x - fly.at.x, PERCH.z + Math.cos(a) * ORBIT.z - fly.at.z);
-      const rate = THREE.MathUtils.clamp(wrap(heading - fly.yaw) * 2.4, -1.7, 1.7);
+      // Vừa rời chỗ đậu thì bay thẳng lên trước đã, rồi mới lái.
+      const rate = THREE.MathUtils.clamp(wrap(heading - fly.yaw) * 2.4, -1.7, 1.7) * THREE.MathUtils.smoothstep(leave, 0.4, 1.1);
       fly.turn += (rate - fly.turn) * Math.min(1, dt * 5);
       fly.speed += (1.3 + power * 0.45 - fly.speed) * Math.min(1, dt * 1.8);
       fly.at.x += Math.sin(fly.yaw) * fly.speed * dt;
@@ -477,25 +504,48 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
       height = PERCH.y + ((fly.at.z - PERCH.z) / ORBIT.z) * 0.2 + Math.sin(clock * 0.47) * 0.1;
     }
     fly.yaw = wrap(fly.yaw + fly.turn * dt);
-    const stiff = striking ? 110 : 7;
+    if (landed > 0 && !perched) {
+      // Bật khỏi đỉnh Guard.
+      landed = 0;
+      fly.climb = 2.1;
+      crouch.target = 0;
+      beat = 0;
+    }
+    const stiff = striking ? 110 : landed > 0 ? 260 : landing ? 26 : 7;
     fly.climb += ((height + (1 - birdIn.value) * 5 - fly.at.y) * stiff - fly.climb * 2 * Math.sqrt(stiff)) * dt;
     fly.at.y += fly.climb * dt;
 
-    tuck.target = dive > 0.06 && dive < DIVE - 0.12 ? 1 : 0;
-    brake.target = dive > DIVE - 0.12 && dive < DIVE + 0.7 ? 1 : 0;
-    nose.target = 0.12 + tuck.target * 0.7 - brake.target * 0.5 - (striking ? 0 : THREE.MathUtils.clamp(fly.climb * 0.35, -0.35, 0.35));
-    bank.target = THREE.MathUtils.clamp(-fly.turn * 0.5, -0.65, 0.65) + Math.sin(clock * 1.7) * 0.03 + Math.sin(clock * 2.9 + 1) * 0.02;
-    for (const s of [nose, bank, tuck, brake, ...look]) s.step(dt);
+    if (perched && landed === 0 && Math.abs(fly.at.y - height) < 0.035) {
+      landed = 0.001;
+      crouch.velocity = 1.5;
+      glance.wait = 1.1;
+      glance.watch = true;
+    } else if (landed > 0) landed += dt;
+    if (coiling) crouch.target = 0.75;
+    const startled = guarding && hitAge < 0.35;
+    if (startled && landed > 0) crouch.target = 0.35;
+    else if (!coiling) crouch.target = 0;
+    rest.target = landed > 0.12 && !coiling ? (startled ? 0.55 : signing ? 0.84 : 1) : 0;
+    stand.target = perched ? 1 : 0;
+    tuck.target = guarding && dive > 0.06 && dive < DIVE - 0.12 ? 1 : 0;
+    brake.target = guarding && dive > DIVE - 0.12 && landed < 0.1 ? 1 : 0;
+    nose.target = perched ? (landed > 0 ? -0.4 : -0.5) + (coiling ? 0.3 : 0) : 0.12 + tuck.target * 0.7 - brake.target * 0.5 - (striking ? 0 : THREE.MathUtils.clamp(fly.climb * 0.35, -0.35, 0.35));
+    bank.target = THREE.MathUtils.clamp(-fly.turn * 0.5, -0.65, 0.65) + (perched ? Math.sin(clock * 0.6) * 0.02 : Math.sin(clock * 1.7) * 0.03 + Math.sin(clock * 2.9 + 1) * 0.02);
+    for (const s of [nose, bank, tuck, brake, rest, stand, crouch, ...look]) s.step(dt);
 
     // Vỗ vài nhịp rồi lượn, như chim săn mồi thật; bay lên, hãm lại hay đang ký thì vỗ liên tục.
     const bout = THREE.MathUtils.smoothstep(Math.sin(clock * 0.95) + Math.sin(clock * 0.37 + 2) * 0.5, 0.1, 0.8);
-    const effort = Math.max(bout * 0.62, signing ? 0.8 : 0, brake.target, THREE.MathUtils.clamp(fly.climb * 0.7, 0, 0.9), !striking && fly.speed < 1 ? 0.85 : 0) * (1 - tuck.value);
+    const effort = landed > 0 ? 0 : Math.max(bout * 0.62, landing ? 0.8 : 0, leave < 1.3 ? 1 : 0, signing ? 0.8 : 0, brake.target, THREE.MathUtils.clamp(fly.climb * 0.7, 0, 0.9), !striking && fly.speed < 1 ? 0.85 : 0) * (1 - tuck.value);
     power += (effort - power) * Math.min(1, dt * 4.5);
-    beat += dt * (4.2 + power * 6.5);
+    if (landed === 0 || power > 0.05) beat += dt * (4.2 + power * 6.5 + (leave < 0.9 ? 3 : 0));
 
     bird.position.copy(fly.at);
-    bird.position.y -= Math.cos(beat + 0.4) * power * 0.09; // cánh đập xuống thì thân nhấc lên
-    bird.rotation.set(nose.value + Math.sin(beat) * power * 0.05, fly.yaw, bank.value);
+    bird.position.y -= Math.cos(beat + 0.4) * power * 0.09 * (landed > 0 ? 0 : 1); // cánh đập xuống thì thân nhấc lên
+    if (landed > 0) bird.position.y += Math.sin(clock * 2.1) * 0.008 - Math.max(-0.2, crouch.value) * 0.24; // thở và nhún
+    const pitch = nose.value + Math.sin(beat) * power * 0.05;
+    bird.rotation.set(pitch, fly.yaw, bank.value);
+    // Chân dài vừa đủ để vuốt chạm mặt Guard, nên thân nhún mà chân không trượt.
+    const reach = THREE.MathUtils.clamp((bird.position.y - 0.14 * Math.cos(pitch) - 0.02 * Math.sin(pitch) - ROOF) / LEG, 0.45, 1.25);
     bird.scale.setScalar(1);
 
     // Đầu nhìn về mũi dao hoặc khoá đã lộ nếu nó ở phía trước, không thì đảo mắt nhìn quanh.
@@ -503,9 +553,25 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     const to = blade.visible ? blade.position : key.position;
     const side = wrap(Math.atan2(to.x - fly.at.x, to.z - fly.at.z) - fly.yaw);
     const watching = threat && Math.abs(side) < 1.9;
-    look[0].target = watching ? THREE.MathUtils.clamp(side, -0.85, 0.85) : Math.sin(clock * 0.8) * 0.3 + Math.sin(clock * 0.31) * 0.25;
-    look[1].target = (watching ? 0.3 : 0.08) - nose.value * 0.6;
-    pose(beat, power, tuck.value, brake.value, THREE.MathUtils.clamp(-bank.value * 1.4, -1, 1), [look[0].value, look[1].value, -bank.value * 0.8]);
+    if (landed > 0) {
+      // Chim đứng gác đảo đầu từng nhịp dứt khoát rồi giữ yên, chứ không lắc đều.
+      glance.wait -= dt;
+      if (glance.wait <= 0) {
+        glance.watch = !glance.watch;
+        glance.wait = glance.watch ? 1.4 + Math.random() * 1.8 : 0.7 + Math.random() * 0.9;
+        glance.yaw = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6);
+        glance.tilt = (Math.random() - 0.5) * 0.45;
+      }
+      const alert = startled || view.step === 3;
+      look[0].target = alert || glance.watch ? THREE.MathUtils.clamp(side, -1.1, 1.1) : glance.yaw;
+      look[1].target = (alert || glance.watch ? 0.32 : 0.02) - nose.value * 0.8;
+      look[2].target = alert ? 0 : glance.tilt;
+    } else {
+      look[0].target = watching ? THREE.MathUtils.clamp(side, -0.85, 0.85) : Math.sin(clock * 0.8) * 0.3 + Math.sin(clock * 0.31) * 0.25;
+      look[1].target = (watching ? 0.3 : 0.08) - nose.value * 0.6;
+      look[2].target = 0;
+    }
+    pose(beat, power, tuck.value, brake.value, THREE.MathUtils.clamp(-bank.value * 1.4, -1, 1), [look[0].value, look[1].value, look[2].value - bank.value * 0.8], THREE.MathUtils.clamp(rest.value, 0, 1.05), stand.value, reach, pitch);
   }
   const wave = new THREE.Mesh(
     new THREE.RingGeometry(0.93, 1, 72),
@@ -610,8 +676,12 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     const locked = s >= 3 && s < 7;
     if (locked && shut.target === 0) {
       dive = 0; // chim ưng lao xuống, chạm tới nơi thì giáp mới khép
-    } else if (!locked) {
-      shut.target = 0;
+    } else if (!locked && shut.target === 1) {
+      // Mở khoá: chim cất cánh trước, giáp mới mở dưới chân nó. Diễn tập lại từ đầu thì mở luôn.
+      if (s < 3) {
+        shut.target = 0;
+        landed = 0;
+      } else if (before < 7) leave = 0;
     }
     leaked.target = s >= 2 ? 1 : 0;
     fresh.target = s >= 7 ? 1 : 0;
@@ -622,7 +692,7 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     if (s === 4 && before === 3 && !view.breached) {
       // Chờ máy quay vào gần rồi mũi dao mới lao.
       strikes.push({ t: -0.6, from: blade.position.clone(), hit: surface(KEY), own: true });
-      closeOn.copy(strikes[0]!.hit);
+      closeOn.copy(strikes[0]!.hit).setY(CORE.y + 0.75); // đủ cao để thấy cả con chim đang gác
       closeFor = 1.75;
       bladeSize.value = 0;
       bladeSize.velocity = 0;
@@ -797,6 +867,8 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
       waveAge = 0;
       shake = 0.1;
     }
+    leave += dt;
+    if (!locked && shut.target === 1 && leave > 0.42) shut.target = 0;
     const signing = view.busy && (view.step === 2 || view.step === 5);
     flyBird(dt, signing);
     paper.emissiveIntensity = 0.14 + (signing ? 0.35 + 0.25 * Math.sin(clock * 12) : 0);
@@ -833,7 +905,7 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     const w = Math.max(1, size.w - size.left);
     const h = Math.max(1, size.h - size.top);
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (h / size.h);
-    const distance = Math.max(3.25 / half, 4.75 / (half * (w / h))) * zoom.value * (1 - close.value * 0.46);
+    const distance = Math.max(3.25 / half, 4.75 / (half * (w / h))) * zoom.value * (1 - close.value * 0.36);
     const a = yaw.value + drag.yaw + close.value * 0.16;
     const pitch = THREE.MathUtils.clamp(0.24 + drag.pitch - close.value * 0.1, 0.06, 0.9);
     const focus = new THREE.Vector3(1.45, 2.45, 0).lerp(closeOn, close.value * 0.85);
