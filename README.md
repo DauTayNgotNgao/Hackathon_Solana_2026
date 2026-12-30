@@ -1,16 +1,19 @@
 # Shorline
 
-Bảo vệ upgrade authority và mint authority trên Solana trước khoá bị lộ và máy tính lượng tử.
+Protects upgrade and mint authorities on Solana from leaked keys and quantum computers.
 
-Sản phẩm chính là **Authority Guard**: một program giữ quyền thay cho ví đơn. Mỗi lệnh phải chờ time lock, và các guardian
-ký bằng khoá hậu lượng tử Falcon-512 có thể chặn lệnh xấu rồi khôi phục bằng khoá mới. Đi kèm là web để dùng Guard, bot
-cảnh báo, scanner tìm program đang phụ thuộc vào ví đơn, và MCP gateway cho AI agent.
+The main product is **Authority Guard**, a program that holds authorities in place of a single wallet. Every order waits out
+a time lock, and guardians with post-quantum Falcon-512 keys can block a bad order, then recover with a new key. Around it are
+a web app for using the Guard, an alert bot, a scanner that finds programs controlled by a single wallet, and an MCP gateway
+for AI agents.
 
-**Đang chạy trên devnet, chưa audit. Đừng giao quyền thật cho Guard.** Tên cũ của dự án là Quantum Exposure.
+**Running on devnet, not audited. Do not hand real authorities to the Guard.** The project was previously called Quantum Exposure.
 
-## Dùng thử web trong 10 phút
+Most of the detailed docs in this repo are in Vietnamese.
 
-Cần [Node.js 24](https://nodejs.org) và Git. Không cần API key, không cần cài Rust hay Solana CLI.
+## Try the web app in 10 minutes
+
+You need [Node.js 24](https://nodejs.org) and Git. No API key, Rust or Solana CLI required.
 
 ```bash
 git clone https://github.com/DauTayNgotNgao/Hackathon_Solana_2026.git
@@ -19,109 +22,110 @@ npm ci
 npm run dev
 ```
 
-Mở http://localhost:3000. Trang giới thiệu và **Look up** xem được ngay, không cần ví.
+Open http://localhost:3000. The landing page and **Look up** work right away, without a wallet.
 
-### Chuẩn bị ví (cho Drill, Create Guard, Move authority, Recover)
+### Set up a wallet (for Drill, Create Guard, Move authority and Recover)
 
-1. Cài [Phantom](https://phantom.com) và **tạo ví mới để thử**. Đừng dùng ví có tiền thật.
-2. Settings → Developer Settings → bật **Testnet Mode**, chọn **Solana Devnet**.
-3. Xin 1 SOL devnet ở https://faucet.solana.com. Nếu faucet báo hết lượt thì đợi hoặc nhờ người trong nhóm chuyển.
+1. Install [Phantom](https://phantom.com) and **create a new wallet for testing**. Do not use a wallet that holds real funds.
+2. Go to Settings → Developer Settings, turn on **Testnet Mode** and choose **Solana Devnet**.
+3. Get 1 devnet SOL from https://faucet.solana.com. If the faucet has hit its limit, wait or ask someone to send you some.
 
-### Chạy buổi diễn tập
+### Run the drill
 
-Mở http://localhost:3000/drill/, kết nối Phantom, rồi bấm nút chính theo thứ tự:
+Open http://localhost:3000/drill/, connect Phantom, then press the main button at each step:
 
-| Nút | Ký ví? | Kết quả đúng |
+| Button | Wallet signature? | What you should see |
 | --- | --- | --- |
-| Set up | Có | Guard được tạo và giữ mint authority |
-| Send the attacker's proposal | Có | "Under attack", đồng hồ time lock bắt đầu chạy |
-| Trigger lockdown | Không | Giáp khép lại, chim cắt đậu lên đỉnh |
-| Try to execute (đợi hết khoảng 60 giây) | Không | Lệnh của kẻ tấn công bị từ chối |
-| Check the mint authority | Không | "The authority is still in the Guard" |
-| Propose unlock | Không | "Ready to unlock" |
-| Execute unlock | Có | "A new operator is in place" |
-| Try the old key | Không | "The leaked key is useless" |
+| Set up | Yes | The Guard is created and holds the mint authority |
+| Send the attacker's proposal | Yes | "Under attack", and the time lock starts counting down |
+| Trigger lockdown | No | The armour closes and the falcon lands on top |
+| Try to execute (after about 60 seconds) | No | The attacker's order is rejected |
+| Check the mint authority | No | "The authority is still in the Guard" |
+| Propose unlock | No | "Ready to unlock" |
+| Execute unlock | Yes | "A new operator is in place" |
+| Try the old key | No | "The leaked key is useless" |
 
-Đừng tải lại trang giữa chừng, vì trang sẽ quên Guard đang thử. Guardian trong trang này dùng khoá demo công khai.
+Do not reload the page partway through, or it will forget the Guard you are testing. The guardian on this page uses a public
+demo key.
 
-### Các trang khác
+### Other pages
 
-- **Look up:** dán địa chỉ một program hoặc mint để xem khoá nào đang nắm quyền. Chỉ đọc mainnet.
-- **Create Guard:** tạo Guard của riêng mình. **Lưu lại địa chỉ Guard**, tải lại trang là mất.
-- **Move authority:** chuyển quyền của một program hoặc mint devnet vào Guard.
-- **Recover:** dán địa chỉ Guard để xem trạng thái. Guardian dùng ví thường bấm lockdown và Unlock ở đây; guardian Falcon
-  ký bằng CLI `programs/authority-guard/tools/falcon-guardian`.
+- **Look up:** paste a program or mint address to see which key controls it. Read-only, on mainnet.
+- **Create Guard:** create your own Guard. **Save its address**, because the page does not keep it after a reload.
+- **Move authority:** move the authority of a devnet program or mint into a Guard.
+- **Recover:** paste a Guard address to see its state. Guardians with a regular wallet can trigger a lockdown and unlock here.
+  Falcon guardians sign with the CLI in `programs/authority-guard/tools/falcon-guardian`.
 
-### Khi gặp lỗi
+### Troubleshooting
 
-| Hiện tượng | Cách xử lý |
+| Problem | Fix |
 | --- | --- |
-| "No devnet wallet found" | Cài Phantom rồi tải lại trang. MetaMask chưa được thử với web này |
-| Ví báo đang ở mainnet | Từ chối ký, bật lại Testnet Mode |
-| Lockdown hoặc Unlock báo chữ ký hết hạn | Bấm lại nút đó |
-| Hình đứng yên | Windows: Settings → Accessibility → Visual effects → bật Animation effects |
-| PowerShell chặn `npm.ps1` | Dùng `npm.cmd ci` và `npm.cmd run dev`, hoặc mở Command Prompt |
-| "No Scanner data yet" | Bình thường: web đọc thẳng từ chain khi chưa có dữ liệu Scanner |
+| "No devnet wallet found" | Install Phantom and reload the page. MetaMask has not been tested with this app |
+| The wallet says it is on mainnet | Reject the request and turn Testnet Mode back on |
+| Lockdown or unlock says the signature has expired | Press the button again |
+| The animations do not move | On Windows: Settings → Accessibility → Visual effects → turn on Animation effects |
+| PowerShell blocks `npm.ps1` | Use `npm.cmd ci` and `npm.cmd run dev`, or open Command Prompt |
+| "No Scanner data yet" | This is expected. Without Scanner data, the app reads directly from the chain |
 
-## Thử các phần khác
+## Try the other parts
 
-Các lệnh dưới chạy từ gốc repo, không cần mạng Solana, không tốn credit Helius.
+Run these from the repo root. They need no Solana network and use no Helius credits.
 
 ```bash
-# MCP gateway: tra rủi ro một program bằng dữ liệu mẫu
+# MCP gateway: check a program's risk using sample data
 npm --prefix mcp ci
 npm --prefix mcp run demo
 
-# Guard Watcher: ba kịch bản cảnh báo với RPC giả
+# Guard Watcher: three alert scenarios against a fake RPC
 npm --prefix watcher ci
 npm --prefix watcher test -- -t "demo offline"
 ```
 
-- **Watcher với Guard thật, Telegram và Discord:** `watcher/README.md`.
-- **Build và test Authority Guard** (cần WSL hoặc Linux): `programs/authority-guard/README.md`.
-- **Scanner:** code và cách chạy ở branch `dev/scanner`.
+- **Watcher with a real Guard, Telegram and Discord:** `watcher/README.md`.
+- **Build and test Authority Guard** (needs WSL or Linux): `programs/authority-guard/README.md`.
+- **Scanner:** the code and instructions are on the `dev/scanner` branch.
 
-## Các phần của dự án
+## Project parts
 
-| Phần | Thư mục | Làm gì | Branch phát triển |
+| Part | Folder | What it does | Development branch |
 | --- | --- | --- | --- |
-| 1. Scanner và AI | `scanner/` | Cào dữ liệu on-chain, phân loại khoá, gán nhãn dự án bằng ML, chấm rủi ro | `dev/scanner` |
-| 2a. MCP gateway | `mcp/` | Cho AI agent hỏi dữ liệu rủi ro qua MCP, thu phí bằng x402 | `dev/mcp-watcher` |
-| 2b. Guard Watcher | `watcher/` | Bot theo dõi Authority Guard, báo động khi có đề xuất lạ | `feat/watcher-*` |
-| 3a. Authority Guard | `programs/authority-guard/` | Program on-chain giữ quyền, có time lock và guardian Falcon | `feat/guard-*` |
-| 3b. Shorline Console | `web/console/` | Web để tra quyền, tạo Guard, chuyển quyền, diễn tập và phục hồi | `feat/console-*` |
+| 1. Scanner and AI | `scanner/` | Collects on-chain data, classifies keys, labels projects with ML and scores risk | `dev/scanner` |
+| 2a. MCP gateway | `mcp/` | Lets AI agents query risk data over MCP, with x402 payments | `dev/mcp-watcher` |
+| 2b. Guard Watcher | `watcher/` | Bot that watches an Authority Guard and raises an alert on unexpected proposals | `feat/watcher-*` |
+| 3a. Authority Guard | `programs/authority-guard/` | On-chain program that holds authorities, with a time lock and Falcon guardians | `feat/guard-*` |
+| 3b. Shorline Console | `web/console/` | Web app to look up authorities, create a Guard, move authorities, run drills and recover | `feat/console-*` |
 
-Proposal ban đầu: https://claude.ai/artifact/8JCVNtMaHAuKnCt45kXxDa
+Original proposal: https://claude.ai/artifact/8JCVNtMaHAuKnCt45kXxDa
 
-Cách các phần nối với nhau: xem `docs/architecture.md`. Định dạng dữ liệu trao đổi giữa các phần: `docs/data-contract.md`.
+How the parts fit together: `docs/architecture.md`. Data formats shared between them: `docs/data-contract.md`.
 
-## Cấu trúc thư mục
+## Folder structure
 
 ```
 .
-├── scanner/                 Phần 1 (Python)
-├── mcp/                     Phần 2a
-├── watcher/                 Phần 2b (TypeScript)
-├── programs/authority-guard Phần 3a (Rust, Anchor)
-├── web/console/             Phần 3b (Next.js)
-├── specs/                   Đặc tả theo kiểu spec-driven: spec.md, plan.md, tasks.md cho từng phần
-├── docs/                    Kiến trúc, hợp đồng dữ liệu, ghi chú kỹ thuật
-├── local/                   Dữ liệu, log, model, bí mật trên từng máy. Không lên GitHub (trừ vài file kết quả nhỏ)
-├── CLAUDE.md                Quy tắc cho AI, áp dụng toàn repo
-└── CONTRIBUTING.md          Cách làm việc với branch, commit, PR
+├── scanner/                 Part 1 (Python)
+├── mcp/                     Part 2a (TypeScript)
+├── watcher/                 Part 2b (TypeScript)
+├── programs/authority-guard Part 3a (Rust, Anchor)
+├── web/console/             Part 3b (Next.js)
+├── specs/                   Specs for each part: spec.md, plan.md, tasks.md
+├── docs/                    Architecture, data contract, technical notes
+├── local/                   Data, logs, models and secrets on each machine. Not on GitHub, except a few small result files
+├── CLAUDE.md                Rules for AI, for the whole repo
+└── CONTRIBUTING.md          How we work with branches, commits and PRs
 ```
 
-Mỗi thư mục phần có `README.md` (cách chạy) và `CLAUDE.md` (quy tắc riêng cho AI).
+Each part has a `README.md` (how to run it) and a `CLAUDE.md` (its own rules for AI).
 
-## Bắt đầu phát triển
+## Start developing
 
-1. Đọc `CONTRIBUTING.md`.
-2. Tạo branch từ `main`: `git checkout -b feat/<phần>-<việc>`. Scanner làm trên `dev/scanner`.
-3. Đọc spec của phần mình trong `specs/`, rồi `README.md` trong thư mục phần đó.
-4. Bí mật (API key, token) đặt trong `local/secrets/.env`, tạo từ `.env.example`. Không commit.
+1. Read `CONTRIBUTING.md`.
+2. Branch off `main`: `git checkout -b feat/<part>-<task>`. Scanner work happens on `dev/scanner`.
+3. Read the spec for your part in `specs/`, then the `README.md` in its folder.
+4. Keep secrets (API keys, tokens) in `local/secrets/.env`, created from `.env.example`. Never commit them.
 
-## Quy tắc chung
+## Ground rules
 
-- Chi phí mục tiêu: 0 USD. Helius gói Free, luôn đếm credit, dừng ở 80%.
-- Không push thẳng lên `main`. Mọi thay đổi vào `main` qua Pull Request có người khác đọc.
-- Không commit `local/` (trừ các file kết quả được liệt kê trong `.gitignore`), `.env`, key, token.
+- Target cost: 0 USD. We use the Helius Free plan, always count credits and stop at 80%.
+- Never push straight to `main`. Every change goes through a pull request that someone else reads.
+- Never commit `local/` (except the result files listed in `.gitignore`), `.env`, keys or tokens.

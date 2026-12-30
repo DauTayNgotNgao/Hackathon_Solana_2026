@@ -32,7 +32,7 @@ npm run sync-data   # tuỳ chọn: chép LOCAL_DIR/data/program_risk.json vào 
 
 Biến môi trường (đều công khai, nằm trong trang tĩnh; không đặt URL có api-key):
 `NEXT_PUBLIC_LOOKUP_RPC` (mặc định `solana-rpc.publicnode.com`, mainnet, chỉ đọc), `NEXT_PUBLIC_ACTION_RPC` (mặc định devnet),
-`NEXT_PUBLIC_RPC_BUDGET` (credit/tháng mỗi endpoint, mặc định 2000; dừng ở 80%).
+`NEXT_PUBLIC_RPC_BUDGET` (credit/tháng mỗi endpoint, mặc định 2000; dừng ở 80%), `NEXT_PUBLIC_SITE_URL` (địa chỉ công khai của web, dùng cho ảnh xem trước khi chia sẻ link).
 
 ### Test diễn tập (LiteSVM, chạy trong WSL/Linux)
 
