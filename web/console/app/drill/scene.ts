@@ -81,29 +81,138 @@ function triangles(points: number[][]) {
   return g;
 }
 
-/** Chim ưng gấp giấy, mũi hướng về +z. */
-function buildFalcon(material: THREE.Material, dark: THREE.Material) {
+type Point = [number, number, number];
+
+/** Thân tròn nhiều cạnh, nối qua các lát cắt [z, bán kính ngang, bán kính dọc, độ cao]. `from`–`to`: phần cung được vẽ. */
+function loft(rings: [number, number, number, number][], from = 0, to = 1, sides = 10) {
+  const at = ([z, rx, ry, y]: [number, number, number, number], k: number): Point => {
+    const a = (from + (to - from) * (k / sides)) * Math.PI * 2;
+    return [Math.cos(a) * rx, y + Math.sin(a) * ry, z];
+  };
+  const points: Point[] = [];
+  for (let n = 0; n + 1 < rings.length; n++) {
+    for (let k = 0; k < sides; k++) {
+      const a = at(rings[n]!, k), b = at(rings[n]!, k + 1), c = at(rings[n + 1]!, k), d = at(rings[n + 1]!, k + 1);
+      points.push(a, b, c, b, d, c);
+    }
+  }
+  return points;
+}
+
+/** Một chiếc lông có sống giữa, chĩa theo góc `turn` (0 = ra ngoài, 90° = về phía đuôi). Phần ngọn tách riêng để tô đỏ. */
+function feather(base: Point[], tip: Point[], root: Point, turn: number, length: number, width: number, split: number) {
+  const dx = Math.cos(turn), dz = -Math.sin(turn);
+  const at = (along: number, across: number, lift: number): Point => [root[0] + dx * along - dz * across, root[1] + lift, root[2] + dz * along + dx * across];
+  const w = width / 2, cut = length * split;
+  const r0 = at(0, 0, 0.012), m = at(cut, 0, 0.03), end = at(length, -w * 0.5, 0);
+  const a1 = at(length * 0.2, w, 0), b1 = at(length * 0.2, -w, 0), a2 = at(cut, w, 0), b2 = at(cut, -w, 0);
+  base.push(r0, a1, m, a1, a2, m, r0, m, b1, b1, m, b2);
+  tip.push(m, a2, end, m, end, b2);
+}
+
+/** Chim cắt lớn (loài của chữ ký Falcon), mũi hướng về +z. Cánh hai khớp, xếp lại được khi bổ nhào. */
+function buildFalcon(white: THREE.Material, grey: THREE.Material, red: THREE.Material, ink: THREE.Material) {
   const bird = new THREE.Group();
-  const nose = [0, 0.02, 0.95], back = [0, 0.2, 0.15], belly = [0, -0.2, 0.1], tail = [0, 0.02, -0.75];
-  const l = [-0.2, 0, 0.2], r = [0.2, 0, 0.2];
-  const body = new THREE.Mesh(
-    triangles([nose, l, back, nose, back, r, nose, belly, l, nose, r, belly, tail, back, l, tail, r, back, tail, l, belly, tail, belly, r]),
-    material,
-  );
-  const fan = new THREE.Mesh(triangles([[0, 0.03, -0.45], [-0.34, 0, -1.2], [0, 0.03, -1.05], [0, 0.03, -0.45], [0, 0.03, -1.05], [0.34, 0, -1.2]]), dark);
-  bird.add(body, fan);
+  const add = (parent: THREE.Object3D, points: Point[], material: THREE.Material, side = 1) => {
+    const mesh = new THREE.Mesh(triangles(points.map(([x, y, z]) => [x * side, y, z])), material);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  add(bird, loft([[-0.72, 0.03, 0.03, 0.02], [-0.42, 0.13, 0.1, 0], [-0.05, 0.23, 0.2, -0.01], [0.28, 0.25, 0.23, -0.01], [0.52, 0.18, 0.18, 0.04], [0.68, 0.17, 0.17, 0.09], [0.84, 0.15, 0.15, 0.1], [0.95, 0.08, 0.09, 0.08]]), white);
+  // Mũ đỏ trên đầu và vệt sẫm dưới mắt, nét riêng của chim cắt.
+  add(bird, loft([[0.4, 0.05, 0.04, 0.2], [0.55, 0.185, 0.185, 0.055], [0.68, 0.185, 0.185, 0.09], [0.84, 0.165, 0.165, 0.1], [0.96, 0.07, 0.08, 0.1]], 0.02, 0.48), red);
+  for (const x of [-1, 1]) {
+    add(bird, [[0.172, 0.12, 0.8], [0.176, 0.1, 0.66], [0.15, -0.05, 0.72]], ink, x);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 6), ink);
+    eye.position.set(x * 0.142, 0.135, 0.855);
+    bird.add(eye);
+  }
+  // Mỏ quặp.
+  add(bird, loft([[0.92, 0.075, 0.075, 0.075], [1.02, 0.058, 0.06, 0.065], [1.1, 0.034, 0.045, 0.03], [1.12, 0.004, 0.006, -0.055]], 0, 1, 6), ink);
+
   const wings = [-1, 1].map((side) => {
-    const wing = new THREE.Group();
-    const x = (v: number) => v * side;
-    wing.add(
-      new THREE.Mesh(triangles([[x(0.1), 0.04, 0.42], [x(1.15), 0.16, 0.28], [x(0.12), 0.02, -0.3], [x(1.15), 0.16, 0.28], [x(0.95), 0.08, -0.3], [x(0.12), 0.02, -0.3]]), material),
-      new THREE.Mesh(triangles([[x(1.15), 0.16, 0.28], [x(2.15), 0.04, -0.62], [x(0.95), 0.08, -0.3]]), dark),
-    );
-    bird.add(wing);
-    return wing;
+    const inner = new THREE.Group();
+    const outer = new THREE.Group();
+    inner.position.set(side * 0.16, 0.08, 0.2);
+    outer.position.set(side * 0.86, 0, 0.12);
+    const near: Record<"skin" | "cover" | "grey" | "tip", Point[]> = { skin: [], cover: [], grey: [], tip: [] };
+    const far: typeof near = { skin: [], cover: [], grey: [], tip: [] };
+    // Xương cánh, dày ở mép trước.
+    near.skin.push(...loft([[-0.08, 0.5, 0.02, 0], [0.06, 0.5, 0.055, 0], [0.16, 0.44, 0.02, 0]], 0, 1, 8).map(([x, y, z]): Point => [x + 0.42, y, z + x * 0.13]));
+    far.skin.push([0, 0.05, 0.16], [0.72, 0.02, -0.02], [0, 0.03, -0.14], [0, 0.05, 0.16], [0, -0.03, -0.02], [0.72, 0.02, -0.02]);
+    // Lông thứ cấp, rồi lớp lông phủ ngắn đè lên.
+    for (let k = 0; k < 7; k++) feather(near.grey, near.tip, [0.02 + k * 0.13, -0.012 - k * 0.003, 0.02 + k * 0.018], 1.62 - k * 0.055, 0.66 + k * 0.012, 0.19, 0.84);
+    for (let k = 0; k < 6; k++) feather(near.cover, near.cover, [0.05 + k * 0.145, 0.035 + k * 0.002, 0.1 + k * 0.018], 1.6 - k * 0.06, 0.36, 0.2, 0.7);
+    // Lông sơ cấp xoè như ngón tay.
+    for (let k = 0; k < 8; k++) feather(far.grey, far.tip, [0.03 + k * 0.085, -0.01 - k * 0.004, 0.03 - k * 0.006], 1.32 - k * 0.135, 0.74 + k * 0.075, 0.17 - k * 0.006, 0.52);
+    for (let k = 0; k < 5; k++) feather(far.cover, far.cover, [0.02 + k * 0.12, 0.04, 0.08 - k * 0.018], 1.3 - k * 0.17, 0.36, 0.17, 0.7);
+    for (const [group, set] of [[inner, near], [outer, far]] as const) {
+      add(group, [...set.skin, ...set.cover], white, side);
+      add(group, set.grey, grey, side);
+      add(group, set.tip, red, side);
+    }
+    inner.add(outer);
+    bird.add(inner);
+    return { side, inner, outer };
   });
-  bird.traverse((o) => (o.castShadow = true));
-  return { bird, wings };
+
+  const tail = [-3, -2, -1, 0, 1, 2, 3].map((k) => {
+    const base: Point[] = [], tip: Point[] = [];
+    feather(base, tip, [0, 0.03 - Math.abs(k) * 0.008, 0], Math.PI / 2, 0.8 - Math.abs(k) * 0.03, 0.15, 0.74);
+    const plume = new THREE.Group();
+    plume.position.set(k * 0.012, 0, -0.5);
+    add(plume, base, k % 2 ? grey : white);
+    add(plume, tip, red);
+    bird.add(plume);
+    return { k, plume };
+  });
+
+  // Chân gập dưới bụng, chỉ duỗi ra khi bổ nhào.
+  const legs = [-1, 1].map((side) => {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.12, -0.14, 0.02);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.025, 0.3, 6), white);
+    shin.position.y = -0.15;
+    leg.add(shin);
+    for (const turn of [-0.6, 0, 0.6, Math.PI]) {
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.2, 5), ink);
+      claw.position.set(Math.sin(turn) * 0.07, -0.34, Math.cos(turn) * 0.07);
+      claw.rotation.set(Math.PI - 0.75 * Math.cos(turn), 0, 0.75 * Math.sin(turn));
+      leg.add(claw);
+    }
+    bird.add(leg);
+    return leg;
+  });
+
+  /** `fold`: 0 = dang cánh, 1 = cụp để lao. `flare`: hãm lại, xoè đuôi, duỗi vuốt. */
+  function pose(flap: number, power: number, fold: number, flare: number) {
+    for (const { side, inner, outer } of wings) {
+      inner.rotation.set(-flare * 0.35, side * (fold * 0.55 - flare * 0.12), side * (0.16 + Math.sin(flap) * power + flare * 0.5 - fold * 0.1));
+      outer.rotation.set(0, side * (0.1 + fold * 0.95), side * (-0.08 + Math.sin(flap - 0.9) * power * 1.15 + flare * 0.2));
+    }
+    for (const { k, plume } of tail) plume.rotation.set(flare * 0.45, -k * (0.075 + flare * 0.11 - fold * 0.045), 0);
+    for (const leg of legs) {
+      leg.rotation.x = 1.35 - flare * 1.75;
+      leg.scale.setScalar(0.35 + flare * 0.75);
+    }
+  }
+  return { bird, pose };
+}
+
+/** Dải mờ dần từ dưới lên, cho cột sáng lúc khép giáp. */
+function beamTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d")!;
+  const paint = ctx.createLinearGradient(0, 128, 0, 0);
+  paint.addColorStop(0, "rgb(255 255 255 / .85)");
+  paint.addColorStop(0.35, "rgb(255 255 255 / .22)");
+  paint.addColorStop(1, "rgb(255 255 255 / 0)");
+  ctx.fillStyle = paint;
+  ctx.fillRect(0, 0, 4, 128);
+  return new THREE.CanvasTexture(canvas);
 }
 
 function glowTexture() {
@@ -143,7 +252,9 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   rim.position.set(4.2, 2.4, 0.4);
   const inner = new THREE.PointLight("#ffffff", 14, 8, 1.8);
   inner.position.copy(CORE);
-  scene.add(sun, rim, inner);
+  // Đèn chớp dùng chung cho lúc khép giáp và lúc va chạm. Luôn có mặt (độ sáng 0) để không phải biên dịch lại shader.
+  const burst = new THREE.PointLight("#ffffff", 0, 12, 1.5);
+  scene.add(sun, rim, inner, burst);
 
   const floor = new THREE.Mesh(new THREE.CircleGeometry(26, 64), new THREE.MeshStandardMaterial({ color: "#17181c", roughness: 0.62, metalness: 0.35 }));
   floor.rotation.x = -Math.PI / 2;
@@ -202,7 +313,7 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   scene.add(armour);
   // Lõi thép phía trong, chỉ dâng lên khi khoá: khe giữa các phiến thành nét đen, nắp có viền sáng.
   const liner = new THREE.Group();
-  const linerBody = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.5, 3.3, PER_TIER), new THREE.MeshStandardMaterial({ color: "#0c0d10", roughness: 0.5, metalness: 0.6 }));
+  const linerBody = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.5, 3.3, PER_TIER), new THREE.MeshStandardMaterial({ color: "#0c0d10", roughness: 0.5, metalness: 0.6, emissive: "#ffffff", emissiveIntensity: 0 }));
   const crown = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.045, 4, 6), new THREE.MeshBasicMaterial({ color: "#ff2d4b" }));
   crown.rotation.x = Math.PI / 2;
   crown.position.y = 1.67;
@@ -242,9 +353,11 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   scene.add(dart);
 
   // Guardian.
+  const paperGrey = new THREE.MeshStandardMaterial({ color: "#b9bec9", roughness: 0.55, side: THREE.DoubleSide, flatShading: true });
+  const ink = new THREE.MeshStandardMaterial({ color: "#101114", roughness: 0.25, metalness: 0.3, side: THREE.DoubleSide });
   const paper = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.5, side: THREE.DoubleSide, flatShading: true, emissive: "#ffffff", emissiveIntensity: 0.12 });
   const paperRed = new THREE.MeshStandardMaterial({ color: "#e01936", roughness: 0.5, side: THREE.DoubleSide, flatShading: true, emissive: "#e01936", emissiveIntensity: 0.35 });
-  const { bird, wings } = buildFalcon(paper, paperRed);
+  const { bird, pose } = buildFalcon(paper, paperGrey, paperRed, ink);
   scene.add(bird);
   const birdIn = new Spring(0, 0, 22, 8);
   let dive = 9; // giây kể từ lúc lao xuống; lớn = đang lượn
@@ -258,6 +371,29 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   scene.add(wave);
   let waveAge = 9;
 
+  // Loé sáng khi giáp khép: ánh sáng lọt qua khe, chạy từ chân lên đỉnh rồi thoát ra thành cột.
+  let sealAge = 9;
+  let sealed = false;
+  const beamMap = beamTexture();
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.05, 0.72, 4.6, 6, 1, true),
+    new THREE.MeshBasicMaterial({ map: beamMap, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
+  );
+  beam.position.y = 3.4 + 2.3;
+  const sealHalo = halo("#ffffff", 9);
+  sealHalo.position.set(0, 3.6, -1.6);
+  scene.add(beam, sealHalo);
+
+  // Loé sáng và vòng chấn động tại điểm va chạm.
+  let hitAge = 9;
+  let hitPower = 0;
+  const flare = halo("#ff5a70", 1);
+  const ripple = new THREE.Mesh(
+    new THREE.RingGeometry(0.82, 1, 6),
+    new THREE.MeshBasicMaterial({ color: "#ff8a9a", transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  scene.add(flare, ripple);
+
   // Mảnh vỡ.
   const debris = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.13), new THREE.MeshStandardMaterial({ emissive: "#e01936", emissiveIntensity: 0.6, color: "#e01936", roughness: 0.4 }), SHARDS);
   debris.frustumCulled = false;
@@ -270,10 +406,15 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
   const zoom = new Spring(1, 1, 10, 6.2);
   const drag = { yaw: 0, pitch: 0 };
   const breach = new Spring(0, 0, 26, 9);
+  /** Máy quay lia gần: 0 = toàn cảnh, 1 = sát điểm va chạm. */
+  const close = new Spring(0, 0, 30, 10.5);
+  const closeOn = new THREE.Vector3();
+  let closeFor = 0;
+  let slowFor = 0; // giây quay chậm còn lại, ngay sau cú va
   let shake = 0;
   let clock = 0;
   let size = { w: 1, h: 1, left: 0, top: 0 };
-  /** 0 = đẹp nhất. Mỗi mức giảm số điểm ảnh; mức cuối bỏ luôn bóng đổ. */
+  /** 0 = đẹp nhất. Mỗi mức giảm số điểm ảnh; mức cuối bỏ luôn bóng đổ và hai đèn phụ. */
   let quality = 0;
   let lit = -1;
   const pixelRatio = () => Math.min(devicePixelRatio || 1, [2, 1.5, 1, 0.75][quality]!);
@@ -302,14 +443,23 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
       s.life = 1;
       s.size = 0.35 + Math.random() * 1.1;
     }
-    shake = 0.16 * power;
+    shake = 0.13 * power;
+    hitAge = 0;
+    hitPower = power;
+    slowFor = 0.5 * power;
+    flare.position.copy(at).addScaledVector(out, 0.12);
+    ripple.position.copy(flare.position);
+    ripple.lookAt(at.clone().addScaledVector(out, 5));
   }
 
   function set(next: DrillView) {
     const before = view.step;
     Object.assign(view, next);
     const s = view.step;
-    if (s < before) strikes = [];
+    if (s < before) {
+      strikes = [];
+      closeFor = 0;
+    }
     built.target = s >= 1 ? 1 : 0;
     if (s === 0 || (before === 0 && s > 0)) builtClock = 0;
     const locked = s >= 3 && s < 7;
@@ -325,27 +475,71 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     bladeAt.target = 1 - view.timeLeft;
     breach.target = view.breached ? 1 : 0;
     if (s === 4 && before === 3 && !view.breached) {
-      strikes.push({ t: 0, from: blade.position.clone(), hit: surface(KEY), own: true });
+      // Chờ máy quay vào gần rồi mũi dao mới lao.
+      strikes.push({ t: -0.6, from: blade.position.clone(), hit: surface(KEY), own: true });
+      closeOn.copy(strikes[0]!.hit);
+      closeFor = 1.75;
       bladeSize.value = 0;
       bladeSize.velocity = 0;
     }
     if (s === 8 && before === 7 && !view.breached) {
       // Khoá cũ thử hai đường: đề xuất mới và thực thi đề xuất cũ.
-      for (const [delay, lift] of [[0, 0.7], [0.75, -0.35]] as const) {
+      for (const [delay, lift] of [[0.5, 0.7], [1.45, -0.35]] as const) {
         const hit = surface(KEY);
         hit.y += lift;
-        strikes.push({ t: -delay, from: KEY.clone(), hit, own: false });
+        strikes.push({ t: -delay, from: key.position.clone(), hit, own: false });
       }
+      closeOn.copy(surface(KEY));
+      closeFor = 2.6;
     }
     yaw.target = [0.34, 0.16, 0.3, -0.12, 0.2, -0.05, 0.05, 0.3, 0.1][s] ?? 0.1;
     zoom.target = [0.95, 1, 1, 0.98, 0.98, 0.97, 1, 1.03, 1.03][s] ?? 1;
   }
 
-  function step(dt: number) {
+  function step(real: number) {
+    // Máy quay theo giờ thật; mọi thứ khác chậm lại một nhịp sau cú va.
+    const dt = slowFor > 0 ? real * 0.22 : real;
+    slowFor = Math.max(0, slowFor - real);
+    closeFor = Math.max(0, closeFor - real);
+    close.target = closeFor > 0 ? (view.step === 8 ? 0.6 : 1) : 0; // bước 8 có khoá mới đứng trước, nên lùi hơn
+    close.step(real);
     clock += dt;
     builtClock += dt;
     for (const s of [built, shut, leaked, fresh, bladeSize, bladeAt, birdIn, yaw, zoom, breach]) s.step(dt);
-    shake = Math.max(0, shake - dt * 0.5);
+    shake = Math.max(0, shake - real * 0.5);
+
+    // Loé sáng. Mỗi lần chỉ loé một nhịp rồi tắt dần, không nhấp nháy.
+    if (!sealed && shut.target === 1 && shut.value > 0.86) {
+      sealed = true;
+      sealAge = 0;
+    } else if (shut.target === 0) sealed = false;
+    sealAge += dt;
+    hitAge += dt;
+    const seal = sealAge < 3 ? Math.min(1, sealAge / 0.06) * Math.exp(-sealAge * 2.1) : 0;
+    const hit = hitAge < 2 ? Math.exp(-hitAge * 9) * hitPower : 0;
+    linerBody.material.emissiveIntensity = seal * 3.2;
+    crown.material.color.set("#ff2d4b").lerp(WHITE, seal * 0.8);
+    beam.material.opacity = seal * 0.6;
+    beam.visible = seal > 0.01;
+    beam.scale.set(1 + sealAge * 0.25, 0.55 + Math.min(1, sealAge * 3) * 0.45, 1 + sealAge * 0.25);
+    beam.position.y = 3.4 + 2.3 * beam.scale.y;
+    (sealHalo.material as THREE.SpriteMaterial).opacity = seal * 0.3;
+    sealHalo.visible = seal > 0.01;
+    if (hit > seal * 0.5) {
+      burst.position.copy(flare.position).addScaledVector(closeOn.clone().sub(CORE).setY(0).normalize(), 0.7);
+      burst.color.set("#ff2745");
+      burst.intensity = hit * 20;
+    } else {
+      burst.position.set(1.6, 4.4, 3);
+      burst.color.copy(WHITE);
+      burst.intensity = seal * 14;
+    }
+    flare.scale.setScalar(1.2 + hit * 3.6);
+    (flare.material as THREE.SpriteMaterial).opacity = Math.min(1, hit * 1.3);
+    flare.visible = hit > 0.01;
+    ripple.scale.setScalar(0.25 + (1 - Math.exp(-hitAge * 5)) * 1.7);
+    ripple.material.opacity = Math.max(0, 0.9 - hitAge * 1.7) * hitPower;
+    ripple.visible = hitAge < 0.55;
 
     // Lõi. Nếu đòn tấn công qua được, lõi bị kéo ra chỗ khoá đã lộ.
     core.position.lerpVectors(CORE, KEY.clone().setY(2.9), Math.max(0, breach.value));
@@ -374,7 +568,9 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
       dummy.scale.setScalar(Math.max(0.0001, grow * (0.88 + shut.value * (0.2 - p.tier * 0.045))));
       dummy.updateMatrix();
       armour.setMatrixAt(i, dummy.matrix);
-      armour.setColorAt(i, color.copy(WHITE).multiplyScalar(0.72 + shut.value * 0.28).lerp(RED, Math.min(1, p.heat + breach.value * 0.8)));
+      // Vệt sáng quét từ chân lên đỉnh ngay sau khi khép.
+      const band = sealAge < 1.2 ? Math.exp(-Math.pow(p.tier - (sealAge * 7 - 0.8), 2) * 1.4) * 1.3 : 0;
+      armour.setColorAt(i, color.copy(WHITE).multiplyScalar(0.72 + shut.value * 0.28 - seal * 0.5 + band).lerp(RED, Math.min(1, p.heat + breach.value * 0.8)));
     });
     liner.visible = shut.value > 0.03;
     liner.scale.y = Math.max(0.001, shut.value);
@@ -423,7 +619,16 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     dart.visible = false;
     for (const s of strikes) {
       s.t += dt;
-      if (s.t < 0) continue;
+      if (s.t < 0) {
+        if (s.own) {
+          // Mũi dao của đề xuất đang chờ: vẫn thấy nó trong lúc máy quay vào gần.
+          dart.visible = true;
+          dart.position.copy(s.from);
+          dart.lookAt(s.hit);
+          dart.scale.setScalar(1);
+        }
+        continue;
+      }
       const wind = 0.28;
       const k = s.t < wind ? -0.25 * Math.sin((s.t / wind) * Math.PI) : Math.pow((s.t - wind) / 0.16, 2);
       if (k >= 1) {
@@ -448,16 +653,18 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     }
     const swoop = dive < 1.7 ? Math.sin(Math.min(1, dive < 0.42 ? dive / 0.84 : 0.5 + (dive - 0.42) / 2.56) * Math.PI) : 0;
     const signing = view.busy && (view.step === 2 || view.step === 5) ? 1 : 0;
-    flap += dt * (2.2 + signing * 9 + swoop * 5);
+    flap += dt * (2.6 + signing * 8 + swoop * 4);
+    const fold = dive < 0.42 ? Math.sin((dive / 0.42) * Math.PI * 0.5) : Math.max(0, 1 - (dive - 0.42) * 7);
+    const brake = dive < 0.36 ? 0 : dive < 1.7 ? Math.sin(Math.min(1, (dive - 0.36) / 1.34) * Math.PI) : 0;
     const circle = clock * 0.35;
     bird.position.set(
       PERCH.x + Math.sin(circle) * 0.4 + swoop * 1.5,
-      PERCH.y + Math.sin(clock * 0.9) * 0.12 - swoop * 0.75 + (1 - birdIn.value) * 5,
+      PERCH.y - 0.12 + Math.sin(clock * 0.9) * 0.1 - swoop * 0.55 + (1 - birdIn.value) * 5,
       PERCH.z + Math.cos(circle) * 0.3 + swoop * 0.9,
     );
-    bird.rotation.set(0.62 + swoop * 0.5, 0.7 + Math.sin(circle) * 0.25, -0.3 + Math.sin(circle) * 0.12);
-    bird.scale.setScalar(1.02);
-    wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * (0.3 + Math.sin(flap) * 0.26 + swoop * 0.55)));
+    bird.rotation.set(0.62 + fold * 0.55 - brake * 0.5, 0.7 + Math.sin(circle) * 0.25, -0.3 + Math.sin(circle) * 0.12);
+    bird.scale.setScalar(1.08);
+    pose(flap, 0.2 + signing * 0.12, dive < 1 ? fold : 0, brake);
     paper.emissiveIntensity = 0.12 + signing * (0.35 + 0.25 * Math.sin(clock * 12));
 
     waveAge += dt;
@@ -490,10 +697,10 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     const w = Math.max(1, size.w - size.left);
     const h = Math.max(1, size.h - size.top);
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (h / size.h);
-    const distance = Math.max(3.25 / half, 4.75 / (half * (w / h))) * zoom.value;
-    const a = yaw.value + drag.yaw;
-    const pitch = THREE.MathUtils.clamp(0.24 + drag.pitch, 0.06, 0.9);
-    const focus = new THREE.Vector3(1.45, 2.45, 0);
+    const distance = Math.max(3.25 / half, 4.75 / (half * (w / h))) * zoom.value * (1 - close.value * 0.46);
+    const a = yaw.value + drag.yaw + close.value * 0.16;
+    const pitch = THREE.MathUtils.clamp(0.24 + drag.pitch - close.value * 0.1, 0.06, 0.9);
+    const focus = new THREE.Vector3(1.45, 2.45, 0).lerp(closeOn, close.value * 0.85);
     camera.position.set(
       focus.x + Math.sin(a) * Math.cos(pitch) * distance + (Math.random() - 0.5) * shake,
       focus.y + Math.sin(pitch) * distance + (Math.random() - 0.5) * shake,
@@ -518,7 +725,10 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
     spot.copy(at);
     spot.y += dy;
     spot.project(camera);
-    return { x: THREE.MathUtils.clamp(((spot.x + 1) / 2) * size.w, size.left + 60, size.w - 60), y: THREE.MathUtils.clamp(((1 - spot.y) / 2) * size.h, 18, size.h - 20), show };
+    // Khi máy quay vào gần, vật ra khỏi khung thì nhãn cũng ẩn, không dồn vào mép.
+    const px = ((spot.x + 1) / 2) * size.w, py = ((1 - spot.y) / 2) * size.h;
+    const inside = close.value < 0.15 || (px > size.left + 50 && px < size.w - 50 && py > 14 && py < size.h - 16);
+    return { x: THREE.MathUtils.clamp(((spot.x + 1) / 2) * size.w, size.left + 60, size.w - 60), y: THREE.MathUtils.clamp(((1 - spot.y) / 2) * size.h, 18, size.h - 20), show: show && inside };
   }
 
   return {
@@ -548,7 +758,10 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
       const before = pixelRatio();
       do quality++;
       while (quality < 3 && pixelRatio() === before);
-      if (quality === 3) sun.castShadow = false;
+      if (quality === 3) {
+        // Đổi số đèn và bóng đổ cùng một lúc, vì cả hai đều bắt biên dịch lại shader. Loé sáng vẫn còn nhờ các quầng sáng.
+        sun.castShadow = burst.visible = rim.visible = false;
+      }
       this.resize(size.w, size.h, size.left, size.top);
       return true;
     },
@@ -563,6 +776,7 @@ export function createDrillScene(canvas: HTMLCanvasElement) {
         for (const m of [mesh.material].flat()) m?.dispose();
       });
       glow.dispose();
+      beamMap.dispose();
       room.dispose();
       scene.environment?.dispose();
       renderer.dispose();
