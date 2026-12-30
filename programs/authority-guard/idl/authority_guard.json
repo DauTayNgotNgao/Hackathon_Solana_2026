@@ -972,6 +972,15 @@
           },
           {
             "name": "ConfidentialTransferFeeConfig"
+          },
+          {
+            "name": "PermissionedBurn"
+          },
+          {
+            "name": "TokenMetadata"
+          },
+          {
+            "name": "TokenGroup"
           }
         ]
       }

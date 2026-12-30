@@ -16,7 +16,7 @@ không gửi code ra ngoài (chưa dùng `program_autofixer` của Solana MCP v�
 | G4 | Thấp | Threshold 1 và `guardian_delay` 0: một guardian toàn quyền ngay lập tức khi Lockdown | **Đã xử lý 28/12/2026:** Console cảnh báo, phải tích ô xác nhận mới tạo được |
 | G5 | Thấp (gia cố) | `read_mint_authority` nhận account dài hơn 82 byte của SPL Token (token account) như mint | **Đã sửa 28/12/2026** |
 | G6 | Thông tin | Proposal không bao giờ đóng, rent nằm lại | Chấp nhận cho hackathon |
-| G7 | Trung bình | Guard chỉ giữ mint, freeze, permanent delegate; các quyền extension khác của Token-2022 (đóng mint, pause, transfer hook…) vẫn ở ngoài | **Đã sửa 28/12/2026** (AC16): Guard giữ thêm 12 quyền extension; Console cảnh báo phần còn lại (metadata, group, permissioned burn) |
+| G7 | Trung bình | Guard chỉ giữ mint, freeze, permanent delegate; các quyền extension khác của Token-2022 (đóng mint, pause, transfer hook…) vẫn ở ngoài | **Đã sửa 28/12/2026** (AC16): Guard giữ thêm 12 quyền extension; 30/12/2026 thêm metadata, group và permissioned burn |
 | G8 | Thấp | Console chỉ từ chối tên trường khoá riêng khớp đúng, sót `secret_key_hex`, trường trong object con | **Đã sửa 28/12/2026** |
 | G9 | Cao (bên thứ ba) | Vector và verifier Falcon nâng cấp được bằng multisig (Ed25519) của Blueshift; ai nâng cấp được verifier thì giả được guardian | Không vá được phía nhóm. Chấp nhận, nói thẳng trong deck và với giám khảo. Guard Watcher báo E14 khi hai program này bị nâng cấp (nhánh `feat/watcher-guard-live`) |
 | G10 | Thông tin | Threshold guardian cùng bị lộ thì không ai chặn được | Giới hạn chung của multisig; chấp nhận. Khuyên giữ khoá guardian ở nơi và người khác nhau |

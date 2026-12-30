@@ -73,17 +73,14 @@ const ACCOUNT_TYPE_MINT = 1;
 const EXTENSION_PERMANENT_DELEGATE = 12;
 const NO_KEY = "11111111111111111111111111111111" as Address;
 
-/**
- * Một quyền nằm trong extension của mint Token-2022. `authority` là kiểu quyền tương ứng của Authority Guard;
- * không có nghĩa là Guard chưa giữ được quyền này (security-review.md G7).
- */
-export type OtherAuthority = { extension: string; label: string; holder: Address; authority?: TokenAuthority };
+/** Một quyền nằm trong extension của mint Token-2022. `authority` là kiểu quyền tương ứng của Authority Guard. */
+export type OtherAuthority = { extension: string; label: string; holder: Address; authority: TokenAuthority };
 
 /**
  * Extension của mint có authority, theo `ExtensionType` của Token-2022. Mỗi authority là 32 byte
  * (OptionalNonZeroPubkey: toàn số 0 là không có), lần lượt từ đầu phần dữ liệu của extension.
  */
-const EXTENSION_AUTHORITIES: Record<number, { extension: string; fields: { label: string; authority?: TokenAuthority }[] }> = {
+const EXTENSION_AUTHORITIES: Record<number, { extension: string; fields: { label: string; authority: TokenAuthority }[] }> = {
   1: {
     extension: "TransferFeeConfig",
     fields: [
@@ -97,13 +94,13 @@ const EXTENSION_AUTHORITIES: Record<number, { extension: string; fields: { label
   14: { extension: "TransferHook", fields: [{ label: "change the program that runs on every transfer", authority: TokenAuthority.TransferHookProgramId }] },
   16: { extension: "ConfidentialTransferFee", fields: [{ label: "change the key that withdraws confidential fees", authority: TokenAuthority.ConfidentialTransferFeeConfig }] },
   18: { extension: "MetadataPointer", fields: [{ label: "change where metadata is stored", authority: TokenAuthority.MetadataPointer }] },
-  19: { extension: "TokenMetadata", fields: [{ label: "change the token’s name, symbol and image" }] },
+  19: { extension: "TokenMetadata", fields: [{ label: "change the token’s name, symbol and image", authority: TokenAuthority.TokenMetadata }] },
   20: { extension: "GroupPointer", fields: [{ label: "change where the group is stored", authority: TokenAuthority.GroupPointer }] },
-  21: { extension: "TokenGroup", fields: [{ label: "change the group details" }] },
+  21: { extension: "TokenGroup", fields: [{ label: "change the group details", authority: TokenAuthority.TokenGroup }] },
   22: { extension: "GroupMemberPointer", fields: [{ label: "change where the member is stored", authority: TokenAuthority.GroupMemberPointer }] },
   25: { extension: "ScaledUiAmountConfig", fields: [{ label: "change the multiplier for displayed balances", authority: TokenAuthority.ScaledUiAmount }] },
   26: { extension: "PausableConfig", fields: [{ label: "pause all transfers, mints and burns", authority: TokenAuthority.Pause }] },
-  28: { extension: "PermissionedBurn", fields: [{ label: "approve token burns" }] },
+  28: { extension: "PermissionedBurn", fields: [{ label: "approve token burns", authority: TokenAuthority.PermissionedBurn }] },
 };
 
 /** Mint SPL Token / Token-2022, kèm các extension có authority (TLV sau byte loại account ở 165). */

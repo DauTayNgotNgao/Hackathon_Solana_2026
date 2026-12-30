@@ -88,6 +88,26 @@ it("AC15 validates SPL and Token-2022 base mints and extended permanent delegate
   expect(decodeMint(mint(true)).permanent_delegate).toBe(expected);
 });
 
+it("AC15 reads every extension authority the Guard can hold, including kinds the library does not know", () => {
+  const with_ = (kind: number, value: Uint8Array) => {
+    const data = Buffer.alloc(170 + value.length);
+    mint(true).data.copy(data, 0, 0, 166);
+    data.writeUInt16LE(kind, 166);
+    data.writeUInt16LE(value.length, 168);
+    data.set(value, 170);
+    return { owner: target, data };
+  };
+  const text = Buffer.alloc(16); // name, symbol, uri rỗng và additional_metadata rỗng
+  for (const [kind, size, role] of [[26, 33, "pause"], [28, 32, "permissioned_burn"], [21, 80, "token_group"]] as const) {
+    const value = Buffer.alloc(size);
+    value.set(key);
+    expect(decodeMint(with_(kind, value)).extensions).toEqual({ [role]: expected });
+    expect(decodeMint(with_(kind, Buffer.alloc(size))).extensions).toEqual({ [role]: null });
+    expect(() => decodeMint(with_(kind, value.subarray(1)))).toThrow();
+  }
+  expect(decodeMint(with_(19, Buffer.concat([Buffer.from(key), Buffer.from(key), text]))).extensions).toEqual({ token_metadata: expected });
+});
+
 it("AC15 rejects account types, size, uninitialized mints, COption and malformed TLV", () => {
   expect(() => decodeMint(loader(3))).toThrow();
   expect(() => decodeMint({ ...mint(), owner: guard })).toThrow();

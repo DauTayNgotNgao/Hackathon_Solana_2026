@@ -23,6 +23,9 @@ pub enum TokenAuthority {
     Pause,
     ConfidentialTransferMint,
     ConfidentialTransferFeeConfig,
+    PermissionedBurn,
+    TokenMetadata,
+    TokenGroup,
 }
 
 /// Trường nào là None thì giữ nguyên.

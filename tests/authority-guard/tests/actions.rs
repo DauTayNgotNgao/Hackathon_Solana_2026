@@ -447,6 +447,58 @@ fn ac16_token_2022_extension_authorities_move_into_guard_and_out_via_proposal() 
     assert_eq!(extension_authority(&f.env, &mint, 14, 0), Some(f.authority()));
 }
 
+/// Metadata và group đổi quyền bằng lệnh riêng của chuẩn interface, permissioned burn bằng SetAuthority.
+#[test]
+fn ac16_metadata_group_and_permissioned_burn_move_in_and_out() {
+    for (authority, kind) in [
+        (TokenAuthority::PermissionedBurn, 28u16),
+        (TokenAuthority::TokenMetadata, 19),
+        (TokenAuthority::TokenGroup, 21),
+    ] {
+        for next in [Some(Keypair::new().pubkey()), None] {
+            let mut f = Fixture::new(2, 1);
+            let owner = Keypair::new();
+            let mint = Keypair::new().pubkey();
+            let mut value = owner.pubkey().to_bytes().to_vec();
+            match kind {
+                19 => {
+                    value.extend_from_slice(mint.as_ref());
+                    for text in ["Demo", "DEMO", "https://example.invalid/demo.json"] {
+                        value.extend_from_slice(&(text.len() as u32).to_le_bytes());
+                        value.extend_from_slice(text.as_bytes());
+                    }
+                    value.extend_from_slice(&0u32.to_le_bytes()); // additional_metadata
+                }
+                21 => {
+                    value.extend_from_slice(mint.as_ref());
+                    value.extend_from_slice(&0u64.to_le_bytes()); // size
+                    value.extend_from_slice(&10u64.to_le_bytes()); // max_size
+                }
+                _ => {}
+            }
+            let rest = value[32..].to_vec();
+            // Extension khác đứng trước, để bộ đọc phải đi qua TLV.
+            create_mint_2022(&mut f.env, &mint, Some(&owner.pubkey()), &[(18, extension_data(&owner.pubkey(), 0, 64)), (kind, value)]);
+
+            let stranger = Keypair::new();
+            expect_err(adopt_mint(&mut f, &mint, &stranger, &token_2022(), authority), err::NOT_CURRENT_AUTHORITY);
+            adopt_mint(&mut f, &mint, &owner, &token_2022(), authority).unwrap_or_else(|e| panic!("{authority:?}: {e:?}"));
+            assert_eq!(extension_authority(&f.env, &mint, kind, 0), Some(f.authority()), "{authority:?}");
+            assert_eq!(extension_authority(&f.env, &mint, 18, 0), Some(owner.pubkey()), "quyền khác không đổi");
+
+            let p = f.operator_propose(Action::SetTokenAuthority {
+                mint: key(&mint), authority_type: authority, new_authority: next.as_ref().map(key),
+            });
+            let accounts = vec![AccountMeta::new(mint, false), AccountMeta::new_readonly(token_2022(), false)];
+            expect_err(f.execute_with(&p, accounts.clone(), &[]), err::TOO_EARLY);
+            f.env.warp(OPERATOR_DELAY);
+            f.execute_with(&p, accounts, &[]).unwrap_or_else(|e| panic!("{authority:?}: {e:?}"));
+            assert_eq!(extension_authority(&f.env, &mint, kind, 0), next, "{authority:?}");
+            assert!(f.env.data(&mint).ends_with(&rest), "nội dung còn lại giữ nguyên");
+        }
+    }
+}
+
 #[test]
 fn ac16_missing_extension_or_spl_token_is_rejected() {
     let mut f = Fixture::new(2, 1);
@@ -454,7 +506,9 @@ fn ac16_missing_extension_or_spl_token_is_rejected() {
     // Mint Token-2022 không có extension MintCloseAuthority.
     let mint = Keypair::new().pubkey();
     create_mint_2022(&mut f.env, &mint, Some(&owner.pubkey()), &[(14, extension_data(&owner.pubkey(), 0, 64))]);
-    expect_err(adopt_mint(&mut f, &mint, &owner, &token_2022(), TokenAuthority::CloseMint), err::INVALID_TARGET_ACCOUNT);
+    for authority in [TokenAuthority::CloseMint, TokenAuthority::TokenMetadata, TokenAuthority::TokenGroup, TokenAuthority::PermissionedBurn] {
+        expect_err(adopt_mint(&mut f, &mint, &owner, &token_2022(), authority), err::INVALID_TARGET_ACCOUNT);
+    }
     // SPL Token không có extension.
     let spl = Keypair::new().pubkey();
     create_mint(&mut f.env, &spl, &token(), Some(&owner.pubkey()), None, None);

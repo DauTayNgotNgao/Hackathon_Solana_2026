@@ -17,6 +17,7 @@ const TOKEN_AUTHORITIES = [
   "MintTokens", "FreezeAccount", "PermanentDelegate", "CloseMint", "TransferFeeConfig", "WithheldWithdraw",
   "InterestRate", "TransferHookProgramId", "MetadataPointer", "GroupPointer", "GroupMemberPointer", "ScaledUiAmount",
   "Pause", "ConfidentialTransferMint", "ConfidentialTransferFeeConfig",
+  "PermissionedBurn", "TokenMetadata", "TokenGroup",
 ];
 
 function discriminator(name: string) {

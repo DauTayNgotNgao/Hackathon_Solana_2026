@@ -35,6 +35,9 @@ export enum TokenAuthority {
   Pause,
   ConfidentialTransferMint,
   ConfidentialTransferFeeConfig,
+  PermissionedBurn,
+  TokenMetadata,
+  TokenGroup,
 }
 
 export type TokenAuthorityArgs = TokenAuthority;

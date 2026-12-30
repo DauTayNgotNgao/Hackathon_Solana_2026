@@ -108,15 +108,15 @@ describe("G7: quyền của mint còn nằm ngoài Guard", () => {
       otherAuthorities: [
         { extension: "MintCloseAuthority", label: "close the mint", holder: WALLET, authority: TokenAuthority.CloseMint },
         { extension: "PausableConfig", label: "pause all transfers", holder: PDA, authority: TokenAuthority.Pause },
-        { extension: "TokenMetadata", label: "change the name", holder: OTHER },
+        { extension: "TokenMetadata", label: "change the name", holder: OTHER, authority: TokenAuthority.TokenMetadata },
       ],
     };
     const gaps = mintGaps(live, TokenAuthority.MintTokens, PDA);
     expect(gaps).toHaveLength(3);
     expect(gaps[0]).toContain(`freeze authority is still held by ${OTHER}`);
-    // Quyền Guard giữ được: nhắc chuyển thêm. Quyền Guard chưa giữ được: nói rõ.
+    // Nhắc chuyển nốt từng quyền còn ở ngoài.
     expect(gaps[1]).toMatch(/close authority .* Protect it with another transfer/);
-    expect(gaps[2]).toMatch(/The Guard can’t hold .*TokenMetadata/);
+    expect(gaps[2]).toMatch(/metadata update authority .* Protect it with another transfer/);
     // permanent delegate và pause đã ở PDA: không báo.
     expect(gaps.join(" ")).not.toContain("pause");
     // Đang chuyển chính quyền đóng mint thì không nhắc lại quyền đó.

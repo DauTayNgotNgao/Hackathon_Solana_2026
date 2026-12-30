@@ -138,6 +138,9 @@ pub enum TokenAuthority {
     Pause,
     ConfidentialTransferMint,
     ConfidentialTransferFeeConfig,
+    PermissionedBurn,
+    TokenMetadata,
+    TokenGroup,
 }
 
 #[derive(BorshSerialize, Clone, Default)]

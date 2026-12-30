@@ -86,7 +86,7 @@ it("AC22 configured entries cover extension authorities and merge with discovery
   const configured = await configuredWatches(guard, pda,
     [{ program }, { mint: mintA, authority: "CloseMint" }, { mint: mintA }], contacts);
   expect(configured.map((w) => w.role)).toEqual(["upgrade", "close_mint", "mint"]);
-  await expect(configuredWatches(guard, pda, [{ mint: mintA, authority: "TokenMetadata" }], contacts)).rejects.toThrow();
+  await expect(configuredWatches(guard, pda, [{ mint: mintA, authority: "TokenMember" }], contacts)).rejects.toThrow();
   const discovered: Watch[] = [{ guard, expected: pda, contacts, role: "mint", target: mintA }];
   expect(mergeWatches(configured, discovered)).toHaveLength(3);
 });

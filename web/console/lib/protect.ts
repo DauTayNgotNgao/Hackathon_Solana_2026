@@ -39,6 +39,9 @@ const AUTHORITY_LABEL: Record<TokenAuthority, string> = {
   [TokenAuthority.Pause]: "pause authority",
   [TokenAuthority.ConfidentialTransferMint]: "confidential transfer authority",
   [TokenAuthority.ConfidentialTransferFeeConfig]: "confidential transfer fee authority",
+  [TokenAuthority.PermissionedBurn]: "permissioned burn authority",
+  [TokenAuthority.TokenMetadata]: "metadata update authority",
+  [TokenAuthority.TokenGroup]: "group update authority",
 };
 
 /** Mọi kiểu quyền của mint mà Guard giữ được, theo thứ tự hiện trong Console. */
@@ -108,7 +111,7 @@ export function checkEligibility(
 
 /**
  * Những quyền khác của mint vẫn nằm ngoài Guard sau lần adopt này (security-review.md G7).
- * Mỗi quyền phải chuyển riêng. Metadata, group và permissioned burn của Token-2022 thì Guard chưa giữ được.
+ * Mỗi quyền phải chuyển riêng.
  */
 export function mintGaps(live: LiveAuthority, authorityType: TokenAuthority, authorityPda: Address): string[] {
   if (live.kind !== "mint") return [];
@@ -122,9 +125,7 @@ export function mintGaps(live: LiveAuthority, authorityType: TokenAuthority, aut
   }
   for (const other of live.otherAuthorities) {
     if (other.holder === authorityPda || other.authority === authorityType) continue;
-    gaps.push(other.authority === undefined
-      ? `The Guard can’t hold the authority to ${other.label} (${other.extension}) yet; it is still held by ${other.holder}.`
-      : `${authorityLabel(other.authority)} (can ${other.label}) is still held by ${other.holder}. Protect it with another transfer.`);
+    gaps.push(`${authorityLabel(other.authority)} (can ${other.label}) is still held by ${other.holder}. Protect it with another transfer.`);
   }
   return gaps;
 }

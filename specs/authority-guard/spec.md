@@ -61,7 +61,7 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 | --- | --- | --- | --- |
 | `init_guard` | Người tạo | Có từ 1 đến 5 guardian; threshold hợp lệ; delay nằm trong giới hạn | Tạo Guard và authority PDA |
 | `adopt_program` | Upgrade authority hiện tại | Program đúng loại upgradeable | Authority PDA thành upgrade authority (dùng `SetAuthorityChecked`) |
-| `adopt_mint` | Authority hiện tại của mint | Đúng token program; với quyền trong extension: mint Token-2022 có extension đó | Authority PDA nhận quyền (MintTokens / FreezeAccount, và với Token-2022: PermanentDelegate, CloseMint, TransferFeeConfig, WithheldWithdraw, InterestRate, TransferHookProgramId, MetadataPointer, GroupPointer, GroupMemberPointer, ScaledUiAmount, Pause, ConfidentialTransferMint, ConfidentialTransferFeeConfig) |
+| `adopt_mint` | Authority hiện tại của mint | Đúng token program; với quyền trong extension: mint Token-2022 có extension đó | Authority PDA nhận quyền (MintTokens / FreezeAccount, và với Token-2022: PermanentDelegate, CloseMint, TransferFeeConfig, WithheldWithdraw, InterestRate, TransferHookProgramId, MetadataPointer, GroupPointer, GroupMemberPointer, ScaledUiAmount, Pause, ConfidentialTransferMint, ConfidentialTransferFeeConfig, PermissionedBurn, TokenMetadata, TokenGroup; hai quyền cuối chỉ khi metadata/group nằm ngay trong mint) |
 | `propose` | Operator (Normal) hoặc guardian (Lockdown) | Hành động thuộc danh sách cho phép | Tạo Proposal, `eta = now + delay` |
 | `approve` | Guardian | Proposal đang chờ; chưa duyệt trước đó | Thêm phiếu |
 | `cancel` | Guardian bất kỳ với đề xuất của operator; guardian chỉ huỷ đề xuất guardian do chính mình tạo; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |

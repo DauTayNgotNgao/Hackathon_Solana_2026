@@ -96,7 +96,8 @@ Tag của `action` (byte 113): 0 `Noop`, 1 `UpgradeProgram`, 2 `SetProgramAuthor
 `authority_type` của `SetTokenAuthority` (u8, từ 28/12/2026 thêm từ 3 trở đi): 0 `MintTokens`, 1 `FreezeAccount`,
 2 `PermanentDelegate`, 3 `CloseMint`, 4 `TransferFeeConfig`, 5 `WithheldWithdraw`, 6 `InterestRate`,
 7 `TransferHookProgramId`, 8 `MetadataPointer`, 9 `GroupPointer`, 10 `GroupMemberPointer`, 11 `ScaledUiAmount`,
-12 `Pause`, 13 `ConfidentialTransferMint`, 14 `ConfidentialTransferFeeConfig`. Đây là thứ tự của Guard, không phải
+12 `Pause`, 13 `ConfidentialTransferMint`, 14 `ConfidentialTransferFeeConfig`,
+15 `PermissionedBurn`, 16 `TokenMetadata`, 17 `TokenGroup` (ba kiểu cuối thêm 30/12/2026). Đây là thứ tự của Guard, không phải
 mã `AuthorityType` của Token-2022. Chỉ thêm vào cuối. Mã lỗi mới: 6023 `UnlockNeedsNewOperator`,
 6024 `InvalidFastTrackThreshold`.
 

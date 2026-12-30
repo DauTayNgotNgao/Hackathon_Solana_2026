@@ -76,14 +76,14 @@ describe("AC17 Guard and Proposal decoder against real program accounts", () => 
   it("decodes every token authority kind of the Guard, rejects unknown ones (G7)", () => {
     const row = (fixtures.proposals as Row[]).find((r) => r.name === "token-freeze-none")!;
     const at = 113 + 1 + 32; // tag SetTokenAuthority, mint, rồi authority_type
-    const kinds: Record<number, string> = { 1: "FreezeAccount", 3: "CloseMint", 12: "Pause", 14: "ConfidentialTransferFeeConfig" };
+    const kinds: Record<number, string> = { 1: "FreezeAccount", 3: "CloseMint", 12: "Pause", 14: "ConfidentialTransferFeeConfig", 15: "PermissionedBurn", 17: "TokenGroup" };
     for (const [value, name] of Object.entries(kinds)) {
       const changed = account(row);
       changed.data[at] = Number(value);
       expect(decodeProposal(changed, program).action).toMatchObject({ name: "SetTokenAuthority", params: { authority_type: name } });
     }
     const unknown = account(row);
-    unknown.data[at] = 15;
+    unknown.data[at] = 18;
     expect(() => decodeProposal(unknown, program)).toThrow("token authority");
   });
 });
