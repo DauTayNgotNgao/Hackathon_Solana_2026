@@ -1,6 +1,6 @@
 "use client";
 
-import type { Address, Instruction, TransactionSendingSigner } from "@solana/kit";
+import { generateKeyPairSigner, type Address, type Instruction, type KeyPairSigner, type TransactionSendingSigner } from "@solana/kit";
 import { AUTHORITY_GUARD_PROGRAM_ADDRESS, findProposalPda } from "@quantum-exposure/authority-guard-client";
 import { TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -26,10 +26,10 @@ import { TokenAuthority, nextGuardId } from "@/lib/guard";
 import { explorerUrl, loadGuard, verifyProtected, type Verification } from "@/lib/protect";
 import { buildUnlockExecute, isRecovered } from "@/lib/recover";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
-import { sendWithWallet, waitForConfirmation, type TxVersion } from "@/lib/send";
+import { sendWithTemporaryPayer, sendWithWallet, waitForConfirmation, type TxVersion } from "@/lib/send";
 import { WithSigner, useWalletAccount, useWalletSupportsV1 } from "../wallet";
 
-type World = { guard: Address; authority: Address; mint: Address };
+type World = { guard: Address; authority: Address; mint: Address; guardianPayer: KeyPairSigner };
 
 const READINESS_LABELS: Array<[keyof DrillReadiness, string]> = [
   ["guardProgram", "Program Authority Guard (bản build devnet)"],
@@ -101,6 +101,10 @@ export default function DrillPage() {
   async function sendAndConfirm(signer: TransactionSendingSigner, instructions: Instruction[], version: TxVersion = 0) {
     setStatus("Mời ký trong ví…");
     const signature = await sendWithWallet(rpc, signer, instructions, version);
+    await confirm(signature);
+  }
+
+  async function confirm(signature: Awaited<ReturnType<typeof sendWithWallet>>) {
     setStatus("Đang chờ xác nhận…");
     const result = await waitForConfirmation(rpc, signature);
     if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
@@ -116,9 +120,11 @@ export default function DrillPage() {
   const setup = (signer: TransactionSendingSigner) =>
     run("Đang chuẩn bị…", async () => {
       const guardId = await nextGuardId(rpc, signer.address);
-      const built = await buildDrillSetup(signer, guardId);
+      // Khoá tạm chỉ nằm trong bộ nhớ trang và không xuất ra được; tải lại trang là mất.
+      const guardianPayer = await generateKeyPairSigner();
+      const built = await buildDrillSetup(signer, guardId, guardianPayer.address);
       await sendAndConfirm(signer, built.instructions);
-      setWorld({ guard: built.guard, authority: built.authority, mint: built.mint });
+      setWorld({ guard: built.guard, authority: built.authority, mint: built.mint, guardianPayer });
       setEta(null);
       setLocked(false);
       setAttack(null);
@@ -135,11 +141,11 @@ export default function DrillPage() {
       setEta(Date.now() + Number(DRILL_OPERATOR_DELAY) * 1_000 + 2_000);
     });
 
-  const lockdown = (signer: TransactionSendingSigner, w: World) =>
+  const lockdown = (w: World) =>
     run("Guardian đang ký Falcon…", async () => {
       const { nonce, validUntil } = await readDemoNonce(rpc);
-      const instructions = await buildGuardianLockdown(w.guard, nonce, signer.address, validUntil);
-      await sendAndConfirm(signer, instructions);
+      const instructions = await buildGuardianLockdown(w.guard, nonce, w.guardianPayer.address, validUntil);
+      await confirm(await sendWithTemporaryPayer(rpc, w.guardianPayer, instructions));
       setLocked(true);
     });
 
@@ -159,13 +165,15 @@ export default function DrillPage() {
       );
     });
 
-  const proposeUnlock = (signer: TransactionSendingSigner, w: World) =>
+  const proposeUnlock = (w: World) =>
     run("Guardian đang ký Falcon…", async () => {
       const guard = await loadGuard(rpc, w.guard);
       if (!guard) throw new Error("Không đọc được Guard.");
       const { nonce, validUntil } = await readDemoNonce(rpc);
       const index = guard.proposalCount;
-      await sendAndConfirm(signer, await buildGuardianUnlock(w.guard, index, DRILL_NEW_OPERATOR, nonce, signer.address, validUntil));
+      const payer = w.guardianPayer;
+      const instructions = await buildGuardianUnlock(w.guard, index, DRILL_NEW_OPERATOR, nonce, payer.address, validUntil);
+      await confirm(await sendWithTemporaryPayer(rpc, payer, instructions));
       setUnlockIndex(index);
     });
 
@@ -253,7 +261,8 @@ export default function DrillPage() {
                 <h2>1. Chuẩn bị</h2>
                 <p className="meta">
                   Tạo một mint mới (ví của cậu là mint authority), tạo Guard với guardian là khoá Falcon demo và time lock{" "}
-                  {DRILL_OPERATOR_DELAY.toString()} giây, rồi chuyển mint authority vào Guard.
+                  {DRILL_OPERATOR_DELAY.toString()} giây, chuyển mint authority vào Guard, và nạp
+                  0,005 SOL devnet cho một ví tạm để guardian trả phí.
                 </p>
                 <button type="button" disabled={busy || !ready} onClick={() => setup(signer)}>
                   Chuẩn bị
@@ -290,9 +299,9 @@ export default function DrillPage() {
                 <h2>3. Guardian Falcon bật lockdown</h2>
                 <p className="meta">
                   Trang ký Falcon-512 bằng khoá demo ngay trong trình duyệt, rồi gửi qua Vector (Verify → Advance →
-                  Passthrough). Ví của cậu chỉ trả phí.
+                  Passthrough) bằng ví tạm. Bước này không cần ký trong ví của cậu.
                 </p>
-                <button type="button" disabled={busy || eta === null || locked} onClick={() => world && lockdown(signer, world)}>
+                <button type="button" disabled={busy || eta === null || locked} onClick={() => world && lockdown(world)}>
                   Bật lockdown
                 </button>
                 {locked && <p className="meta">Guard đang ở chế độ lockdown.</p>}
@@ -337,12 +346,13 @@ export default function DrillPage() {
                 <p className="meta">
                   Guardian Falcon đề xuất Unlock kèm operator mới; program từ chối nếu vẫn dùng khoá cũ. Ở đây operator mới là một
                   địa chỉ mẫu ({short(DRILL_NEW_OPERATOR)}), không ai giữ khoá. Với Guard thật, đó là một khoá vừa tạo.
+                  Chỉ bước Thực thi cần ký trong ví của cậu.
                 </p>
                 <div className="actions">
                   <button
                     type="button"
                     disabled={busy || verification?.status !== "protected" || unlockIndex !== null}
-                    onClick={() => world && proposeUnlock(signer, world)}
+                    onClick={() => world && proposeUnlock(world)}
                   >
                     Đề xuất Unlock
                   </button>

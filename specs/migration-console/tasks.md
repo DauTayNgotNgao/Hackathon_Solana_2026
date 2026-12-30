@@ -41,3 +41,8 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
   Kết quả 29/12/2026: `lib/recover.ts`, trang `/recover/?guard=<địa chỉ>` (Watcher gắn link được), diễn tập thêm bước 6 và 7.
   Unit test 86/86; LiteSVM với `.so` thật 5/5 (Unlock dùng lại khoá cũ bị từ chối, mã 6023; `propose` Unlock qua Vector
   1.173 byte); E2E Playwright trên local validator 2/2. Chưa chạy bước Unlock trên devnet, chưa thử ví thật.
+- [x] C13 Diễn tập chạy được với Phantom (30/12/2026). Lần thử ví thật đầu tiên hỏng ở bước lockdown: Phantom tự thêm hai
+  lệnh ComputeBudget trước khi ký, còn chữ ký Falcon phủ cả giao dịch nên Vector từ chối. Giao dịch của guardian Falcon
+  giờ gửi bằng ví tạm sinh trong trang (WebCrypto, không xuất được, chỉ nằm trong bộ nhớ), nạp 0,005 SOL devnet ở bước
+  Chuẩn bị. Ví giả của E2E nay thêm ComputeBudget như Phantom. CLI `falcon-guardian` và trang `/recover/` không dính lỗi
+  này: CLI tự ký và gửi, `/recover/` dùng guardian Ed25519 ký thẳng bằng ví.

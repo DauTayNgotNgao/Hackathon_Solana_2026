@@ -40,9 +40,9 @@ describe("C9: khoá Falcon demo", () => {
 });
 
 describe("C9: dựng giao dịch diễn tập", () => {
-  it("bước chuẩn bị gồm tạo mint, khởi tạo mint, tạo Guard, chuyển mint authority", async () => {
-    const { instructions, mint, guard } = await buildDrillSetup(createNoopSigner(WALLET), 2n);
-    expect(instructions).toHaveLength(4);
+  it("bước chuẩn bị gồm tạo mint, khởi tạo mint, tạo Guard, chuyển mint authority, nạp ví tạm", async () => {
+    const { instructions, mint, guard } = await buildDrillSetup(createNoopSigner(WALLET), 2n, DEMO_GUARDIAN);
+    expect(instructions).toHaveLength(5);
     expect(mint).not.toBe(guard);
     expect(ATTACKER).not.toBe(WALLET);
   });

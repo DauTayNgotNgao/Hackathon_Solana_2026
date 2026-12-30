@@ -26,6 +26,24 @@ function install(args: { pkcs8: number[]; publicKey: number[]; address: string; 
   const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
   const keyPromise = crypto.subtle.importKey("pkcs8", new Uint8Array(args.pkcs8), { name: "Ed25519" }, false, ["sign"]);
 
+  // Như Phantom: giao dịch v0 chưa có lệnh ComputeBudget thì ví tự thêm hạn mức CU và priority fee trước khi ký.
+  function addPriorityFee(wire: Uint8Array): Uint8Array {
+    if (wire[0] !== 1 || wire[65] !== 0x80) return wire;
+    const budget = b58decode("ComputeBudget111111111111111111111111111111");
+    const message = wire.subarray(65);
+    const keyCount = message[4];
+    const keysEnd = 5 + 32 * keyCount;
+    for (let at = 5; at < keysEnd; at += 32) if (b64(message.subarray(at, at + 32)) === b64(budget)) return wire;
+    const head = message.slice(0, 5);
+    head[3]++; // thêm một khoá chỉ đọc, không ký
+    head[4]++;
+    const limit = [keyCount, 0, 5, 2, 0xc0, 0x5c, 0x15, 0]; // 1.400.000 CU
+    const price = [keyCount, 0, 9, 3, 0xe8, 3, 0, 0, 0, 0, 0, 0];
+    return new Uint8Array([...wire.subarray(0, 65), ...head, ...message.subarray(5, keysEnd), ...budget,
+      ...message.subarray(keysEnd, keysEnd + 32), message[keysEnd + 32] + 2, ...limit, ...price,
+      ...message.subarray(keysEnd + 33)]);
+  }
+
   async function signWire(wire: Uint8Array): Promise<Uint8Array> {
     if (wire[0] === 0x81) return signV1(wire);
     const count = wire[0];
@@ -83,7 +101,7 @@ function install(args: { pkcs8: number[]; publicKey: number[]; address: string; 
         signAndSendTransaction: async (...inputs: Array<{ transaction: Uint8Array }>) =>
           Promise.all(
             inputs.map(async (i) => {
-              const signed = await signWire(i.transaction);
+              const signed = await signWire(addPriorityFee(i.transaction));
               const res = await fetch(args.rpc, {
                 method: "POST",
                 headers: { "content-type": "application/json" },

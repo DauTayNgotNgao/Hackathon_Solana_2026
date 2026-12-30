@@ -117,7 +117,7 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
 
   it("chuẩn bị → kẻ tấn công đề xuất → guardian Falcon lockdown → thực thi bị từ chối → quyền vẫn trong Guard", async () => {
     await setupWorld();
-    const { guard, authority, mint, instructions } = await buildDrillSetup(wallet, 0n);
+    const { guard, authority, mint, instructions } = await buildDrillSetup(wallet, 0n, wallet.address);
     const setup = await send(instructions);
     expect(setup.code, setup.logs).toBeNull();
     const enc = getAddressEncoder();
@@ -149,7 +149,7 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
 
   it("AC10: Unlock kèm operator mới; khoá cũ và đề xuất cũ đều vô hiệu, quyền vẫn trong Guard", async () => {
     await setupWorld();
-    const { guard, authority, mint, instructions } = await buildDrillSetup(wallet, 0n);
+    const { guard, authority, mint, instructions } = await buildDrillSetup(wallet, 0n, wallet.address);
     expect((await send(instructions)).code).toBeNull();
     expect((await send([(await buildAttackProposal(guard, 0n, wallet, mint)).instruction])).code).toBeNull();
     expect((await send(await buildGuardianLockdown(guard, nonceOf(), wallet.address, validUntil()))).code).toBeNull();
@@ -179,7 +179,7 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
 
   it("đối chứng: không ai lockdown thì hết time lock kẻ tấn công lấy được mint authority", async () => {
     await setupWorld();
-    const { guard, mint, instructions } = await buildDrillSetup(wallet, 0n);
+    const { guard, mint, instructions } = await buildDrillSetup(wallet, 0n, wallet.address);
     expect((await send(instructions)).code).toBeNull();
     const index = guardOf(guard).proposalCount;
     expect((await send([(await buildAttackProposal(guard, index, wallet, mint)).instruction])).code).toBeNull();
@@ -195,7 +195,7 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
 
   it("chữ ký Falcon trên nonce cũ bị Vector từ chối (không phát lại được)", async () => {
     await setupWorld();
-    const { guard, instructions } = await buildDrillSetup(wallet, 0n);
+    const { guard, instructions } = await buildDrillSetup(wallet, 0n, wallet.address);
     expect((await send(instructions)).code).toBeNull();
     const stale = await buildGuardianLockdown(guard, new Uint8Array(32).fill(9), wallet.address, validUntil());
     expect((await send(stale)).code).not.toBeNull();
@@ -204,7 +204,7 @@ describe.runIf(FIXTURES)("C9: diễn tập lockdown trên LiteSVM với Vector +
 
   it("chữ ký Falcon đã quá hạn (validUntil) bị Vector 2.0 từ chối", async () => {
     await setupWorld();
-    const { guard, instructions } = await buildDrillSetup(wallet, 0n);
+    const { guard, instructions } = await buildDrillSetup(wallet, 0n, wallet.address);
     expect((await send(instructions)).code).toBeNull();
     const expired = await buildGuardianLockdown(guard, nonceOf(), wallet.address, svm.getClock().slot - 1n);
     expect((await send(expired)).code).not.toBeNull();

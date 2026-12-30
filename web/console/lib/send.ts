@@ -8,13 +8,17 @@ import {
   estimateResourceLimitsFactory,
   fillTransactionMessageProvisoryResourceLimits,
   getBase58Decoder,
+  getBase64EncodedWireTransaction,
+  getSignatureFromTransaction,
   pipe,
   setTransactionMessageConfig,
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signAndSendTransactionMessageWithSigners,
+  signTransactionMessageWithSigners,
   type Blockhash,
   type Instruction,
+  type KeyPairSigner,
   type Signature,
   type TransactionSendingSigner,
   type TransactionSigner,
@@ -77,6 +81,26 @@ export async function sendWithWallet(
   );
   const bytes = await signAndSendTransactionMessageWithSigners(message);
   return getBase58Decoder().decode(bytes) as Signature;
+}
+
+/**
+ * Gửi bằng ví tạm sinh trong trang (chỉ trang diễn tập). Chữ ký Falcon của guardian phủ cả giao dịch, mà ví như Phantom
+ * tự thêm lệnh ComputeBudget trước khi ký, nên giao dịch của guardian không đi qua ví người dùng được.
+ */
+export async function sendWithTemporaryPayer(rpc: CountedRpc, payer: KeyPairSigner, instructions: Instruction[]): Promise<Signature> {
+  const { value: blockhash } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
+  const signed = await signTransactionMessageWithSigners(
+    pipe(
+      createTransactionMessage({ version: 0 }),
+      (m) => setTransactionMessageFeePayerSigner(payer, m),
+      (m) => setTransactionMessageLifetimeUsingBlockhash(blockhash, m),
+      (m) => appendTransactionMessageInstructions(instructions, m),
+    ),
+  );
+  await rpc
+    .sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: "base64", preflightCommitment: "confirmed" })
+    .send();
+  return getSignatureFromTransaction(signed);
 }
 
 /** Chờ giao dịch được xác nhận: tối đa `tries` lần, mỗi lần 1 credit. */
