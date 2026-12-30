@@ -167,12 +167,11 @@ button.big { font-size: 19px; font-weight: 700; padding: 17px 32px; }
 .readiness ul { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; padding: 0; margin: 0 0 8px; }
 .readiness p { margin: 8px 0; max-width: 90ch; }
 
-/* Ảnh chìm: nằm bên phải, mờ dần về phía chữ và xuống dưới. */
-.backdrop { --shown: .2; position: fixed; z-index: -1; right: 0; top: 40px; width: min(1360px, 84vw); aspect-ratio: 8 / 5; opacity: var(--shown); pointer-events: none; background: no-repeat 0 0 / 100%; mask: linear-gradient(90deg, transparent 6%, #000 42%), linear-gradient(#000 60%, transparent 98%); mask-composite: intersect; }
-/* Mặt chim ngang tầm tiêu đề, phần thân khuất sau hai thẻ. */
-.backdrop-head { --shown: .5; top: calc(200px - min(1360px, 84vw) * .39); }
-.backdrop-fly { --shown: .3; }
-.backdrop-perch { --shown: .3; top: auto; bottom: -20px; width: min(900px, 60vw); }
+/* Ảnh chìm: chim cắt bổ nhào ở mép phải, mỏ nằm dưới hai thẻ. Trang có hình Guard thì nhạt và lùi ra ngoài. */
+.backdrop { --shown: .32; --from: 540px; position: fixed; z-index: -1; inset: 0; overflow: hidden; opacity: var(--shown); pointer-events: none; }
+.backdrop::before { content: ""; position: absolute; left: calc(50% + var(--from)); bottom: 14vh; height: 112vh; aspect-ratio: 660 / 960; background: url(/backdrop/dive.webp) 0 0 / 100% 100%; }
+.backdrop-lookup { --shown: .7; --from: 390px; }
+.backdrop-lookup::before { top: -115px; bottom: auto; height: 980px; }
 
 /* Hình Guard bên cạnh form ở Create Guard, Move authority và Recover. */
 .with-figure { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
@@ -235,7 +234,7 @@ form.search { position: relative; }
   .figure:not([data-draft="true"]) .fig-pulse { animation: pulse .9s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) { .figure *, .marks i { transition: none !important; } }
-@keyframes surface { from { opacity: 0; transform: translateX(36px); } }
+@keyframes surface { from { opacity: 0; transform: translate(60px, -47px); } }
 @keyframes slice { from { clip-path: polygon(0 0, 0 0, -12% 100%, 0 100%); transform: translateX(-14px); } to { clip-path: polygon(0 0, 112% 0, 100% 100%, 0 100%); transform: none; } }
 @keyframes glint { from { left: -20%; } to { left: 115%; } }
 @keyframes scan { from { left: 0; } to { left: 78%; } }
@@ -334,7 +333,7 @@ button.assault-toggle { position: absolute; right: 32px; bottom: 24px; font-fami
   .landing > section.cost { grid-template-columns: 1fr; gap: 24px; }
 }
 @media (max-width: 720px) {
-  .backdrop { --shown: .13; width: 150vw; right: -30vw; top: 170px; bottom: auto; }
+  .backdrop { --shown: .14; --from: -60px; }
   .top, main { padding-left: 18px; padding-right: 18px; }
   .paths, .facts { grid-template-columns: 1fr; }
   .facts > div, .facts > div:first-child { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-left: 0; border-top: 1px solid var(--line); }
