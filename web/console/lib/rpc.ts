@@ -144,7 +144,8 @@ export function createCountedRpc(url: string, meter: CreditMeter, transport?: Rp
 
 export type CountedRpc = ReturnType<typeof createCountedRpc>;
 
-export const LOOKUP_RPC_URL = process.env.NEXT_PUBLIC_LOOKUP_RPC || "https://api.mainnet-beta.solana.com";
+/** api.mainnet-beta.solana.com trả 403 cho mọi yêu cầu có header Origin, tức là từ trình duyệt. */
+export const LOOKUP_RPC_URL = process.env.NEXT_PUBLIC_LOOKUP_RPC || "https://solana-rpc.publicnode.com";
 export const ACTION_RPC_URL = process.env.NEXT_PUBLIC_ACTION_RPC || "https://api.devnet.solana.com";
 
 /** RPC công khai không tính credit nhưng giới hạn tốc độ; vẫn đặt trần để một phiên không gọi vô hạn. */
