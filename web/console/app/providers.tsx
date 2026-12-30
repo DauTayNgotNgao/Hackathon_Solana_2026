@@ -45,10 +45,14 @@ function LandingHeader() {
   );
 }
 
+/** Ảnh chim cắt chìm trong nền, dựng từ mô hình ở trang diễn tập. Trang chủ và trang diễn tập đã có hình riêng. */
+const BACKDROPS: Record<string, string> = { "/lookup": "head", "/guard/new": "top", "/protect": "fly", "/recover": "perch" };
+
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname().replace(/\/$/, "") || "/";
   return (
     <WalletProvider>
+      {BACKDROPS[path] && <div key={path} className={`backdrop backdrop-${BACKDROPS[path]}`} style={{ backgroundImage: `url(/backdrop/${BACKDROPS[path]}.webp)` }} />}
       {path === "/" ? (
         <LandingHeader />
       ) : (
