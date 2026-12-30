@@ -44,43 +44,43 @@ test("diễn tập: kẻ tấn công bị chặn sau lockdown, rồi Guard phụ
 
   // Devnet mới chưa có tài khoản Vector demo: tạo bằng nút của trang, giao dịch v1 (C11).
   // Trên devnet thật, tài khoản có thể đã được tạo ở lần chạy trước.
-  const demoAccount = page.getByText(/[✓✗] Tài khoản Vector của khoá demo/);
+  const demoAccount = page.getByText(/[✓✗] Vector account for the demo key/);
   await expect(demoAccount).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "E2E Wallet" }).click();
   if ((await demoAccount.textContent())?.startsWith("✗")) {
-    await page.getByRole("button", { name: /Tạo tài khoản Vector demo/ }).click();
+    await page.getByRole("button", { name: /Create the demo Vector account/ }).click();
   }
-  await expect(page.getByText("✓ Tài khoản Vector của khoá demo")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("✓ Vector account for the demo key")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("✗")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Chuẩn bị" }).click();
+  await page.getByRole("button", { name: "Set up" }).click();
   await expect(page.getByText(/^Guard .* · Mint /)).toBeVisible({ timeout: 60_000 });
   await shot("1-guard");
 
-  await page.getByRole("button", { name: "Gửi đề xuất của kẻ tấn công" }).click();
-  await expect(page.getByText(/Time lock còn \d+ giây/)).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Send the attacker’s proposal" }).click();
+  await expect(page.getByText(/\d+ s left on the time lock/)).toBeVisible({ timeout: 60_000 });
   await shot("2-tan-cong");
 
-  await page.getByRole("button", { name: "Bật lockdown" }).click();
-  await expect(page.getByText("Guard đang ở chế độ lockdown.")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Trigger lockdown" }).click();
+  await expect(page.getByText("The Guard is in lockdown.")).toBeVisible({ timeout: 60_000 });
   await shot("3-lockdown");
 
-  await expect(page.getByText("Đã hết time lock.")).toBeVisible({ timeout: 90_000 });
-  await page.getByRole("button", { name: "Thử thực thi" }).click();
-  await expect(page.getByText(/^Bị từ chối/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Không chặn được")).toHaveCount(0);
+  await expect(page.getByText("The time lock is over.")).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("button", { name: "Try to execute" }).click();
+  await expect(page.getByText(/^Rejected: the proposal is no longer valid/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("The attack got through")).toHaveCount(0);
   await shot("4-bi-tu-choi");
 
-  await page.getByRole("button", { name: "Đọc lại mint authority" }).click();
-  await expect(page.getByText(/Diễn tập thành công/)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Check the mint authority" }).click();
+  await expect(page.getByText(/^The Guard held/)).toBeVisible({ timeout: 30_000 });
   await shot("5-doc-lai");
 
   // C12: phục hồi.
-  await page.getByRole("button", { name: "Đề xuất Unlock" }).click();
-  await expect(page.getByRole("button", { name: "Thực thi Unlock" })).toBeEnabled({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Thực thi Unlock" }).click();
-  await expect(page.getByText("Guard đã về trạng thái bình thường với operator mới.")).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Thử bằng khoá cũ" }).click();
-  await expect(page.getByText(/^Phục hồi thành công/)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Propose unlock" }).click();
+  await expect(page.getByRole("button", { name: "Execute unlock" })).toBeEnabled({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Execute unlock" }).click();
+  await expect(page.getByText("The Guard is back to normal with its new operator.")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Try the old key" }).click();
+  await expect(page.getByText(/^Recovery complete/)).toBeVisible({ timeout: 30_000 });
   await shot("6-phuc-hoi");
 });

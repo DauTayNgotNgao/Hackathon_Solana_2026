@@ -22,7 +22,7 @@ function CreateButton({
 }) {
   return (
     <button type="button" disabled={disabled} onClick={() => onSubmit(signer)}>
-      Tạo Guard
+      Create Guard
     </button>
   );
 }
@@ -64,20 +64,20 @@ export default function NewGuardPage() {
       return;
     }
     if (blockedByWarnings) {
-      setErrors(["Cấu hình yếu: đánh dấu ô xác nhận trước khi tạo Guard."]);
+      setErrors(["This setup is weak: tick the confirmation box before creating the Guard."]);
       return;
     }
     setErrors([]);
     setBusy(true);
     try {
-      setStatus("Đang tìm guard_id còn trống…");
+      setStatus("Looking for a free guard_id…");
       const guardId = await nextGuardId(rpc, signer.address);
       const { guard, authority, instruction } = await buildInitGuard(signer, guardId, checked.params);
-      setStatus("Mời ký trong ví…");
+      setStatus("Sign in your wallet…");
       const signature = await sendWithWallet(rpc, signer, [instruction]);
-      setStatus("Đang chờ xác nhận…");
+      setStatus("Waiting for confirmation…");
       const result = await waitForConfirmation(rpc, signature);
-      if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
+      if (result !== "confirmed") throw new Error(result === "failed" ? "The transaction failed." : "Timed out waiting for confirmation.");
       setCreated({ guard, authority, signature });
       setStatus(null);
     } catch (e) {
@@ -90,40 +90,39 @@ export default function NewGuardPage() {
 
   return (
     <>
-      <h1>Tạo Authority Guard</h1>
+      <h1>Create an Authority Guard</h1>
       <p className="lede">
-        Guard giữ quyền thay bạn. Lệnh của operator phải chờ hết time lock; trong lúc đó guardian (khoá hậu lượng tử
-        Falcon-512 qua Vector) có thể huỷ lệnh hoặc khoá Guard.
+        The Guard holds your authority for you. The operator’s proposals wait out a time lock; meanwhile guardians (post-quantum Falcon-512 keys through Vector) can cancel them or lock the Guard.
       </p>
 
       <GuardianAccounts rpc={rpc} account={account} onUse={(addresses) => setGuardians(addresses.join("\n"))} />
 
       <section className="card">
         <label htmlFor="operator">Operator</label>
-        <input id="operator" value={operator} onChange={(e) => setOperator(e.target.value)} placeholder="Địa chỉ ví hoặc vault Squads" />
-        <p className="hint">Người đề xuất thay đổi hằng ngày. Mặc định là ví đang kết nối.</p>
+        <input id="operator" value={operator} onChange={(e) => setOperator(e.target.value)} placeholder="Wallet or Squads vault address" />
+        <p className="hint">Proposes day-to-day changes. Defaults to the connected wallet.</p>
 
-        <label htmlFor="guardians">Guardian (mỗi dòng một địa chỉ, tối đa {MAX_GUARDIANS})</label>
-        <textarea id="guardians" value={guardians} onChange={(e) => setGuardians(e.target.value)} placeholder="Địa chỉ tài khoản Vector của khoá Falcon-512" />
+        <label htmlFor="guardians">Guardians (one address per line, up to {MAX_GUARDIANS})</label>
+        <textarea id="guardians" value={guardians} onChange={(e) => setGuardians(e.target.value)} placeholder="Vector account address of a Falcon-512 key" />
         <p className="hint">
-          Mỗi guardian là địa chỉ tài khoản Vector, tạo từ khoá công khai Falcon-512. Console không bao giờ nhận khoá riêng.
+          Each guardian is a Vector account address derived from a Falcon-512 public key. The Console never accepts private keys.
         </p>
 
         <div className="row">
           <div>
             <label htmlFor="threshold">Threshold</label>
             <input id="threshold" type="number" min={1} max={MAX_GUARDIANS} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} />
-            <p className="hint">Số guardian cần đồng ý khi Guard đang lockdown.</p>
+            <p className="hint">Guardian votes needed while the Guard is in lockdown.</p>
           </div>
           <div>
-            <label htmlFor="opdelay">Time lock của operator (ngày)</label>
+            <label htmlFor="opdelay">Operator time lock (days)</label>
             <input id="opdelay" type="number" step="0.5" value={operatorDays} onChange={(e) => setOperatorDays(Number(e.target.value))} />
-            <p className="hint">Thời gian guardian có để phát hiện lệnh lạ.</p>
+            <p className="hint">How long guardians have to spot a bad proposal.</p>
           </div>
           <div>
-            <label htmlFor="gdelay">Time lock của guardian (giờ)</label>
+            <label htmlFor="gdelay">Guardian time lock (hours)</label>
             <input id="gdelay" type="number" step="1" value={guardianHours} onChange={(e) => setGuardianHours(Number(e.target.value))} />
-            <p className="hint">Chờ trước khi lệnh của guardian chạy.</p>
+            <p className="hint">The wait before a guardian proposal can run.</p>
           </div>
         </div>
 
@@ -137,14 +136,14 @@ export default function NewGuardPage() {
 
         {warnings.length > 0 && (
           <div className="notice notice-warn" style={{ marginTop: 16 }}>
-            <strong>Cấu hình này yếu.</strong>
+            <strong>This setup is weak.</strong>
             <ul>
               {warnings.map((w) => (
                 <li key={w}>{w}</li>
               ))}
             </ul>
             <label>
-              <input type="checkbox" checked={acceptWeak} onChange={(e) => setAcceptWeak(e.target.checked)} /> Tôi hiểu và vẫn muốn tạo Guard với cấu hình này
+              <input type="checkbox" checked={acceptWeak} onChange={(e) => setAcceptWeak(e.target.checked)} /> I understand and still want to create the Guard with this setup
             </label>
           </div>
         )}
@@ -155,7 +154,7 @@ export default function NewGuardPage() {
               {(signer) => <CreateButton signer={signer} onSubmit={submit} disabled={busy || !checked.ok || blockedByWarnings} />}
             </WithSigner>
           ) : (
-            <span className="meta">Kết nối ví để tạo Guard.</span>
+            <span className="meta">Connect a wallet to create a Guard.</span>
           )}
           {status && <span className="meta">{status}</span>}
         </div>
@@ -163,7 +162,7 @@ export default function NewGuardPage() {
 
       {created && (
         <section className="card">
-          <h2>Đã tạo Guard</h2>
+          <h2>Guard created</h2>
           <dl>
             <dt>Guard</dt>
             <dd>
@@ -177,7 +176,7 @@ export default function NewGuardPage() {
             </dd>
           </dl>
           <div className="actions">
-            <a href={`/protect/?guard=${created.guard}`}>Chuyển quyền vào Guard này →</a>
+            <a href={`/protect/?guard=${created.guard}`}>Move an authority into this Guard</a>
           </div>
         </section>
       )}

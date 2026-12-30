@@ -66,10 +66,10 @@ export default function ProtectPage() {
     setError(null);
     setBusy(true);
     try {
-      if (!isAddress(target.trim())) throw new Error("Địa chỉ program hoặc mint không hợp lệ.");
-      if (!isAddress(guard.trim())) throw new Error("Địa chỉ Guard không hợp lệ.");
+      if (!isAddress(target.trim())) throw new Error("That is not a valid program or mint address.");
+      if (!isAddress(guard.trim())) throw new Error("That is not a valid Guard address.");
       const guardAddress = guard.trim() as Address;
-      if (!(await loadGuard(rpc, guardAddress))) throw new Error("Địa chỉ này không phải một Authority Guard trên devnet.");
+      if (!(await loadGuard(rpc, guardAddress))) throw new Error("This address is not an Authority Guard on devnet.");
       const live = await readLiveAuthority(rpc, target.trim());
       const authorityPda = await authorityPdaOf(guardAddress);
       const gaps = mintGaps(live, authorityType, authorityPda);
@@ -78,7 +78,7 @@ export default function ProtectPage() {
         return;
       }
       // C8: quyền nằm trong vault Squads; ví đang kết nối là member tạo đề xuất.
-      if (!isAddress(multisigAddress.trim())) throw new Error("Địa chỉ multisig Squads không hợp lệ.");
+      if (!isAddress(multisigAddress.trim())) throw new Error("That is not a valid Squads multisig address.");
       const squads = await checkSquads(rpc, multisigAddress.trim() as Address, currentHolder(live, authorityType), wallet);
       setChecked({
         eligibility: squads.ok ? checkEligibility(live, squads.vault, authorityType) : { ok: false, reason: squads.reason },
@@ -113,13 +113,13 @@ export default function ProtectPage() {
         member: signer,
         canVote: squads.canVote,
         inner: [inner],
-        memo: "Chuyển quyền vào Authority Guard",
+        memo: "Move authority into Authority Guard",
       });
-      setStatus("Mời ký trong ví…");
+      setStatus("Sign in your wallet…");
       const signature = await sendWithWallet(rpc, signer, instructions);
-      setStatus("Đang chờ xác nhận…");
+      setStatus("Waiting for confirmation…");
       const result = await waitForConfirmation(rpc, signature);
-      if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
+      if (result !== "confirmed") throw new Error(result === "failed" ? "The transaction failed." : "Timed out waiting for confirmation.");
       setProposed({ multisig: squads.multisig.address, transactionIndex });
       setStatus(null);
     } catch (e) {
@@ -148,12 +148,12 @@ export default function ProtectPage() {
     setBusy(true);
     try {
       const instruction = await adoptInstruction(protect, guardAddress, signer);
-      setStatus("Mời ký trong ví…");
+      setStatus("Sign in your wallet…");
       const signature = await sendWithWallet(rpc, signer, [instruction]);
-      setStatus("Đang chờ xác nhận…");
+      setStatus("Waiting for confirmation…");
       const result = await waitForConfirmation(rpc, signature);
-      if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
-      setStatus("Đang đọc lại chain…");
+      if (result !== "confirmed") throw new Error(result === "failed" ? "The transaction failed." : "Timed out waiting for confirmation.");
+      setStatus("Reading the chain again…");
       setVerification(await verifyProtected(rpc, protect, authorityPda));
       setStatus(null);
     } catch (e) {
@@ -170,15 +170,15 @@ export default function ProtectPage() {
 
   return (
     <>
-      <h1>Chuyển quyền vào Guard</h1>
-      <p className="lede">Đưa upgrade authority của program, hoặc quyền của mint, vào Authority PDA của một Guard. Chỉ trên devnet.</p>
+      <h1>Move an authority into a Guard</h1>
+      <p className="lede">Hand a program’s upgrade authority, or one of a mint’s authorities, to a Guard’s Authority PDA. Devnet only.</p>
 
       <section className="card">
-        <label htmlFor="target">Program hoặc mint</label>
+        <label htmlFor="target">Program or mint</label>
         <input id="target" value={target} onChange={(e) => setTarget(e.target.value)} />
         <label htmlFor="guard">Guard</label>
-        <input id="guard" value={guard} onChange={(e) => setGuard(e.target.value)} placeholder="Địa chỉ Guard (tạo ở trang Tạo Guard)" />
-        <label htmlFor="kind">Nếu là mint, chuyển quyền nào</label>
+        <input id="guard" value={guard} onChange={(e) => setGuard(e.target.value)} placeholder="Guard address (made on the Create Guard page)" />
+        <label htmlFor="kind">For a mint, which authority to move</label>
         <select id="kind" value={authorityType} onChange={(e) => setAuthorityType(Number(e.target.value) as TokenAuthority)}>
           {TOKEN_AUTHORITIES.map((kind) => (
             <option key={kind} value={kind}>
@@ -188,20 +188,20 @@ export default function ProtectPage() {
           ))}
         </select>
         <label className="inline">
-          <input type="checkbox" checked={useSquads} onChange={(e) => setUseSquads(e.target.checked)} /> Quyền đang ở vault Squads
+          <input type="checkbox" checked={useSquads} onChange={(e) => setUseSquads(e.target.checked)} /> A Squads vault holds the authority
         </label>
         {useSquads && (
           <>
-            <label htmlFor="ms">Multisig Squads</label>
-            <input id="ms" value={multisigAddress} onChange={(e) => setMultisigAddress(e.target.value)} placeholder="Địa chỉ multisig (không phải vault)" />
-            <p className="hint">Console tạo đề xuất trong Squads; các member khác duyệt và thực thi trong app Squads.</p>
+            <label htmlFor="ms">Squads multisig</label>
+            <input id="ms" value={multisigAddress} onChange={(e) => setMultisigAddress(e.target.value)} placeholder="Multisig address (not the vault)" />
+            <p className="hint">The Console creates a Squads proposal; other members approve and execute it in the Squads app.</p>
           </>
         )}
         <div className="actions">
           <button type="button" onClick={check} disabled={busy || !target || !guard}>
-            Kiểm tra
+            Check
           </button>
-          {!wallet && <span className="meta">Kết nối ví đang giữ quyền trước khi kiểm tra.</span>}
+          {!wallet && <span className="meta">First connect the wallet that holds the authority.</span>}
         </div>
       </section>
 
@@ -211,7 +211,7 @@ export default function ProtectPage() {
 
       {checked && checked.gaps.length > 0 && (
         <div className="notice notice-warn">
-          <strong>Mint này còn quyền nằm ngoài Guard.</strong> Ai giữ các quyền dưới đây vẫn dùng được ngay, không qua time lock:
+          <strong>Some of this mint’s authorities are still outside the Guard.</strong> Whoever holds them can use them right away, with no time lock:
           <ul>
             {checked.gaps.map((g) => (
               <li key={g}>{g}</li>
@@ -222,13 +222,13 @@ export default function ProtectPage() {
 
       {checked && eligible && !verification && !proposed && (
         <section className="card">
-          <h2>Trước và sau</h2>
+          <h2>Before and after</h2>
           <table className="diff">
             <thead>
               <tr>
                 <th></th>
-                <th>Trước</th>
-                <th>Sau</th>
+                <th>Before</th>
+                <th>After</th>
               </tr>
             </thead>
             <tbody>
@@ -242,10 +242,10 @@ export default function ProtectPage() {
             </tbody>
           </table>
           <label htmlFor="confirm">
-            Gõ lại 4 ký tự cuối của địa chỉ <code>{eligible.target.address}</code>
+            Type the last 4 characters of <code>{eligible.target.address}</code>
           </label>
           <input id="confirm" value={confirmInput} onChange={(e) => setConfirmInput(e.target.value)} autoComplete="off" maxLength={8} />
-          <p className="hint">Phân biệt chữ hoa, chữ thường. Sai thì Console không tạo giao dịch.</p>
+          <p className="hint">Case-sensitive. The Console won’t build the transaction until they match.</p>
           <div className="actions">
             {account && (
               <WithSigner account={account}>
@@ -256,7 +256,7 @@ export default function ProtectPage() {
                       disabled={busy || !confirmed}
                       onClick={() => propose(signer, eligible.target, checked.guard, checked.squads!)}
                     >
-                      Tạo đề xuất Squads
+                      Create Squads proposal
                     </button>
                   ) : (
                     <button
@@ -264,13 +264,13 @@ export default function ProtectPage() {
                       disabled={busy || !confirmed}
                       onClick={() => transfer(signer, eligible.target, checked.guard, checked.authorityPda)}
                     >
-                      Chuyển quyền
+                      Move authority
                     </button>
                   )
                 }
               </WithSigner>
             )}
-            {!confirmed && confirmInput && <span className="meta">Chưa khớp với “{code.replace(/./g, "•")}”.</span>}
+            {!confirmed && confirmInput && <span className="meta">The characters don’t match yet.</span>}
             {status && <span className="meta">{status}</span>}
           </div>
         </section>
@@ -278,16 +278,16 @@ export default function ProtectPage() {
 
       {proposed && eligible && checked && verification?.status !== "protected" && (
         <section className="card">
-          <h2>Đã tạo đề xuất Squads #{proposed.transactionIndex.toString()}</h2>
+          <h2>Squads proposal #{proposed.transactionIndex.toString()} created</h2>
           <p className="meta">
-            Quyền chỉ chuyển khi đủ {checked.squads?.multisig.threshold} member duyệt và có người thực thi trong Squads.
+            The authority moves only after {checked.squads?.multisig.threshold} members approve and someone executes the proposal in Squads.
           </p>
           <div className="actions">
             <a href={squadsAppUrl(proposed.multisig)} target="_blank" rel="noreferrer">
-              Mở trong Squads
+              Open in Squads
             </a>
             <button type="button" disabled={busy} onClick={() => recheck(eligible.target, checked.authorityPda)}>
-              Kiểm tra lại
+              Check again
             </button>
           </div>
         </section>
@@ -295,20 +295,20 @@ export default function ProtectPage() {
 
       {verification?.status === "protected" && (
         <div className="notice ok">
-          Đã bảo vệ: chain đọc ra authority là <code>{verification.authorityPda}</code> (Authority PDA của Guard).{" "}
+          Protected: on chain, the authority is now <code>{verification.authorityPda}</code> (the Guard’s Authority PDA).{" "}
           <a href={explorerUrl(checked?.eligibility.ok ? checked.eligibility.target.address : "")} target="_blank" rel="noreferrer">
-            Xem trên explorer
+            View on explorer
           </a>
         </div>
       )}
       {verification?.status === "not_protected" && proposed && (
         <div className="notice notice-warn">
-          Chưa chuyển: chain vẫn đọc ra authority là {verification.holder ?? "không ai"}. Đề xuất Squads có thể còn chờ duyệt hoặc thực thi.
+          Not moved yet: on chain, the authority is still {verification.holder ?? "no one"}. The Squads proposal may be waiting for approval or execution.
         </div>
       )}
       {verification?.status === "not_protected" && !proposed && (
         <div className="notice notice-error">
-          Giao dịch đã xác nhận nhưng chain vẫn đọc ra authority là {verification.holder ?? "không ai"}. Kiểm tra lại trên explorer.
+          The transaction was confirmed, but on chain the authority is still {verification.holder ?? "no one"}. Check it on the explorer.
         </div>
       )}
     </>

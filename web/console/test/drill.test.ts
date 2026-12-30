@@ -35,7 +35,7 @@ describe("C9: khoá Falcon demo", () => {
   it("form tạo Guard thật từ chối khoá demo làm guardian", () => {
     const r = validateGuardForm({ operator: WALLET, guardians: [DEMO_GUARDIAN], threshold: 1, operatorDelay: 86_400, guardianDelay: 0 });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.join(" ")).toContain("Khoá Falcon demo");
+    if (!r.ok) expect(r.errors.join(" ")).toContain("The demo Falcon key");
   });
 });
 

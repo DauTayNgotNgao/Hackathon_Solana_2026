@@ -30,13 +30,13 @@ import { sendWithTemporaryPayer, sendWithWallet, waitForConfirmation, type TxVer
 import { WithSigner, useWalletAccount, useWalletSupportsV1 } from "../wallet";
 
 type World = { guard: Address; authority: Address; mint: Address; guardianPayer: KeyPairSigner };
-type LogEntry = { at: number; who: "Operator" | "Kẻ tấn công" | "Guardian" | "Bất kỳ ai"; text: string; signature?: string };
+type LogEntry = { at: number; who: "Operator" | "Attacker" | "Guardian" | "Anyone"; text: string; signature?: string };
 
 const READINESS_LABELS: Array<[keyof DrillReadiness, string]> = [
-  ["guardProgram", "Program Authority Guard (bản build devnet)"],
-  ["vectorProgram", "Program Vector"],
-  ["falconVerifier", "Verifier Falcon-512"],
-  ["demoGuardian", "Tài khoản Vector của khoá demo"],
+  ["guardProgram", "Authority Guard program (devnet build)"],
+  ["vectorProgram", "Vector program"],
+  ["falconVerifier", "Falcon-512 verifier"],
+  ["demoGuardian", "Vector account for the demo key"],
 ];
 
 function short(address: string) {
@@ -104,35 +104,35 @@ export default function DrillPage() {
   }
 
   async function sendAndConfirm(signer: TransactionSendingSigner, instructions: Instruction[], version: TxVersion = 0) {
-    setStatus("Mời ký trong ví…");
+    setStatus("Sign in your wallet…");
     const signature = await sendWithWallet(rpc, signer, instructions, version);
     await confirm(signature);
     return signature;
   }
 
   async function confirm(signature: Awaited<ReturnType<typeof sendWithWallet>>) {
-    setStatus("Đang chờ xác nhận…");
+    setStatus("Waiting for confirmation…");
     const result = await waitForConfirmation(rpc, signature);
-    if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
+    if (result !== "confirmed") throw new Error(result === "failed" ? "The transaction failed." : "Timed out waiting for confirmation.");
     return signature;
   }
 
   // Tạo tài khoản Vector của khoá demo: lệnh Initialize khoảng 1.297 byte, chỉ vừa giao dịch v1. Ví chỉ trả phí.
   const createDemoAccount = (signer: TransactionSendingSigner) =>
-    run("Đang tạo tài khoản Vector demo…", async () => {
+    run("Creating the demo Vector account…", async () => {
       await sendAndConfirm(signer, buildDemoVectorInitialize(signer.address), 1);
       await refreshReadiness();
     });
 
   const setup = (signer: TransactionSendingSigner) =>
-    run("Đang chuẩn bị…", async () => {
+    run("Setting up…", async () => {
       const guardId = await nextGuardId(rpc, signer.address);
       // Khoá tạm chỉ nằm trong bộ nhớ trang và không xuất ra được; tải lại trang là mất.
       const guardianPayer = await generateKeyPairSigner();
       const built = await buildDrillSetup(signer, guardId, guardianPayer.address);
       const signature = await sendAndConfirm(signer, built.instructions);
       setLog([]);
-      note("Operator", "Tạo mint, tạo Guard, chuyển mint authority vào Guard", signature);
+      note("Operator", "Create a mint and a Guard, move the mint authority into the Guard", signature);
       setWorld({ guard: built.guard, authority: built.authority, mint: built.mint, guardianPayer });
       setEta(null);
       setLocked(false);
@@ -144,32 +144,32 @@ export default function DrillPage() {
     });
 
   const propose = (signer: TransactionSendingSigner, w: World) =>
-    run("Kẻ tấn công đang đề xuất…", async () => {
+    run("The attacker is submitting a proposal…", async () => {
       const { instruction } = await buildAttackProposal(w.guard, 0n, signer, w.mint);
       const signature = await sendAndConfirm(signer, [instruction]);
-      note("Kẻ tấn công", "Dùng khoá operator đã lộ, đề xuất lấy mint authority", signature);
+      note("Attacker", "Use the leaked operator key to propose taking the mint authority", signature);
       setNow(Date.now());
       setEta(Date.now() + Number(DRILL_OPERATOR_DELAY) * 1_000 + 2_000);
     });
 
   const lockdown = (w: World) =>
-    run("Guardian đang ký Falcon…", async () => {
+    run("The guardian is signing with Falcon…", async () => {
       const { nonce, validUntil } = await readDemoNonce(rpc);
       const instructions = await buildGuardianLockdown(w.guard, nonce, w.guardianPayer.address, validUntil);
       const signature = await confirm(await sendWithTemporaryPayer(rpc, w.guardianPayer, instructions));
-      note("Guardian", "Ký Falcon-512, bật lockdown", signature);
+      note("Guardian", "Sign with Falcon-512 and trigger lockdown", signature);
       setLocked(true);
     });
 
   const tryExecute = (w: World, payer: Address) =>
-    run("Đang mô phỏng lệnh thực thi của kẻ tấn công…", async () => {
+    run("Simulating the attacker’s execute…", async () => {
       const result = await simulate(rpc, payer, [await buildAttackExecute(w.guard, 0n, w.mint)]);
       setAttack(result);
-      note("Kẻ tấn công", result.ok ? "Thử thực thi đề xuất: qua được (mô phỏng)" : "Thử thực thi đề xuất: program từ chối (mô phỏng)");
+      note("Attacker", result.ok ? "Try to execute the proposal: it went through (simulation)" : "Try to execute the proposal: rejected by the program (simulation)");
     });
 
   const readBack = (w: World) =>
-    run("Đang đọc lại chain…", async () => {
+    run("Reading the chain again…", async () => {
       setVerification(
         await verifyProtected(
           rpc,
@@ -180,35 +180,35 @@ export default function DrillPage() {
     });
 
   const proposeUnlock = (w: World) =>
-    run("Guardian đang ký Falcon…", async () => {
+    run("The guardian is signing with Falcon…", async () => {
       const guard = await loadGuard(rpc, w.guard);
-      if (!guard) throw new Error("Không đọc được Guard.");
+      if (!guard) throw new Error("Could not read the Guard.");
       const { nonce, validUntil } = await readDemoNonce(rpc);
       const index = guard.proposalCount;
       const payer = w.guardianPayer;
       const instructions = await buildGuardianUnlock(w.guard, index, DRILL_NEW_OPERATOR, nonce, payer.address, validUntil);
       const signature = await confirm(await sendWithTemporaryPayer(rpc, payer, instructions));
-      note("Guardian", "Ký Falcon-512, đề xuất Unlock với operator mới", signature);
+      note("Guardian", "Sign with Falcon-512 and propose an unlock with a new operator", signature);
       setUnlockIndex(index);
     });
 
   const executeUnlock = (signer: TransactionSendingSigner, w: World, index: bigint) =>
-    run("Đang mở khoá…", async () => {
+    run("Unlocking…", async () => {
       const signature = await sendAndConfirm(signer, [await buildUnlockExecute(w.guard, await findProposalPda(w.guard, index))]);
-      note("Bất kỳ ai", "Thực thi Unlock, operator mới nhận việc", signature);
+      note("Anyone", "Execute the unlock, the new operator takes over", signature);
       const guard = await loadGuard(rpc, w.guard);
-      if (!guard || !isRecovered(guard, DRILL_NEW_OPERATOR)) throw new Error("Guard chưa về Normal với operator mới.");
+      if (!guard || !isRecovered(guard, DRILL_NEW_OPERATOR)) throw new Error("The Guard is not back to normal with the new operator.");
       setRecovered(true);
     });
 
   // Khoá operator cũ thử lại cả hai đường: đề xuất mới, và thực thi đề xuất cũ. Chỉ mô phỏng.
   const tryOldKey = (signer: TransactionSendingSigner, w: World, index: bigint) =>
-    run("Đang mô phỏng khoá operator cũ…", async () => {
+    run("Simulating the old operator key…", async () => {
       const { instruction } = await buildAttackProposal(w.guard, index + 1n, signer, w.mint);
       const propose = await simulate(rpc, signer.address, [instruction]);
       const execute = await simulate(rpc, signer.address, [await buildAttackExecute(w.guard, 0n, w.mint)]);
       setOldKey({ propose, execute });
-      note("Kẻ tấn công", propose.ok || execute.ok ? "Thử lại bằng khoá cũ: vẫn qua được (mô phỏng)" : "Thử lại bằng khoá cũ: cả hai lần bị từ chối (mô phỏng)");
+      note("Attacker", propose.ok || execute.ok ? "Try again with the old key: it still works (simulation)" : "Try again with the old key: rejected both times (simulation)");
     });
 
   const safe = verification?.status === "protected";
@@ -221,54 +221,54 @@ export default function DrillPage() {
   const scenes: Array<{ tone: "calm" | "danger" | "locked" | "safe"; title: string; body: ReactNode }> = [
     {
       tone: "calm",
-      title: "Một khoá, toàn bộ quyền",
-      body: "Tạo một mint thử rồi đưa mint authority của nó vào Guard. Từ đó mọi thay đổi phải chờ time lock, và guardian có thể chặn.",
+      title: "One key, full control",
+      body: "Create a test mint and move its mint authority into a Guard. From then on, changes wait out a time lock and guardians can stop them.",
     },
     {
       tone: "calm",
-      title: "Guard đang giữ quyền",
-      body: `Giờ coi như khoá Ed25519 của operator đã bị phá. Kẻ tấn công dùng nó đề xuất chuyển mint authority về ví ${short(ATTACKER)}.`,
+      title: "The Guard holds the authority",
+      body: `Now assume the operator’s Ed25519 key is broken. The attacker uses it to propose moving the mint authority to wallet ${short(ATTACKER)}.`,
     },
     {
       tone: "danger",
-      title: "Đang bị tấn công",
-      body: "Hết giờ này, kẻ tấn công lấy được quyền. Guardian phải chặn trước đó, bằng chữ ký Falcon-512, loại được thiết kế để chống máy tính lượng tử.",
+      title: "Under attack",
+      body: "When the clock runs out, the attacker gets the authority. A guardian has to stop it first, with a Falcon-512 signature designed to resist quantum computers.",
     },
-    { tone: "locked", title: "Lockdown", body: "Guard đang ở chế độ lockdown. Đợi hết time lock để xem kẻ tấn công có lấy được quyền không." },
-    { tone: "locked", title: "Kẻ tấn công thất bại", body: "Đọc lại chain để chắc quyền chưa đổi chủ." },
+    { tone: "locked", title: "Lockdown", body: "The Guard is in lockdown. Wait out the time lock to see whether the attacker can still take the authority." },
+    { tone: "locked", title: "The attack failed", body: "Read the chain again to make sure the authority has not moved." },
     {
       tone: "locked",
-      title: "Quyền vẫn nằm trong Guard",
-      body: `Giờ thay khoá đã lộ. Guardian đề xuất mở khoá kèm operator mới (${short(DRILL_NEW_OPERATOR)}, địa chỉ mẫu).`,
+      title: "The authority is still in the Guard",
+      body: `Now replace the leaked key. The guardian proposes an unlock with a new operator (${short(DRILL_NEW_OPERATOR)}, a sample address).`,
     },
-    { tone: "locked", title: "Sẵn sàng mở khoá", body: "Đề xuất đã đủ phiếu guardian. Ai cũng gửi được lệnh thực thi." },
-    { tone: "safe", title: "Đã có operator mới", body: "Guard đã về trạng thái bình thường với operator mới." },
-    { tone: "safe", title: "Khoá bị lộ giờ vô dụng", body: "Quyền chưa rời Guard lúc nào, và dự án có khoá mới để làm việc tiếp." },
+    { tone: "locked", title: "Ready to unlock", body: "The proposal has enough guardian votes. Anyone can execute it." },
+    { tone: "safe", title: "A new operator is in place", body: "The Guard is back to normal with its new operator." },
+    { tone: "safe", title: "The leaked key is useless", body: "The authority never left the Guard, and the project has a new key to keep working with." },
   ];
   const scene = failed
-    ? { tone: "danger" as const, title: "Không chặn được", body: "Kết quả khác dự kiến. Dừng diễn tập và kiểm tra lại." }
+    ? { tone: "danger" as const, title: "The attack got through", body: "This is not the expected result. Stop the drill and investigate." }
     : scenes[step];
 
   function action(signer: TransactionSendingSigner) {
-    if (!world || step === 8) return { label: world ? "Chạy lại từ đầu" : "Chuẩn bị", wallet: true, off: !ready, go: () => setup(signer) };
+    if (!world || step === 8) return { label: world ? "Start over" : "Set up", wallet: true, off: !ready, go: () => setup(signer) };
     switch (step) {
-      case 1: return { label: "Gửi đề xuất của kẻ tấn công", wallet: true, off: false, go: () => propose(signer, world) };
-      case 2: return { label: "Bật lockdown", wallet: false, off: false, go: () => lockdown(world) };
-      case 3: return { label: "Thử thực thi", wallet: false, off: (remaining ?? 1) > 0, go: () => tryExecute(world, signer.address) };
-      case 4: return { label: "Đọc lại mint authority", wallet: false, off: false, go: () => readBack(world) };
-      case 5: return { label: "Đề xuất Unlock", wallet: false, off: false, go: () => proposeUnlock(world) };
-      case 6: return { label: "Thực thi Unlock", wallet: true, off: false, go: () => unlockIndex !== null && executeUnlock(signer, world, unlockIndex) };
-      default: return { label: "Thử bằng khoá cũ", wallet: false, off: false, go: () => unlockIndex !== null && tryOldKey(signer, world, unlockIndex) };
+      case 1: return { label: "Send the attacker’s proposal", wallet: true, off: false, go: () => propose(signer, world) };
+      case 2: return { label: "Trigger lockdown", wallet: false, off: false, go: () => lockdown(world) };
+      case 3: return { label: "Try to execute", wallet: false, off: (remaining ?? 1) > 0, go: () => tryExecute(world, signer.address) };
+      case 4: return { label: "Check the mint authority", wallet: false, off: false, go: () => readBack(world) };
+      case 5: return { label: "Propose unlock", wallet: false, off: false, go: () => proposeUnlock(world) };
+      case 6: return { label: "Execute unlock", wallet: true, off: false, go: () => unlockIndex !== null && executeUnlock(signer, world, unlockIndex) };
+      default: return { label: "Try the old key", wallet: false, off: false, go: () => unlockIndex !== null && tryOldKey(signer, world, unlockIndex) };
     }
   }
 
   return (
     <div className="drill">
-      <h1>Diễn tập: khoá operator bị lộ</h1>
+      <h1>Drill: the operator key leaks</h1>
 
       <section className={`stage stage-${scene.tone}`}>
         <div className="stage-main" aria-live="polite">
-          <ol className="progress" aria-label={`Bước ${Math.min(step + 1, 8)} trên 8`}>
+          <ol className="progress" aria-label={`Step ${Math.min(step + 1, 8)} of 8`}>
             {Array.from({ length: 8 }, (_, i) => (
               <li key={i} className={i < step ? "done" : i === step ? "now" : undefined} />
             ))}
@@ -278,15 +278,15 @@ export default function DrillPage() {
 
           {attack && !attack.ok && step === 4 && (
             <p className="verdict">
-              Bị từ chối{attack.code !== null && `: ${GUARD_ERRORS[attack.code] ?? `mã lỗi ${attack.code}`}`}.
+              Rejected{attack.code !== null && `: ${GUARD_ERRORS[attack.code] ?? `error code ${attack.code}`}`}.
             </p>
           )}
-          {safe && step === 5 && <p className="verdict">Diễn tập thành công: mint authority vẫn là {short(verification.authorityPda)}.</p>}
+          {safe && step === 5 && <p className="verdict">The Guard held: the mint authority is still {short(verification.authorityPda)}.</p>}
           {oldKeyCodes && (
             <p className="verdict">
               {oldKeyCodes[0] === 6000 && oldKeyCodes[1] === 6006
-                ? `Phục hồi thành công. Đề xuất mới: ${GUARD_ERRORS[6000]}. Đề xuất cũ: ${GUARD_ERRORS[6006]}.`
-                : `Khoá cũ bị từ chối, nhưng vì lý do khác dự kiến (mã ${oldKeyCodes[0] ?? "?"} và ${oldKeyCodes[1] ?? "?"}).`}
+                ? `Recovery complete. The old key can’t make a new proposal (${GUARD_ERRORS[6000]}) or execute the old one (it expired with the lockdown).`
+                : `The old key was rejected, but not for the expected reason (codes ${oldKeyCodes[0] ?? "?"} and ${oldKeyCodes[1] ?? "?"}).`}
             </p>
           )}
 
@@ -299,13 +299,13 @@ export default function DrillPage() {
                     <button type="button" className="big" disabled={busy || next.off} onClick={next.go}>
                       {next.label}
                     </button>
-                    <span>{status ?? (step === 3 && next.off ? "Đợi hết time lock" : next.wallet ? "Ký trong ví của bạn" : "Không cần ký trong ví")}</span>
+                    <span>{status ?? (step === 3 && next.off ? "Wait for the time lock" : next.wallet ? "You sign in your wallet" : "No wallet signature needed")}</span>
                   </div>
                 );
               }}
             </WithSigner>
           ) : (
-            <p className="stage-hint">Kết nối ví devnet ở đầu trang để bắt đầu.</p>
+            <p className="stage-hint">Connect a devnet wallet at the top of the page to start.</p>
           )}
           {error && <p className="stage-error" role="alert">{error}</p>}
         </div>
@@ -313,31 +313,31 @@ export default function DrillPage() {
         {clock !== null && (step === 2 || step === 3) && (
           <div className="clock">
             <span className="clock-time" aria-hidden="true">{clock}</span>
-            <span>{remaining! > 0 ? `Time lock còn ${remaining} giây.` : "Đã hết time lock."}</span>
+            <span>{remaining! > 0 ? `${remaining} s left on the time lock.` : "The time lock is over."}</span>
           </div>
         )}
       </section>
 
       <dl className="facts">
         <div>
-          <dt>Khoá operator</dt>
-          <dd className={step >= 7 ? "good" : step >= 2 ? "bad" : undefined}>{step >= 7 ? "Đã thay khoá mới" : step >= 2 ? "Đã lộ" : step === 1 ? "Ví của bạn" : "Chưa có"}</dd>
+          <dt>Operator key</dt>
+          <dd className={step >= 7 ? "good" : step >= 2 ? "bad" : undefined}>{step >= 7 ? "Replaced" : step >= 2 ? "Leaked" : step === 1 ? "Your wallet" : "None yet"}</dd>
         </div>
         <div>
           <dt>Guard</dt>
-          <dd className={step >= 3 && step < 7 ? "lock" : undefined}>{step === 0 ? "Chưa tạo" : step >= 3 && step < 7 ? "Đang khoá" : "Bình thường"}</dd>
+          <dd className={step >= 3 && step < 7 ? "lock" : undefined}>{step === 0 ? "Not created" : step >= 3 && step < 7 ? "Locked" : "Normal"}</dd>
         </div>
         <div>
           <dt>Mint authority</dt>
           <dd className={verification?.status === "not_protected" ? "bad" : world ? "good" : undefined}>
-            {verification?.status === "not_protected" ? (verification.holder ?? "Không ai") : world ? "Trong Guard" : "Chưa có"}
+            {verification?.status === "not_protected" ? (verification.holder ?? "No one") : world ? "In the Guard" : "None yet"}
           </dd>
         </div>
       </dl>
 
       {world && (
         <section className="log">
-          <h2>Nhật ký trên devnet</h2>
+          <h2>Devnet log</h2>
           <p className="meta">
             Guard{" "}
             <a href={explorerUrl(world.guard)} target="_blank" rel="noreferrer">
@@ -351,12 +351,12 @@ export default function DrillPage() {
           <ul>
             {log.map((entry) => (
               <li key={`${entry.at}-${entry.text}`}>
-                <time>{new Date(entry.at).toLocaleTimeString("vi-VN")}</time>
-                <strong className={entry.who === "Kẻ tấn công" ? "bad" : undefined}>{entry.who}</strong>
+                <time>{new Date(entry.at).toLocaleTimeString("en-GB")}</time>
+                <strong className={entry.who === "Attacker" ? "bad" : undefined}>{entry.who}</strong>
                 <span>{entry.text}</span>
                 {entry.signature && (
                   <a href={explorerTxUrl(entry.signature)} target="_blank" rel="noreferrer">
-                    Xem giao dịch
+                    View transaction
                   </a>
                 )}
               </li>
@@ -367,7 +367,7 @@ export default function DrillPage() {
 
       <footer className="readiness">
         {readiness === null ? (
-          <p>Đang kiểm tra devnet…</p>
+          <p>Checking devnet…</p>
         ) : (
           <ul>
             {READINESS_LABELS.map(([key, label]) => (
@@ -379,8 +379,8 @@ export default function DrillPage() {
         )}
         {readiness && !ready && (
           <p>
-            Chưa đủ để diễn tập. Cần program Guard, Vector 2.0 và verifier Falcon trên devnet, và tài khoản Vector của khoá demo (
-            {short(DEMO_GUARDIAN)}), tạo một lần bằng giao dịch v1.
+            The drill can’t run yet. It needs the Guard program, Vector 2.0 and the Falcon verifier on devnet, plus the demo key’s Vector account (
+            {short(DEMO_GUARDIAN)}), created once with a v1 transaction.
           </p>
         )}
         {readiness && readiness.vectorProgram && readiness.falconVerifier && !readiness.demoGuardian && account && (
@@ -388,22 +388,21 @@ export default function DrillPage() {
             {(signer) =>
               canSendV1 ? (
                 <button type="button" disabled={busy} onClick={() => createDemoAccount(signer)}>
-                  Tạo tài khoản Vector demo (giao dịch v1, ví trả phí)
+                  Create the demo Vector account (v1 transaction, your wallet pays)
                 </button>
               ) : (
-                <p>Ví này chưa ký được giao dịch v1. Dùng ví hỗ trợ v1, hoặc nhờ người khác tạo một lần (ai trả phí cũng được).</p>
+                <p>This wallet can’t sign v1 transactions yet. Use one that can, or ask someone else to create the account once (anyone can pay).</p>
               )
             }
           </WithSigner>
         )}
         {(!ready || readiness === null) && (
           <button type="button" className="link" disabled={busy} onClick={refreshReadiness}>
-            Kiểm tra lại
+            Check again
           </button>
         )}
         <p>
-          Guardian ở đây dùng khoá Falcon DEMO CÔNG KHAI, ai cũng ký được, chỉ để diễn tập trên devnet. Trang tự ký và gửi giao dịch
-          của guardian bằng một ví tạm, nạp 0,005 SOL devnet ở bước đầu. Time lock là {DRILL_OPERATOR_DELAY.toString()} giây; bản thật tối thiểu 24 giờ.
+          The guardian here uses a PUBLIC demo Falcon key that anyone can sign with, for devnet drills only. The page signs and sends the guardian’s transactions from a temporary wallet, funded with 0.005 devnet SOL in the first step. The time lock is {DRILL_OPERATOR_DELAY.toString()} seconds; the production build requires at least 24 hours.
         </p>
       </footer>
     </div>

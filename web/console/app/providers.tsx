@@ -6,11 +6,11 @@ import type { ReactNode } from "react";
 import { WalletBar, WalletProvider } from "./wallet";
 
 const PAGES = [
-  ["/lookup", "Tra cứu"],
-  ["/guard/new", "Tạo Guard"],
-  ["/protect", "Chuyển quyền"],
-  ["/recover", "Phục hồi"],
-  ["/drill", "Diễn tập"],
+  ["/lookup", "Look up"],
+  ["/guard/new", "Create Guard"],
+  ["/protect", "Move authority"],
+  ["/recover", "Recover"],
+  ["/drill", "Drill"],
 ] as const;
 
 const SECTIONS = [
@@ -24,7 +24,7 @@ const SECTIONS = [
 /** Trang giới thiệu có menu riêng; ví chỉ xuất hiện trong Console. */
 function LandingHeader() {
   return (
-    <header className="top" lang="en">
+    <header className="top">
       <Link href="/" className="brand">
         Authority Guard
       </Link>
@@ -54,7 +54,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link href="/" className="brand">
             Migration Console
           </Link>
-          <nav aria-label="Trang">
+          <nav aria-label="Pages">
             {/* Link giữ kết nối ví khi chuyển trang; thẻ a thường tải lại trang và làm mất ví. */}
             {PAGES.map(([href, label]) => (
               <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
@@ -63,7 +63,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <span className="spacer" />
-          <span className="pill">devnet, chưa audit</span>
+          <span className="pill">devnet, not audited</span>
           <WalletBar />
         </header>
       )}

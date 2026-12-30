@@ -46,7 +46,7 @@ export default function RecoverPage() {
 
   async function read(address: Address): Promise<Loaded> {
     const guard = await loadGuard(rpc, address);
-    if (!guard) throw new Error("Địa chỉ này không phải một Authority Guard trên devnet.");
+    if (!guard) throw new Error("This address is not an Authority Guard on devnet.");
     const next = { address, guard, proposals: await loadUnlockProposals(rpc, address, guard, nowSeconds()) };
     setLoaded(next);
     return next;
@@ -67,32 +67,32 @@ export default function RecoverPage() {
   }
 
   const open = () =>
-    run("Đang đọc Guard…", async () => {
+    run("Reading the Guard…", async () => {
       setLoaded(null);
       setRecovered(null);
-      if (!isAddress(input.trim())) throw new Error("Địa chỉ Guard không hợp lệ.");
+      if (!isAddress(input.trim())) throw new Error("That is not a valid Guard address.");
       await read(input.trim() as Address);
     });
 
   /** Gửi, chờ xác nhận, rồi đọc lại chain. */
   async function sendAndRead(signer: TransactionSendingSigner, instruction: Instruction, address: Address): Promise<Loaded> {
-    setStatus("Mời ký trong ví…");
+    setStatus("Sign in your wallet…");
     const signature = await sendWithWallet(rpc, signer, [instruction]);
-    setStatus("Đang chờ xác nhận…");
+    setStatus("Waiting for confirmation…");
     const result = await waitForConfirmation(rpc, signature);
-    if (result !== "confirmed") throw new Error(result === "failed" ? "Giao dịch thất bại." : "Hết thời gian chờ xác nhận.");
-    setStatus("Đang đọc lại chain…");
+    if (result !== "confirmed") throw new Error(result === "failed" ? "The transaction failed." : "Timed out waiting for confirmation.");
+    setStatus("Reading the chain again…");
     return read(address);
   }
 
   const lockdown = (signer: TransactionSendingSigner, g: Loaded) =>
-    run("Đang bật lockdown…", async () => {
+    run("Triggering lockdown…", async () => {
       const after = await sendAndRead(signer, buildLockdown(g.address, signer), g.address);
-      if (after.guard.mode !== MODE_LOCKDOWN) throw new Error("Giao dịch đã xác nhận nhưng Guard chưa ở lockdown.");
+      if (after.guard.mode !== MODE_LOCKDOWN) throw new Error("The transaction was confirmed, but the Guard is not in lockdown.");
     });
 
   const propose = (signer: TransactionSendingSigner, g: Loaded) =>
-    run("Đang tạo đề xuất Unlock…", async () => {
+    run("Creating the unlock proposal…", async () => {
       const checked = validateNewOperator(g.guard, newOperator);
       if (!checked.ok) throw new Error(checked.reason);
       if (!isConfirmed(confirmPropose, checked.operator)) return;
@@ -104,15 +104,15 @@ export default function RecoverPage() {
     });
 
   const approve = (signer: TransactionSendingSigner, g: Loaded, p: UnlockProposal) =>
-    run("Đang duyệt…", async () => {
+    run("Approving…", async () => {
       if (!isConfirmed(confirmApprove[p.address] ?? "", p.newOperator)) return;
       await sendAndRead(signer, buildApprove(g.address, p.address, signer), g.address);
     });
 
   const execute = (signer: TransactionSendingSigner, g: Loaded, p: UnlockProposal) =>
-    run("Đang thực thi…", async () => {
+    run("Executing…", async () => {
       const after = await sendAndRead(signer, await buildUnlockExecute(g.address, p.address), g.address);
-      if (!isRecovered(after.guard, p.newOperator)) throw new Error("Giao dịch đã xác nhận nhưng Guard chưa về Normal với operator mới.");
+      if (!isRecovered(after.guard, p.newOperator)) throw new Error("The transaction was confirmed, but the Guard is not back to normal with the new operator.");
       setRecovered(p.newOperator);
     });
 
@@ -123,13 +123,12 @@ export default function RecoverPage() {
 
   return (
     <>
-      <h1>Phục hồi khi khoá operator bị lộ</h1>
+      <h1>Recover from a leaked operator key</h1>
       <p className="lede">
-        Guardian bật lockdown để chặn mọi đề xuất của operator, rồi mở khoá với một operator mới. Quyền của dự án nằm trong Guard
-        suốt quá trình này.
+        Guardians trigger a lockdown to stop every operator proposal, then unlock with a new operator. The project’s authority stays in the Guard the whole time.
       </p>
       <div className="notice">
-        Trang này ký bằng ví, dùng cho guardian là ví Ed25519. Guardian Falcon ký ở máy của họ; Console không nhận khoá riêng.
+        This page signs with a wallet, so it is for guardians that are Ed25519 wallets. Falcon guardians sign on their own machine; the Console never accepts private keys.
       </div>
 
       <section className="card">
@@ -137,34 +136,34 @@ export default function RecoverPage() {
         <input id="guard" value={input} onChange={(e) => setInput(e.target.value)} />
         <div className="actions">
           <button type="button" onClick={open} disabled={busy || !input}>
-            {loaded ? "Đọc lại" : "Mở Guard"}
+            {loaded ? "Refresh" : "Open Guard"}
           </button>
         </div>
       </section>
 
       {loaded && guard && (
         <section className="card">
-          <h2>{locked ? "Guard đang lockdown" : "Guard đang hoạt động bình thường"}</h2>
+          <h2>{locked ? "The Guard is in lockdown" : "The Guard is running normally"}</h2>
           <p className="meta">
             <a href={explorerUrl(loaded.address)} target="_blank" rel="noreferrer">
-              Xem trên explorer
+              View on explorer
             </a>
           </p>
           <p>
-            Operator hiện tại: <code>{guard.operator}</code>
+            Current operator: <code>{guard.operator}</code>
           </p>
           <p>
-            {guard.guardianCount} guardian, cần {guard.guardianThreshold} phiếu. Thời gian chờ của guardian:{" "}
-            {guard.guardianDelay.toString()} giây.
+            {guard.guardianCount} guardians, {guard.guardianThreshold} votes needed. Guardian delay:{" "}
+            {guard.guardianDelay.toString()} seconds.
           </p>
-          {!wallet && <p className="meta">Kết nối ví của guardian để tiếp tục.</p>}
-          {wallet && !walletIsGuardian && <p className="meta">Ví đang kết nối không phải guardian của Guard này.</p>}
+          {!wallet && <p className="meta">Connect a guardian wallet to continue.</p>}
+          {wallet && !walletIsGuardian && <p className="meta">The connected wallet is not a guardian of this Guard.</p>}
         </section>
       )}
 
       {recovered && (
         <div className="notice ok">
-          Đã phục hồi: Guard về trạng thái bình thường, operator mới là <code>{recovered}</code>. Khoá cũ không đề xuất được nữa.
+          Recovered: the Guard is back to normal and the new operator is <code>{recovered}</code>. The old key can no longer propose anything.
         </div>
       )}
 
@@ -174,13 +173,12 @@ export default function RecoverPage() {
             <>
               {!locked && !recovered && walletIsGuardian && (
                 <section className="card">
-                  <h2>Bật lockdown</h2>
+                  <h2>Trigger lockdown</h2>
                   <p className="meta">
-                    Một guardian là đủ. Mọi đề xuất đang chờ mất hiệu lực, và operator không làm được gì cho tới khi các guardian mở
-                    khoá.
+                    One guardian is enough. Every pending proposal becomes invalid, and the operator can’t do anything until the guardians unlock the Guard.
                   </p>
                   <button type="button" disabled={busy} onClick={() => lockdown(signer, loaded)}>
-                    Bật lockdown
+                    Trigger lockdown
                   </button>
                 </section>
               )}
@@ -192,18 +190,18 @@ export default function RecoverPage() {
                   const enough = p.approvals >= guard.guardianThreshold;
                   return (
                     <section className="card" key={p.address}>
-                      <h2>Đề xuất Unlock #{p.index.toString()}</h2>
+                      <h2>Unlock proposal #{p.index.toString()}</h2>
                       <p>
-                        Operator mới: <code>{p.newOperator}</code>
+                        New operator: <code>{p.newOperator}</code>
                       </p>
                       <p className="meta">
-                        Do <code>{p.proposer}</code> đề xuất. {p.approvals}/{guard.guardianThreshold} phiếu. Thực thi được từ{" "}
-                        {new Date(Number(p.eta) * 1_000).toLocaleString("vi-VN")}.
+                        Proposed by <code>{p.proposer}</code>. {p.approvals}/{guard.guardianThreshold} votes. Can be executed from{" "}
+                        {new Date(Number(p.eta) * 1_000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.
                       </p>
                       {walletIsGuardian && !approved && (
                         <>
-                          <p className="hint">Hỏi lại các guardian khác qua một kênh riêng xem địa chỉ này có đúng không trước khi duyệt.</p>
-                          <label htmlFor={`approve-${p.address}`}>Gõ lại 4 ký tự cuối của operator mới</label>
+                          <p className="hint">Before approving, confirm this address with the other guardians over a separate channel.</p>
+                          <label htmlFor={`approve-${p.address}`}>Type the last 4 characters of the new operator</label>
                           <input
                             id={`approve-${p.address}`}
                             value={typed}
@@ -220,15 +218,15 @@ export default function RecoverPage() {
                             disabled={busy || !isConfirmed(typed, p.newOperator)}
                             onClick={() => approve(signer, loaded, p)}
                           >
-                            Duyệt
+                            Approve
                           </button>
                         )}
                         {enough && (
                           <button type="button" disabled={busy || p.state !== "ready"} onClick={() => execute(signer, loaded, p)}>
-                            Thực thi Unlock
+                            Execute unlock
                           </button>
                         )}
-                        {enough && p.state !== "ready" && <span className="meta">Chưa hết thời gian chờ. Bấm Đọc lại khi tới giờ.</span>}
+                        {enough && p.state !== "ready" && <span className="meta">The delay is not over. Press Refresh when it is.</span>}
                       </div>
                     </section>
                   );
@@ -236,12 +234,12 @@ export default function RecoverPage() {
 
               {locked && walletIsGuardian && (
                 <section className="card">
-                  <h2>Đề xuất Unlock với operator mới</h2>
-                  <p className="meta">Dùng một khoá vừa tạo, chưa từng nằm trên máy đã bị lộ. Đề xuất này tính luôn là một phiếu của bạn.</p>
-                  <label htmlFor="operator">Operator mới</label>
+                  <h2>Propose an unlock with a new operator</h2>
+                  <p className="meta">Use a freshly created key that has never been on the compromised machine. The proposal also counts as your vote.</p>
+                  <label htmlFor="operator">New operator</label>
                   <input id="operator" value={newOperator} onChange={(e) => setNewOperator(e.target.value)} autoComplete="off" />
                   {candidate && !candidate.ok && <p className="hint">{candidate.reason}</p>}
-                  <label htmlFor="confirm">Gõ lại 4 ký tự cuối của operator mới</label>
+                  <label htmlFor="confirm">Type the last 4 characters of the new operator</label>
                   <input id="confirm" value={confirmPropose} onChange={(e) => setConfirmPropose(e.target.value)} autoComplete="off" maxLength={8} />
                   <div className="actions">
                     <button
@@ -249,7 +247,7 @@ export default function RecoverPage() {
                       disabled={busy || !candidate?.ok || !isConfirmed(confirmPropose, candidate.operator)}
                       onClick={() => propose(signer, loaded)}
                     >
-                      Tạo đề xuất Unlock
+                      Create unlock proposal
                     </button>
                   </div>
                 </section>

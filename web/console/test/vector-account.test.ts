@@ -50,19 +50,19 @@ describe("C11: đọc file công khai của guardian", () => {
   });
 
   it("từ chối file có trường giống khoá riêng", () => {
-    expect(() => parseGuardianPub(pub({ secret_key: "ab" }))).toThrow(/khoá riêng/);
-    expect(() => parseGuardianPub(pub({ privateKey: "ab" }))).toThrow(/khoá riêng/);
+    expect(() => parseGuardianPub(pub({ secret_key: "ab" }))).toThrow(/private key/);
+    expect(() => parseGuardianPub(pub({ privateKey: "ab" }))).toThrow(/private key/);
     // G8: tên có thêm đuôi, viết hoa, hoặc nằm trong object con cũng bị từ chối.
     expect(() => parseGuardianPub(pub({ secret_key_hex: "ab" }))).toThrow(/secret_key_hex/);
-    expect(() => parseGuardianPub(pub({ FALCON_SECRET: "ab" }))).toThrow(/khoá riêng/);
+    expect(() => parseGuardianPub(pub({ FALCON_SECRET: "ab" }))).toThrow(/private key/);
     expect(() => parseGuardianPub(pub({ backup: { seed_phrase: "ab" } }))).toThrow(/backup\.seed_phrase/);
-    expect(() => parseGuardianPub(pub({ keys: [{ mnemonic: "ab" }] }))).toThrow(/khoá riêng/);
-    expect(() => parseGuardianPub(pub({ sk: "ab" }))).toThrow(/khoá riêng/);
+    expect(() => parseGuardianPub(pub({ keys: [{ mnemonic: "ab" }] }))).toThrow(/private key/);
+    expect(() => parseGuardianPub(pub({ sk: "ab" }))).toThrow(/private key/);
   });
 
   it("từ chối địa chỉ không khớp, verifier lạ, scheme lạ, hex hỏng, không phải JSON", () => {
-    expect(() => parseGuardianPub(pub({ vector_address: PAYER }))).toThrow(/không khớp/);
-    expect(() => parseGuardianPub(pub({ verifier: PAYER }))).toThrow(/Verifier/);
+    expect(() => parseGuardianPub(pub({ vector_address: PAYER }))).toThrow(/does not match/);
+    expect(() => parseGuardianPub(pub({ verifier: PAYER }))).toThrow(/verifier/);
     expect(() => parseGuardianPub(pub({ scheme: "ed25519" }))).toThrow(/Falcon-512/);
     expect(() => parseGuardianPub(pub({ identity_hex: "zz" }))).toThrow(/hex/);
     expect(() => parseGuardianPub(pub({ identity_hex: "00".repeat(897) }))).toThrow(/1024/);

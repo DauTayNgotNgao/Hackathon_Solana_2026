@@ -53,3 +53,5 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
 - [x] C15 Trang giới thiệu dự án ở `/` (30/12/2026), trang tra cứu chuyển sang `/lookup/`. Bố cục theo các đội thắng hackathon của
   Colosseum: một câu nói sản phẩm, vấn đề, bản ghi chạy thật, cách hoạt động, chi phí, công cụ, giới hạn, mời dùng thử. Bản ghi
   dùng 5 giao dịch devnet thật, mỗi bước có link explorer. Trang viết bằng tiếng Anh. Test: `e2e/landing.spec.ts`.
+- [x] C16 Toàn bộ chữ trên Console bằng tiếng Anh (30/12/2026). Hạng rủi ro trong dữ liệu Scanner vẫn là `Đỏ`, `Vàng`, `Thấp` theo
+  `docs/data-contract.md`; Console hiển thị High, Medium, Low.

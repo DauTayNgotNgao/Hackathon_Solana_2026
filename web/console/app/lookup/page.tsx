@@ -7,17 +7,22 @@ import { lookup, type LiveReason, type LookupResult } from "@/lib/lookup";
 import { CreditMeter, DEFAULT_BUDGET, LOOKUP_RPC_URL, createCountedRpc, type Usage } from "@/lib/rpc";
 import { capturedAt, loadSnapshot, type ProgramRisk, type SnapshotResult } from "@/lib/scanner";
 
-const TIER_CLASS: Record<string, string> = { "Đỏ": "tier-red", "Vàng": "tier-amber", "Thấp": "tier-green" };
+/** Khoá là giá trị hạng trong dữ liệu Scanner (docs/data-contract.md). */
+const TIERS: Record<string, [label: string, className: string]> = {
+  "Đỏ": ["High", "tier-red"],
+  "Vàng": ["Medium", "tier-amber"],
+  "Thấp": ["Low", "tier-green"],
+};
 
 const REASON_TEXT: Record<LiveReason, string> = {
-  not_in_scanner: "Program không có trong dữ liệu Scanner: đọc trực tiếp từ chain.",
-  stale_snapshot: "Dữ liệu Scanner cũ hơn 24 giờ: đọc lại authority từ chain.",
-  no_snapshot: "Chưa có dữ liệu Scanner: đọc trực tiếp từ chain.",
+  not_in_scanner: "This program is not in the Scanner data, so this comes straight from the chain.",
+  stale_snapshot: "The Scanner data is more than 24 hours old, so the authority was read again from the chain.",
+  no_snapshot: "There is no Scanner data yet, so this comes straight from the chain.",
 };
 
 function Tier({ tier }: { tier: string | null }) {
-  const label = tier ?? "Chưa xác định";
-  return <span className={`tier ${TIER_CLASS[label] ?? "tier-grey"}`}>{label}</span>;
+  const [label, className] = (tier && TIERS[tier]) || ["Unknown", "tier-grey"];
+  return <span className={`tier ${className}`}>{label}</span>;
 }
 
 function usd(value: number | null) {
@@ -27,25 +32,25 @@ function usd(value: number | null) {
 function ScannerCard({ record }: { record: ProgramRisk }) {
   return (
     <section className="card">
-      <h2>Theo Scanner</h2>
+      <h2>From the Scanner</h2>
       <dl>
-        <dt>Dự án</dt>
-        <dd>{record.evidence.project ?? "Chưa gán nhãn"}</dd>
-        <dt>Hạng rủi ro</dt>
+        <dt>Project</dt>
+        <dd>{record.evidence.project ?? "Not labelled"}</dd>
+        <dt>Risk tier</dt>
         <dd>
-          {record.assessment_status === "revoked" ? <span className="tier tier-green">Đã khoá vĩnh viễn</span> : <Tier tier={record.tier} />}
+          {record.assessment_status === "revoked" ? <span className="tier tier-green">Locked for good</span> : <Tier tier={record.tier} />}
         </dd>
-        <dt>Rủi ro (V · k_pq · k_active)</dt>
+        <dt>Risk (V · k_pq · k_active)</dt>
         <dd>{usd(record.risk)}</dd>
-        <dt>Giá trị V</dt>
+        <dt>Value (V)</dt>
         <dd>{usd(record.v)}</dd>
-        <dt>Khoá giữ quyền nâng cấp</dt>
-        <dd>{record.key ? <code>{record.key}</code> : "Không ai (đã khoá)"}</dd>
-        <dt>Cấu trúc khoá</dt>
+        <dt>Key holding the upgrade authority</dt>
+        <dd>{record.key ? <code>{record.key}</code> : "No one (locked)"}</dd>
+        <dt>Key structure</dt>
         <dd>{record.structure ?? "—"}</dd>
         {record.assessment_status === "insufficient_data" && (
           <>
-            <dt>Thiếu dữ liệu</dt>
+            <dt>Missing data</dt>
             <dd>{record.missing_reasons.join(", ")}</dd>
           </>
         )}
@@ -57,45 +62,45 @@ function ScannerCard({ record }: { record: ProgramRisk }) {
 function LiveCard({ live, reason }: { live: LiveAuthority; reason: LiveReason | null }) {
   return (
     <section className="card">
-      <h2>Trên chain (đọc trực tiếp)</h2>
+      <h2>On chain (read live)</h2>
       {reason && <p className="meta">{REASON_TEXT[reason]}</p>}
       <dl>
         {live.kind === "not_found" && (
           <>
-            <dt>Kết quả</dt>
-            <dd>Không có account ở địa chỉ này.</dd>
+            <dt>Result</dt>
+            <dd>There is no account at this address.</dd>
           </>
         )}
         {live.kind === "program_upgradeable" && (
           <>
-            <dt>Loại</dt>
-            <dd>Program nâng cấp được (loader v3)</dd>
+            <dt>Type</dt>
+            <dd>Upgradeable program (loader v3)</dd>
             <dt>Upgrade authority</dt>
-            <dd>{live.upgradeAuthority ? <code>{live.upgradeAuthority}</code> : "Không ai (đã khoá vĩnh viễn)"}</dd>
-            <dt>Nâng cấp lần cuối ở slot</dt>
+            <dd>{live.upgradeAuthority ? <code>{live.upgradeAuthority}</code> : "No one (locked for good)"}</dd>
+            <dt>Last upgraded at slot</dt>
             <dd>{live.lastDeploySlot.toString()}</dd>
           </>
         )}
         {live.kind === "program_upgradeable_missing_data" && (
           <>
-            <dt>Loại</dt>
-            <dd>Program loader v3 nhưng không đọc được ProgramData</dd>
+            <dt>Type</dt>
+            <dd>Loader v3 program, but its ProgramData could not be read</dd>
           </>
         )}
         {live.kind === "program_immutable" && (
           <>
-            <dt>Loại</dt>
-            <dd>Program không nâng cấp được (loader cũ)</dd>
+            <dt>Type</dt>
+            <dd>Program that can’t be upgraded (old loader)</dd>
           </>
         )}
         {live.kind === "mint" && (
           <>
-            <dt>Loại</dt>
+            <dt>Type</dt>
             <dd>Mint {live.tokenProgram.startsWith("Tokenz") ? "Token-2022" : "SPL Token"}</dd>
             <dt>Mint authority</dt>
-            <dd>{live.mintAuthority ? <code>{live.mintAuthority}</code> : "Không ai"}</dd>
+            <dd>{live.mintAuthority ? <code>{live.mintAuthority}</code> : "No one"}</dd>
             <dt>Freeze authority</dt>
-            <dd>{live.freezeAuthority ? <code>{live.freezeAuthority}</code> : "Không ai"}</dd>
+            <dd>{live.freezeAuthority ? <code>{live.freezeAuthority}</code> : "No one"}</dd>
             {live.permanentDelegate && (
               <>
                 <dt>Permanent delegate</dt>
@@ -108,9 +113,9 @@ function LiveCard({ live, reason }: { live: LiveAuthority; reason: LiveReason | 
         )}
         {live.kind === "other" && (
           <>
-            <dt>Loại</dt>
+            <dt>Type</dt>
             <dd>
-              Account thường, chủ sở hữu <code>{live.owner}</code>
+              Regular account, owned by <code>{live.owner}</code>
             </dd>
           </>
         )}
@@ -158,25 +163,25 @@ export default function LookupPage() {
 
   return (
     <>
-      <h1 className="hero">Ai đang giữ quyền nâng cấp program của bạn?</h1>
-      <p className="lede">Nhập địa chỉ program, mint, hoặc tên dự án để xem khoá nào kiểm soát nó và rủi ro lượng tử của khoá đó.</p>
+      <h1 className="hero">Who can upgrade your program?</h1>
+      <p className="lede">Enter a program address, a mint, or a project name to see which key controls it and how exposed that key is to quantum attacks.</p>
       <form className="search" onSubmit={onSubmit}>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ví dụ: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 hoặc Raydium"
-          aria-label="Địa chỉ hoặc tên dự án"
+          placeholder="For example: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 or Raydium"
+          aria-label="Address or project name"
         />
         <button type="submit" disabled={busy || !snapshot || !query.trim()}>
-          {busy ? "Đang tra…" : "Tra cứu"}
+          {busy ? "Looking up…" : "Look up"}
         </button>
       </form>
       <p className="meta">
-        {snapshot === null && "Đang tải dữ liệu Scanner…"}
+        {snapshot === null && "Loading Scanner data…"}
         {snapshot?.status === "ready" &&
-          `Dữ liệu Scanner: ${Object.keys(snapshot.data.programs).length} program, chụp ${at ? at.toLocaleString("vi-VN") : "không rõ thời điểm"}${snapshot.data.snapshot.slot ? `, slot ${snapshot.data.snapshot.slot}` : ""}.`}
-        {snapshot?.status === "missing_snapshot" && "Chưa có dữ liệu Scanner: chỉ đọc trực tiếp từ chain."}
-        {snapshot?.status === "invalid_snapshot" && "File dữ liệu Scanner bị lỗi: chỉ đọc trực tiếp từ chain."}
+          `Scanner data: ${Object.keys(snapshot.data.programs).length} programs, captured ${at ? at.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "at an unknown time"}${snapshot.data.snapshot.slot ? `, slot ${snapshot.data.snapshot.slot}` : ""}.`}
+        {snapshot?.status === "missing_snapshot" && "No Scanner data yet: reading from the chain only."}
+        {snapshot?.status === "invalid_snapshot" && "The Scanner data file is broken: reading from the chain only."}
       </p>
 
       {error && <div className="notice notice-error">{error}</div>}
@@ -184,7 +189,7 @@ export default function LookupPage() {
       {result?.kind === "address" && (
         <>
           {result.authorityChanged && (
-            <div className="notice notice-warn">Upgrade authority trên chain khác với dữ liệu Scanner: quyền đã đổi sau lần quét.</div>
+            <div className="notice notice-warn">The upgrade authority on chain differs from the Scanner data: it changed after the scan.</div>
           )}
           {result.scanner && <ScannerCard record={result.scanner} />}
           {result.live && <LiveCard live={result.live} reason={result.liveReason} />}
@@ -193,9 +198,9 @@ export default function LookupPage() {
 
       {result?.kind === "project" && (
         <section className="card">
-          <h2>Kết quả theo tên dự án “{result.query}”</h2>
+          <h2>Projects matching “{result.query}”</h2>
           {result.matches.length === 0 ? (
-            <p className="meta">Không có dự án nào khớp trong dữ liệu Scanner.</p>
+            <p className="meta">No matching project in the Scanner data.</p>
           ) : (
             <ul className="matches">
               {result.matches.map(({ programId, record }) => (
@@ -221,19 +226,19 @@ export default function LookupPage() {
       {!result && !error && (
         <div className="paths">
           <Link href="/drill">
-            <strong>Xem một vụ tấn công bị chặn</strong>
-            <span>Diễn tập trên devnet: khoá bị lộ, guardian Falcon-512 khoá lại, rồi đổi khoá mới.</span>
+            <strong>Watch an attack get stopped</strong>
+            <span>A devnet drill: a key leaks, a Falcon-512 guardian locks the Guard, then a new key takes over.</span>
           </Link>
           <Link href="/guard/new">
-            <strong>Tạo Authority Guard</strong>
-            <span>Đặt time lock và nhóm guardian đứng trước upgrade authority hoặc mint authority.</span>
+            <strong>Create an Authority Guard</strong>
+            <span>Put a time lock and a group of guardians in front of an upgrade or mint authority.</span>
           </Link>
         </div>
       )}
 
       {usage && (
         <footer className="usage">
-          RPC tra cứu: {LOOKUP_RPC_URL} · đã dùng {usage.used}/{usage.limit} credit tháng {usage.month} (dừng ở 80% của {usage.budget}).
+          Lookup RPC: {LOOKUP_RPC_URL} · {usage.used}/{usage.limit} credits used in {usage.month} (stops at 80% of {usage.budget}).
         </footer>
       )}
     </>

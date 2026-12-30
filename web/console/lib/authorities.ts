@@ -56,7 +56,7 @@ export function decodeProgramAccount(data: Uint8Array): Address | null {
 
 /** 41 byte `PROGRAMDATA_SLICE`: slot, rồi Option<authority>. */
 export function decodeProgramDataSlice(slice: Uint8Array): { lastDeploySlot: bigint; upgradeAuthority: Address | null } {
-  if (slice.length < 41) throw new Error("ProgramData slice thiếu byte");
+  if (slice.length < 41) throw new Error("ProgramData slice is too short");
   return {
     lastDeploySlot: u64(slice, 0),
     upgradeAuthority: slice[8] === 1 ? readAddress(slice, 9) : null,
@@ -87,23 +87,23 @@ const EXTENSION_AUTHORITIES: Record<number, { extension: string; fields: { label
   1: {
     extension: "TransferFeeConfig",
     fields: [
-      { label: "đổi phí chuyển token", authority: TokenAuthority.TransferFeeConfig },
-      { label: "rút phí đã giữ lại", authority: TokenAuthority.WithheldWithdraw },
+      { label: "change the transfer fee", authority: TokenAuthority.TransferFeeConfig },
+      { label: "withdraw withheld fees", authority: TokenAuthority.WithheldWithdraw },
     ],
   },
-  3: { extension: "MintCloseAuthority", fields: [{ label: "đóng mint khi supply bằng 0, rồi tạo lại mint khác ở cùng địa chỉ", authority: TokenAuthority.CloseMint }] },
-  4: { extension: "ConfidentialTransferMint", fields: [{ label: "đổi cấu hình confidential transfer", authority: TokenAuthority.ConfidentialTransferMint }] },
-  10: { extension: "InterestBearingConfig", fields: [{ label: "đổi lãi suất hiển thị", authority: TokenAuthority.InterestRate }] },
-  14: { extension: "TransferHook", fields: [{ label: "đổi program chạy mỗi lần chuyển token", authority: TokenAuthority.TransferHookProgramId }] },
-  16: { extension: "ConfidentialTransferFee", fields: [{ label: "đổi khoá rút phí confidential", authority: TokenAuthority.ConfidentialTransferFeeConfig }] },
-  18: { extension: "MetadataPointer", fields: [{ label: "đổi nơi lưu metadata", authority: TokenAuthority.MetadataPointer }] },
-  19: { extension: "TokenMetadata", fields: [{ label: "đổi tên, ký hiệu, ảnh của token" }] },
-  20: { extension: "GroupPointer", fields: [{ label: "đổi nơi lưu group", authority: TokenAuthority.GroupPointer }] },
-  21: { extension: "TokenGroup", fields: [{ label: "đổi thông tin group" }] },
-  22: { extension: "GroupMemberPointer", fields: [{ label: "đổi nơi lưu member", authority: TokenAuthority.GroupMemberPointer }] },
-  25: { extension: "ScaledUiAmountConfig", fields: [{ label: "đổi hệ số hiển thị số dư", authority: TokenAuthority.ScaledUiAmount }] },
-  26: { extension: "PausableConfig", fields: [{ label: "tạm dừng mọi lần chuyển, mint và burn", authority: TokenAuthority.Pause }] },
-  28: { extension: "PermissionedBurn", fields: [{ label: "duyệt việc burn token" }] },
+  3: { extension: "MintCloseAuthority", fields: [{ label: "close the mint when supply is 0, then create a different mint at the same address", authority: TokenAuthority.CloseMint }] },
+  4: { extension: "ConfidentialTransferMint", fields: [{ label: "change the confidential transfer settings", authority: TokenAuthority.ConfidentialTransferMint }] },
+  10: { extension: "InterestBearingConfig", fields: [{ label: "change the displayed interest rate", authority: TokenAuthority.InterestRate }] },
+  14: { extension: "TransferHook", fields: [{ label: "change the program that runs on every transfer", authority: TokenAuthority.TransferHookProgramId }] },
+  16: { extension: "ConfidentialTransferFee", fields: [{ label: "change the key that withdraws confidential fees", authority: TokenAuthority.ConfidentialTransferFeeConfig }] },
+  18: { extension: "MetadataPointer", fields: [{ label: "change where metadata is stored", authority: TokenAuthority.MetadataPointer }] },
+  19: { extension: "TokenMetadata", fields: [{ label: "change the token’s name, symbol and image" }] },
+  20: { extension: "GroupPointer", fields: [{ label: "change where the group is stored", authority: TokenAuthority.GroupPointer }] },
+  21: { extension: "TokenGroup", fields: [{ label: "change the group details" }] },
+  22: { extension: "GroupMemberPointer", fields: [{ label: "change where the member is stored", authority: TokenAuthority.GroupMemberPointer }] },
+  25: { extension: "ScaledUiAmountConfig", fields: [{ label: "change the multiplier for displayed balances", authority: TokenAuthority.ScaledUiAmount }] },
+  26: { extension: "PausableConfig", fields: [{ label: "pause all transfers, mints and burns", authority: TokenAuthority.Pause }] },
+  28: { extension: "PermissionedBurn", fields: [{ label: "approve token burns" }] },
 };
 
 /** Mint SPL Token / Token-2022, kèm các extension có authority (TLV sau byte loại account ở 165). */
@@ -171,7 +171,7 @@ async function fetchAccounts(
 }
 
 export async function readLiveAuthority(rpc: CountedRpc, address: string): Promise<LiveAuthority> {
-  if (!isAddress(address)) throw new Error(`"${address}" không phải địa chỉ Solana`);
+  if (!isAddress(address)) throw new Error(`"${address}" is not a Solana address`);
   const [account] = await fetchAccounts(rpc, [address]);
   if (!account) return { kind: "not_found", address };
 

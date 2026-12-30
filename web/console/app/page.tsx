@@ -45,7 +45,7 @@ const TOOLS = [
 
 export default function LandingPage() {
   return (
-    <div className="landing" lang="en">
+    <div className="landing">
       <section className="intro">
         <div>
           <h1>Lose a key. Keep your program.</h1>
