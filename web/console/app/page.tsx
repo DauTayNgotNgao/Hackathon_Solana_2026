@@ -6,15 +6,15 @@ const REPO = "https://github.com/DauTayNgotNgao/Hackathon_Solana_2026";
 const PROGRAM = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf";
 
 export const metadata: Metadata = {
-  title: "Authority Guard: lộ khoá, không mất program",
+  title: "Authority Guard: lose a key, keep your program",
   description:
-    "Authority Guard thêm time lock và guardian hậu lượng tử Falcon-512 trước upgrade authority và mint authority trên Solana.",
+    "Authority Guard puts a time lock and post-quantum Falcon-512 guardians in front of upgrade and mint authorities on Solana.",
 };
 
 /** Lệnh của kẻ tấn công (đỏ) dừng ở bức tường Guard (trắng); quyền nằm phía sau. */
 function GuardFigure() {
   return (
-    <svg className="figure" viewBox="0 0 520 440" role="img" aria-label="Lệnh từ khoá bị lộ dừng lại ở Guard, không tới được upgrade authority và mint authority.">
+    <svg className="figure" viewBox="0 0 520 440" role="img" aria-label="An order from a leaked key stops at the Guard and never reaches the upgrade authority or the mint authority.">
       <path fill="#e01936" d="M0 330 262 196v40L0 352z" />
       <path fill="#8e0d22" d="M0 372 262 250v14L0 384z" />
       <path fill="#fff" d="M262 40l56-28h36v360l-56 56h-36z" />
@@ -29,7 +29,7 @@ function GuardFigure() {
         <text x="402" y="157">authority</text>
         <text x="402" y="265">Mint</text>
         <text x="402" y="289">authority</text>
-        <text x="0" y="268">Khoá bị lộ</text>
+        <text x="0" y="268">Leaked key</text>
       </g>
       <text className="figure-label" fill="#0b0b0d" transform="translate(297 262) rotate(-90)">Guard</text>
     </svg>
@@ -37,103 +37,101 @@ function GuardFigure() {
 }
 
 const TOOLS = [
-  { name: "Migration Console", body: "Tạo Guard, chuyển quyền vào Guard và phục hồi sau sự cố, ngay trên trình duyệt.", href: "/guard/new", link: "Mở Console" },
-  { name: "Guard Watcher", body: "Theo dõi Guard và báo qua Telegram hoặc Discord khi có đề xuất lạ, để guardian kịp chặn.", href: `${REPO}/tree/main/watcher`, link: "Xem code Watcher" },
-  { name: "Scanner", body: "Quét program trên Solana để biết khoá nào đang giữ quyền nào. Đang hoàn thiện.", href: "/lookup", link: "Tra một program" },
-  { name: "MCP gateway", body: "Cho AI agent hỏi rủi ro của một program trước khi tương tác. Bản thử, chạy trên máy của bạn.", href: `${REPO}/tree/main/mcp`, link: "Xem code MCP" },
+  { name: "Migration Console", body: "Create a Guard, move authorities into it and recover from an incident, all in the browser.", href: "/guard/new", link: "Open the Console" },
+  { name: "Guard Watcher", body: "Watches your Guard and alerts you on Telegram or Discord, so guardians can stop a bad proposal in time.", href: `${REPO}/tree/main/watcher`, link: "View the Watcher code" },
+  { name: "Scanner", body: "Scans Solana programs to show which key holds which authority. Still in progress.", href: "/lookup", link: "Look up a program" },
+  { name: "MCP gateway", body: "Lets an AI agent check a program’s risk before interacting with it. A prototype that runs on your machine.", href: `${REPO}/tree/main/mcp`, link: "View the MCP code" },
 ];
 
 export default function LandingPage() {
   return (
-    <div className="landing">
+    <div className="landing" lang="en">
       <section className="intro">
         <div>
-          <h1>Lộ khoá, không mất program.</h1>
+          <h1>Lose a key. Keep your program.</h1>
           <p className="lede">
-            Authority Guard đứng trước upgrade authority và mint authority của bạn trên Solana. Lệnh đổi quyền phải chờ, và
-            guardian giữ khoá hậu lượng tử Falcon-512 có thể chặn nó.
+            Authority Guard stands in front of your upgrade and mint authorities on Solana. Orders have to wait, and guardians with post-quantum Falcon-512 keys can stop them.
           </p>
           <div className="cta">
             <Link className="button" href="/drill">
-              Chạy thử trên devnet
+              Try it on devnet
             </Link>
             <a className="button button-white" href={REPO} target="_blank" rel="noreferrer">
-              Đọc code
+              Read the code
             </a>
           </div>
-          <p className="meta">Đang chạy trên devnet, chưa audit.</p>
+          <p className="meta">Running on devnet. Not audited yet.</p>
         </div>
         <GuardFigure />
       </section>
 
-      <section id="van-de">
-        <h2>Ai có khoá, người đó có program</h2>
+      <section id="problem">
+        <h2>Whoever holds the key owns the program</h2>
         <p className="lede">
-          Upgrade authority thay được toàn bộ code của program. Mint authority in thêm được token. Nếu quyền nằm ở một ví đơn,
-          một chữ ký là đủ.
+          The upgrade authority can replace all of a program’s code. The mint authority can create new tokens. When a single wallet holds them, one signature is enough.
         </p>
         <div className="versus">
           <div>
-            <h3>Ví đơn bị lộ khoá</h3>
+            <h3>A single wallet leaks its key</h3>
             <ul>
-              <li>Kẻ tấn công ký một giao dịch và nắm quyền ngay.</li>
-              <li>Không có thời gian để phát hiện hay phản ứng.</li>
-              <li>Khoá Ed25519 của ví không chống được máy tính lượng tử đủ mạnh.</li>
+              <li>The attacker signs one transaction and takes over immediately.</li>
+              <li>There is no time to notice or react.</li>
+              <li>The wallet’s Ed25519 key would not withstand a powerful enough quantum computer.</li>
             </ul>
           </div>
           <div className="versus-guard">
-            <h3>Có Authority Guard</h3>
+            <h3>With Authority Guard</h3>
             <ul>
-              <li>Lệnh của khoá bị lộ phải chờ, tối thiểu 24 giờ ở bản production.</li>
-              <li>Một guardian là đủ để bật lockdown và chặn lệnh đó.</li>
-              <li>Guardian ký bằng Falcon-512, loại chữ ký được thiết kế để chống máy tính lượng tử.</li>
+              <li>Orders from the leaked key have to wait, at least 24 hours in the production build.</li>
+              <li>A single guardian can trigger a lockdown and stop them.</li>
+              <li>Guardians can sign with Falcon-512, a signature scheme designed to resist quantum computers.</li>
             </ul>
           </div>
         </div>
       </section>
 
-      <section id="ban-ghi">
-        <h2>Một vụ tấn công, 93 giây trên devnet</h2>
+      <section id="recording">
+        <h2>An attack, stopped and undone in 93 seconds</h2>
         <p className="lede">
-          Bản ghi lần diễn tập ngày 30/12/2026 bằng ví Phantom. Time lock ở bản devnet là 60 giây, guardian dùng khoá demo.
+          A recording of our devnet drill on December 30, 2026, run with a Phantom wallet. The devnet time lock is 60 seconds, and the guardian uses a public demo key.
         </p>
         <Replay />
       </section>
 
-      <section id="cach-hoat-dong">
-        <h2>Từ ví đơn sang Guard</h2>
+      <section id="how-it-works">
+        <h2>From a single wallet to a Guard</h2>
         <ol className="steps">
           <li>
-            <h3>Chọn guardian</h3>
-            <p>Tối đa 5 người giữ khoá riêng, dùng khoá Falcon-512 hoặc ví thường. Bạn đặt số phiếu và thời gian chờ.</p>
+            <h3>Choose guardians</h3>
+            <p>Up to five, each with a Falcon-512 key or a regular wallet. You set the number of votes and the delay.</p>
           </li>
           <li>
-            <h3>Chuyển quyền vào Guard</h3>
-            <p>Chuyển từ ví, hoặc tạo đề xuất từ vault Squads bạn đang dùng. Guard kiểm lại quyền ngay sau khi nhận.</p>
+            <h3>Move your authority in</h3>
+            <p>Transfer it from a wallet, or create a proposal from your existing Squads vault. The Guard checks that it really holds the authority.</p>
           </li>
           <li>
-            <h3>Nâng cấp như thường</h3>
-            <p>Operator đề xuất, chờ hết time lock rồi thực thi. Cần vá gấp thì mọi guardian cùng duyệt để chạy ngay.</p>
+            <h3>Ship upgrades</h3>
+            <p>The operator proposes, waits out the time lock, then executes. For an urgent fix, every guardian approves and it runs right away.</p>
           </li>
           <li>
-            <h3>Chặn và phục hồi</h3>
-            <p>Có lệnh lạ, một guardian bật lockdown. Đủ phiếu guardian thì mở lại Guard với operator mới.</p>
+            <h3>Stop and recover</h3>
+            <p>If a proposal looks wrong, one guardian locks the Guard. With enough votes, guardians reopen it with a new operator key.</p>
           </li>
         </ol>
       </section>
 
-      <section id="chi-phi" className="cost">
+      <section id="cost" className="cost">
         <div>
-          <h2>Chữ ký hậu lượng tử, phí như giao dịch thường</h2>
+          <h2>Post-quantum signatures, same base fee</h2>
           <p className="lede">
-            Falcon-512 được kiểm ngay trên chain. Mỗi lệnh của guardian vẫn gọn trong một giao dịch, dưới 14% giới hạn compute.
+            Falcon-512 signatures are verified on chain. Each guardian action fits in one transaction and uses less than 14% of the compute limit.
           </p>
           <a href={`${REPO}/blob/main/specs/authority-guard/cost-report.md`} target="_blank" rel="noreferrer">
-            Xem cách đo và bảng đầy đủ
+            See how we measured it (in Vietnamese)
           </a>
         </div>
         <table>
-          <caption>Một lệnh của guardian</caption>
+          <caption>One guardian action</caption>
           <thead>
             <tr>
               <td />
@@ -148,21 +146,21 @@ export default function LandingPage() {
               <td>169K–189K CU</td>
             </tr>
             <tr>
-              <th scope="row">Cỡ giao dịch</th>
-              <td>211–343 byte</td>
-              <td>1.069–1.202 byte</td>
+              <th scope="row">Transaction size</th>
+              <td>211–343 bytes</td>
+              <td>1,069–1,202 bytes</td>
             </tr>
             <tr>
-              <th scope="row">Phí cơ bản</th>
-              <td>0,000005 SOL</td>
-              <td>0,000005 SOL</td>
+              <th scope="row">Base fee</th>
+              <td>0.000005 SOL</td>
+              <td>0.000005 SOL</td>
             </tr>
           </tbody>
         </table>
       </section>
 
-      <section id="cong-cu">
-        <h2>Các công cụ quanh Guard</h2>
+      <section id="tools">
+        <h2>Tools around the Guard</h2>
         <ul className="tools">
           {TOOLS.map((tool) => (
             <li key={tool.name}>
@@ -180,34 +178,34 @@ export default function LandingPage() {
         </ul>
       </section>
 
-      <section id="gioi-han">
-        <h2>Những gì Guard chưa làm được</h2>
+      <section id="limits">
+        <h2>What to know before you rely on it</h2>
         <dl className="limits">
           <div>
-            <dt>Chưa audit</dt>
-            <dd>Guard mới chạy trên devnet. Đừng đưa quyền thật vào.</dd>
+            <dt>Not audited</dt>
+            <dd>The Guard only runs on devnet. Don’t give it real authorities yet.</dd>
           </div>
           <div>
-            <dt>Guardian phải đáng tin</dt>
-            <dd>Đủ số phiếu thì nhóm guardian chuyển được quyền đi. Hãy chọn những người độc lập với nhau.</dd>
+            <dt>Guardians must be trustworthy</dt>
+            <dd>With enough votes, guardians can move the authority elsewhere. Choose people who are independent of each other.</dd>
           </div>
           <div>
-            <dt>Dựa vào Vector</dt>
-            <dd>Việc kiểm chữ ký Falcon dùng program của Blueshift, và họ nâng cấp được program đó.</dd>
+            <dt>It depends on Vector</dt>
+            <dd>Falcon signatures are checked by Blueshift’s programs, which Blueshift can upgrade.</dd>
           </div>
         </dl>
         <p>
           <a href={`${REPO}/blob/main/specs/authority-guard/security-review.md`} target="_blank" rel="noreferrer">
-            Đọc bản soát bảo mật của nhóm
+            Read our security review (in Vietnamese)
           </a>
         </p>
       </section>
 
       <section className="closing">
-        <h2>Thử tấn công một Guard</h2>
-        <p>Bạn đóng vai kẻ tấn công, rồi đóng vai guardian. Cần một ví Solana ở devnet và ít SOL devnet.</p>
+        <h2>Attack a Guard yourself</h2>
+        <p>Play the attacker, then the guardian. You need a Solana wallet set to devnet and a little devnet SOL.</p>
         <Link className="button button-white" href="/drill">
-          Bắt đầu diễn tập
+          Start the drill
         </Link>
       </section>
 
@@ -216,10 +214,10 @@ export default function LandingPage() {
           GitHub
         </a>
         <a href={`https://explorer.solana.com/address/${PROGRAM}?cluster=devnet`} target="_blank" rel="noreferrer">
-          Program trên devnet
+          Program on devnet
         </a>
         <a href={`${REPO}/blob/main/specs/authority-guard/recovery.md`} target="_blank" rel="noreferrer">
-          Quy trình phục hồi
+          Recovery process (in Vietnamese)
         </a>
       </footer>
     </div>

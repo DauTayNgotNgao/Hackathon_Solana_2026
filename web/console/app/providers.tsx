@@ -14,21 +14,21 @@ const PAGES = [
 ] as const;
 
 const SECTIONS = [
-  ["#van-de", "Vấn đề"],
-  ["#ban-ghi", "Bản ghi"],
-  ["#cach-hoat-dong", "Cách hoạt động"],
-  ["#chi-phi", "Chi phí"],
-  ["#cong-cu", "Công cụ"],
+  ["#problem", "Problem"],
+  ["#recording", "Recording"],
+  ["#how-it-works", "How it works"],
+  ["#cost", "Cost"],
+  ["#tools", "Tools"],
 ] as const;
 
 /** Trang giới thiệu có menu riêng; ví chỉ xuất hiện trong Console. */
 function LandingHeader() {
   return (
-    <header className="top">
+    <header className="top" lang="en">
       <Link href="/" className="brand">
         Authority Guard
       </Link>
-      <nav aria-label="Các phần của trang">
+      <nav aria-label="Page sections">
         {SECTIONS.map(([href, label]) => (
           <a key={href} href={href}>
             {label}
@@ -37,7 +37,7 @@ function LandingHeader() {
       </nav>
       <span className="spacer" />
       <Link className="button" href="/lookup">
-        Mở Console
+        Open Console
       </Link>
     </header>
   );
