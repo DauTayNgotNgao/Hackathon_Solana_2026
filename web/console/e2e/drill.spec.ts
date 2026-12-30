@@ -53,6 +53,10 @@ test("diễn tập: kẻ tấn công bị chặn sau lockdown, rồi Guard phụ
   await expect(page.getByText("✓ Vector account for the demo key")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("✗")).toHaveCount(0);
 
+  // Cảnh 3D dựng được (không rơi về bản chỉ có chữ).
+  await expect(page.locator(".vault canvas")).toBeVisible();
+  await expect(page.locator(".vault-labels span").first()).toHaveCSS("opacity", "1", { timeout: 15_000 });
+
   await page.getByRole("button", { name: "Set up" }).click();
   await expect(page.getByText(/^Guard .* · Mint /)).toBeVisible({ timeout: 60_000 });
   await shot("1-guard");

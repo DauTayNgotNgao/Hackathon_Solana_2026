@@ -28,6 +28,7 @@ import { buildUnlockExecute, isRecovered } from "@/lib/recover";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithTemporaryPayer, sendWithWallet, waitForConfirmation, type TxVersion } from "@/lib/send";
 import { WithSigner, useWalletAccount, useWalletSupportsV1 } from "../wallet";
+import { Vault } from "./vault";
 
 type World = { guard: Address; authority: Address; mint: Address; guardianPayer: KeyPairSigner };
 type LogEntry = { at: number; who: "Operator" | "Attacker" | "Guardian" | "Anyone"; text: string; signature?: string };
@@ -266,7 +267,13 @@ export default function DrillPage() {
     <div className="drill">
       <h1>Drill: the operator key leaks</h1>
 
-      <section className={`stage stage-${scene.tone}`}>
+      <Vault
+        step={step}
+        timeLeft={remaining === null ? 1 : Math.min(1, remaining / Number(DRILL_OPERATOR_DELAY))}
+        busy={busy}
+        breached={failed}
+      >
+        <section className={`stage stage-${scene.tone}`}>
         <i key={step} className="wipe" aria-hidden="true" />
         <div className="stage-main" aria-live="polite">
           <ol className="progress" aria-label={`Step ${Math.min(step + 1, 8)} of 8`}>
@@ -310,6 +317,7 @@ export default function DrillPage() {
           )}
           {error && <p className="stage-error" role="alert">{error}</p>}
         </div>
+      </section>
 
         {clock !== null && (step === 2 || step === 3) && (
           <div className="clock">
@@ -317,7 +325,7 @@ export default function DrillPage() {
             <span>{remaining! > 0 ? `${remaining} s left on the time lock.` : "The time lock is over."}</span>
           </div>
         )}
-      </section>
+      </Vault>
 
       <dl className="facts">
         <div>
