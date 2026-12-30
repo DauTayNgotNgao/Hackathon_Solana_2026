@@ -92,7 +92,7 @@ export function GuardianAccounts({
       <h2>Tài khoản Vector của guardian</h2>
       <p className="meta">
         Chọn file <code>&lt;tên&gt;.pub.json</code> do <code>falcon-keygen</code> in ra (chỉ phần công khai). Console tính lại
-        địa chỉ Vector từ khoá công khai và tạo tài khoản nếu mạng chưa có. Ví của cậu trả phí; guardian không cần ký.
+        địa chỉ Vector từ khoá công khai và tạo tài khoản nếu mạng chưa có. Ví của bạn trả phí; guardian không cần ký.
       </p>
       <label htmlFor="pubfiles">File công khai của guardian</label>
       <input id="pubfiles" type="file" accept=".json,application/json" multiple onChange={(e) => void load(e.target.files)} />

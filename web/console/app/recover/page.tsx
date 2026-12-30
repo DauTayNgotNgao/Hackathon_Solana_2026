@@ -237,7 +237,7 @@ export default function RecoverPage() {
               {locked && walletIsGuardian && (
                 <section className="card">
                   <h2>Đề xuất Unlock với operator mới</h2>
-                  <p className="meta">Dùng một khoá vừa tạo, chưa từng nằm trên máy đã bị lộ. Đề xuất này tính luôn là một phiếu của cậu.</p>
+                  <p className="meta">Dùng một khoá vừa tạo, chưa từng nằm trên máy đã bị lộ. Đề xuất này tính luôn là một phiếu của bạn.</p>
                   <label htmlFor="operator">Operator mới</label>
                   <input id="operator" value={newOperator} onChange={(e) => setNewOperator(e.target.value)} autoComplete="off" />
                   {candidate && !candidate.ok && <p className="hint">{candidate.reason}</p>}

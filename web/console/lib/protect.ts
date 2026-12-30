@@ -167,6 +167,10 @@ export function explorerUrl(address: string, cluster = process.env.NEXT_PUBLIC_C
   return `https://explorer.solana.com/address/${address}${suffix}`;
 }
 
+export function explorerTxUrl(signature: string, cluster = process.env.NEXT_PUBLIC_CLUSTER || "devnet"): string {
+  return explorerUrl(signature, cluster).replace("/address/", "/tx/");
+}
+
 /** Đọc một Guard (1 credit); kiểm owner là program Authority Guard và discriminator đúng. */
 export async function loadGuard(rpc: CountedRpc, address: Address): Promise<Guard | null> {
   const { value } = await rpc.getMultipleAccounts([address], { encoding: "base64" }).send();

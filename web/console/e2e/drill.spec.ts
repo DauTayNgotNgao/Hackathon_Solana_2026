@@ -35,6 +35,12 @@ test("diễn tập: kẻ tấn công bị chặn sau lockdown, rồi Guard phụ
 
   await page.addInitScript(fakeWalletScript({ pkcs8, publicKey: raw, address, rpc: RPC, chain: "solana:devnet" }));
   await page.goto("/drill/");
+  // E2E_SHOTS=<thư mục>: chụp từng cảnh, dùng cho deck và để soát giao diện.
+  const shot = async (name: string) => {
+    if (!process.env.E2E_SHOTS) return;
+    await page.waitForTimeout(500); // đợi đổi màu xong
+    await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` });
+  };
 
   // Devnet mới chưa có tài khoản Vector demo: tạo bằng nút của trang, giao dịch v1 (C11).
   // Trên devnet thật, tài khoản có thể đã được tạo ở lần chạy trước.
@@ -49,20 +55,25 @@ test("diễn tập: kẻ tấn công bị chặn sau lockdown, rồi Guard phụ
 
   await page.getByRole("button", { name: "Chuẩn bị" }).click();
   await expect(page.getByText(/^Guard .* · Mint /)).toBeVisible({ timeout: 60_000 });
+  await shot("1-guard");
 
   await page.getByRole("button", { name: "Gửi đề xuất của kẻ tấn công" }).click();
   await expect(page.getByText(/Time lock còn \d+ giây/)).toBeVisible({ timeout: 60_000 });
+  await shot("2-tan-cong");
 
   await page.getByRole("button", { name: "Bật lockdown" }).click();
   await expect(page.getByText("Guard đang ở chế độ lockdown.")).toBeVisible({ timeout: 60_000 });
+  await shot("3-lockdown");
 
   await expect(page.getByText("Đã hết time lock.")).toBeVisible({ timeout: 90_000 });
   await page.getByRole("button", { name: "Thử thực thi" }).click();
   await expect(page.getByText(/^Bị từ chối/)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("lockdown KHÔNG chặn được")).toHaveCount(0);
+  await expect(page.getByText("Không chặn được")).toHaveCount(0);
+  await shot("4-bi-tu-choi");
 
   await page.getByRole("button", { name: "Đọc lại mint authority" }).click();
   await expect(page.getByText(/Diễn tập thành công/)).toBeVisible({ timeout: 30_000 });
+  await shot("5-doc-lai");
 
   // C12: phục hồi.
   await page.getByRole("button", { name: "Đề xuất Unlock" }).click();
@@ -71,4 +82,5 @@ test("diễn tập: kẻ tấn công bị chặn sau lockdown, rồi Guard phụ
   await expect(page.getByText("Guard đã về trạng thái bình thường với operator mới.")).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Thử bằng khoá cũ" }).click();
   await expect(page.getByText(/^Phục hồi thành công/)).toBeVisible({ timeout: 30_000 });
+  await shot("6-phuc-hoi");
 });

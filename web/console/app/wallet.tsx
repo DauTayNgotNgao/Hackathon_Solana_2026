@@ -72,7 +72,7 @@ function Disconnect({ wallet }: { wallet: UiWallet }) {
 }
 
 export function WalletBar() {
-  const wallets = useWallets().filter((w) => w.chains.some((c) => c.startsWith("solana:")));
+  const wallets = useWallets().filter((w) => w.chains.includes(CHAIN));
   const { account } = useContext(WalletContext);
   if (account) {
     const owner = wallets.find((w) => w.accounts.some((a) => a.address === account.address));
@@ -83,7 +83,7 @@ export function WalletBar() {
       </span>
     );
   }
-  if (wallets.length === 0) return <span className="meta">Chưa thấy ví Solana nào (Phantom, Solflare, Backpack…)</span>;
+  if (wallets.length === 0) return <span className="meta">Chưa thấy ví nào hỗ trợ {CHAIN.slice(7)}</span>;
   return (
     <span className="wallet">
       {wallets.map((w) => (

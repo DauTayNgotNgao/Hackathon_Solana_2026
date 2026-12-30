@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { LiveAuthority } from "@/lib/authorities";
 import { lookup, type LiveReason, type LookupResult } from "@/lib/lookup";
@@ -157,8 +158,8 @@ export default function LookupPage() {
 
   return (
     <>
-      <h1>Tra cứu rủi ro lượng tử</h1>
-      <p className="lede">Nhập địa chỉ program, mint, hoặc tên dự án.</p>
+      <h1 className="hero">Ai đang giữ quyền nâng cấp program của bạn?</h1>
+      <p className="lede">Nhập địa chỉ program, mint, hoặc tên dự án để xem khoá nào kiểm soát nó và rủi ro lượng tử của khoá đó.</p>
       <form className="search" onSubmit={onSubmit}>
         <input
           value={query}
@@ -215,6 +216,19 @@ export default function LookupPage() {
             </ul>
           )}
         </section>
+      )}
+
+      {!result && !error && (
+        <div className="paths">
+          <Link href="/drill">
+            <strong>Xem một vụ tấn công bị chặn</strong>
+            <span>Diễn tập trên devnet: khoá bị lộ, guardian Falcon-512 khoá lại, rồi đổi khoá mới.</span>
+          </Link>
+          <Link href="/guard/new">
+            <strong>Tạo Authority Guard</strong>
+            <span>Đặt time lock và nhóm guardian đứng trước upgrade authority hoặc mint authority.</span>
+          </Link>
+        </div>
       )}
 
       {usage && (
