@@ -79,7 +79,7 @@ export function formatAlert(
     `Hash: ${status}`,
     note ?? "",
     `Explorer: ${explorer}`,
-    consoleUrl ? `Console: ${consoleUrl}` : `Console (demo): https://console.invalid/guard/${guard}?action=lockdown`,
+    consoleUrl ? `Lockdown hoặc phục hồi: ${consoleUrl}` : "",
     proposal ? `Đề xuất #${index}` : "",
     proposal?.status === 0 ? `Đã xem: /ack ${index} ${guard}` : "",
     reminder === "initial" ? "" : `Mốc: ${reminder}`,

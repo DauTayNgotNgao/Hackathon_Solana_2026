@@ -78,7 +78,8 @@ Handler /ack chỉ nhận đầu vào local đã xác thực giả lập. Chưa 
 - [x] W3.1 (đổi cách làm, 19/12) Giữ bộ giải mã viết tay, đối chiếu với account thật thay cho bộ sinh từ IDL: không cần thêm thư viện Anchor.
 - [ ] W3.2 Chạy thật trên devnet: tạo đề xuất lạ, đo thời gian tới khi nhận tin (AC1). Đã chạy trên local validator; devnet chờ đội deploy Guard.
 - [ ] W3.3 Lệnh `/expect` trên Telegram (phụ), chỉ nhận từ `allowed_expecters`.
-- [ ] W3.4 Gắn link lockdown của Migration Console vào tin báo.
+- [x] W3.4 Gắn link lockdown của Migration Console vào tin báo (30/12/2026): `console_url` trỏ tới
+  `/recover/?guard={guard}`, trang mở sẵn đúng Guard. Không cấu hình thì tin không có dòng này.
 
 ## Đợt 4: sau demo
 
@@ -160,3 +161,5 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
   đổi ngưỡng, E3 khẩn cấp khi bản nâng cấp sắp đủ phiếu (AC23). Fixture tạo lại từ bản Guard mới.
 - Test "100 Guards" có giới hạn 20 giây, vì WSL cần hơn 5 giây khi chạy cả bộ.
 - Bản này không đọc được Guard 273 byte đang có trên devnet: chỉ merge cùng lần deploy lại Guard.
+- [x] W4.7 Đọc mint có Pausable (26) và PermissionedBurn (28): thư viện token-2022 0.4.1 chưa biết hai loại này nên trước
+  đây báo lỗi cả mint. Thêm ba quyền mới của Guard: PermissionedBurn, TokenMetadata, TokenGroup (30/12/2026).

@@ -354,12 +354,12 @@ it("AC20 displays VN and UTC, action, proposer, hash comparison and labeled demo
   expect(messages).toHaveLength(2);
   for (const part of ["Quỹ thử nghiệm", "E1", a, operator, "UpgradeProgram", "07:00:00",
     "2026-01-02 00:00:00 UTC", "Hash: Không khớp", "Explorer: https://explorer.solana.com/",
-    "Console (demo)", `/ack ${start} ${a}`]) expect(messages[0]).toContain(part);
+    `/ack ${start} ${a}`]) expect(messages[0]).toContain(part);
   watch.config.console_url = "https://example.invalid/{guard}?proposal={index}";
   watch.hashFor = () => ({ buffer: b, sha256, expectedSha256: sha256 });
   now += 3600;
   const [reminder] = await cycle(watch);
-  expect(reminder).toContain(`Console: https://example.invalid/${a}?proposal=${start}`);
+  expect(reminder).toContain(`Lockdown hoặc phục hồi: https://example.invalid/${a}?proposal=${start}`);
   expect(reminder).toContain("Hash: Khớp");
 });
 
