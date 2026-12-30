@@ -66,7 +66,7 @@ export function Vault({ step, timeLeft, busy, breached, children }: DrillView & 
             if (!node) continue;
             const { x, y, show } = s.label(name);
             node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-            node.style.opacity = show ? "1" : "0";
+            if ((node.style.opacity === "1") !== show) node.style.opacity = show ? "1" : "0";
           }
         };
         const loop = (now: number) => {
