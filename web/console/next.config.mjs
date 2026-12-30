@@ -5,6 +5,7 @@ const config = {
   output: "export",
   images: { unoptimized: true },
   reactStrictMode: true,
+  allowedDevOrigins: ["*.*.ts.net"], // xem bản dev từ máy khác qua `tailscale serve`; không ảnh hưởng bản build
   trailingSlash: true, // /guard/new/ -> out/guard/new/index.html, khớp link trong menu
   // Client của Guard nằm ở programs/authority-guard/client (liên kết qua file:), ngoài thư mục này.
   transpilePackages: ["@quantum-exposure/authority-guard-client"],
