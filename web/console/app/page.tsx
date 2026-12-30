@@ -1,241 +1,227 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import type { LiveAuthority } from "@/lib/authorities";
-import { lookup, type LiveReason, type LookupResult } from "@/lib/lookup";
-import { CreditMeter, DEFAULT_BUDGET, LOOKUP_RPC_URL, createCountedRpc, type Usage } from "@/lib/rpc";
-import { capturedAt, loadSnapshot, type ProgramRisk, type SnapshotResult } from "@/lib/scanner";
+import { Replay } from "./replay";
 
-const TIER_CLASS: Record<string, string> = { "Đỏ": "tier-red", "Vàng": "tier-amber", "Thấp": "tier-green" };
+const REPO = "https://github.com/DauTayNgotNgao/Hackathon_Solana_2026";
+const PROGRAM = "AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf";
 
-const REASON_TEXT: Record<LiveReason, string> = {
-  not_in_scanner: "Program không có trong dữ liệu Scanner: đọc trực tiếp từ chain.",
-  stale_snapshot: "Dữ liệu Scanner cũ hơn 24 giờ: đọc lại authority từ chain.",
-  no_snapshot: "Chưa có dữ liệu Scanner: đọc trực tiếp từ chain.",
+export const metadata: Metadata = {
+  title: "Authority Guard: lộ khoá, không mất program",
+  description:
+    "Authority Guard thêm time lock và guardian hậu lượng tử Falcon-512 trước upgrade authority và mint authority trên Solana.",
 };
 
-function Tier({ tier }: { tier: string | null }) {
-  const label = tier ?? "Chưa xác định";
-  return <span className={`tier ${TIER_CLASS[label] ?? "tier-grey"}`}>{label}</span>;
-}
-
-function usd(value: number | null) {
-  return value === null ? "—" : value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-}
-
-function ScannerCard({ record }: { record: ProgramRisk }) {
+/** Lệnh của kẻ tấn công (đỏ) dừng ở bức tường Guard (trắng); quyền nằm phía sau. */
+function GuardFigure() {
   return (
-    <section className="card">
-      <h2>Theo Scanner</h2>
-      <dl>
-        <dt>Dự án</dt>
-        <dd>{record.evidence.project ?? "Chưa gán nhãn"}</dd>
-        <dt>Hạng rủi ro</dt>
-        <dd>
-          {record.assessment_status === "revoked" ? <span className="tier tier-green">Đã khoá vĩnh viễn</span> : <Tier tier={record.tier} />}
-        </dd>
-        <dt>Rủi ro (V · k_pq · k_active)</dt>
-        <dd>{usd(record.risk)}</dd>
-        <dt>Giá trị V</dt>
-        <dd>{usd(record.v)}</dd>
-        <dt>Khoá giữ quyền nâng cấp</dt>
-        <dd>{record.key ? <code>{record.key}</code> : "Không ai (đã khoá)"}</dd>
-        <dt>Cấu trúc khoá</dt>
-        <dd>{record.structure ?? "—"}</dd>
-        {record.assessment_status === "insufficient_data" && (
-          <>
-            <dt>Thiếu dữ liệu</dt>
-            <dd>{record.missing_reasons.join(", ")}</dd>
-          </>
-        )}
-      </dl>
-    </section>
+    <svg className="figure" viewBox="0 0 520 440" role="img" aria-label="Lệnh từ khoá bị lộ dừng lại ở Guard, không tới được upgrade authority và mint authority.">
+      <path fill="#e01936" d="M0 330 262 196v40L0 352z" />
+      <path fill="#8e0d22" d="M0 372 262 250v14L0 384z" />
+      <path fill="#fff" d="M262 40l56-28h36v360l-56 56h-36z" />
+      <path fill="#c4c8cf" d="M318 12h36v360l-36 36z" />
+      <path fill="#e01936" d="M262 196l14-8v52l-14 7z" />
+      <g fill="#17181b" stroke="#70747d">
+        <path d="M386 96h118l14 14v70H400l-14-14z" />
+        <path d="M386 228h118l14 14v70H400l-14-14z" />
+      </g>
+      <g className="figure-label" fill="#fff">
+        <text x="402" y="133">Upgrade</text>
+        <text x="402" y="157">authority</text>
+        <text x="402" y="265">Mint</text>
+        <text x="402" y="289">authority</text>
+        <text x="0" y="268">Khoá bị lộ</text>
+      </g>
+      <text className="figure-label" fill="#0b0b0d" transform="translate(297 262) rotate(-90)">Guard</text>
+    </svg>
   );
 }
 
-function LiveCard({ live, reason }: { live: LiveAuthority; reason: LiveReason | null }) {
+const TOOLS = [
+  { name: "Migration Console", body: "Tạo Guard, chuyển quyền vào Guard và phục hồi sau sự cố, ngay trên trình duyệt.", href: "/guard/new", link: "Mở Console" },
+  { name: "Guard Watcher", body: "Theo dõi Guard và báo qua Telegram hoặc Discord khi có đề xuất lạ, để guardian kịp chặn.", href: `${REPO}/tree/main/watcher`, link: "Xem code Watcher" },
+  { name: "Scanner", body: "Quét program trên Solana để biết khoá nào đang giữ quyền nào. Đang hoàn thiện.", href: "/lookup", link: "Tra một program" },
+  { name: "MCP gateway", body: "Cho AI agent hỏi rủi ro của một program trước khi tương tác. Bản thử, chạy trên máy của bạn.", href: `${REPO}/tree/main/mcp`, link: "Xem code MCP" },
+];
+
+export default function LandingPage() {
   return (
-    <section className="card">
-      <h2>Trên chain (đọc trực tiếp)</h2>
-      {reason && <p className="meta">{REASON_TEXT[reason]}</p>}
-      <dl>
-        {live.kind === "not_found" && (
-          <>
-            <dt>Kết quả</dt>
-            <dd>Không có account ở địa chỉ này.</dd>
-          </>
-        )}
-        {live.kind === "program_upgradeable" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Program nâng cấp được (loader v3)</dd>
-            <dt>Upgrade authority</dt>
-            <dd>{live.upgradeAuthority ? <code>{live.upgradeAuthority}</code> : "Không ai (đã khoá vĩnh viễn)"}</dd>
-            <dt>Nâng cấp lần cuối ở slot</dt>
-            <dd>{live.lastDeploySlot.toString()}</dd>
-          </>
-        )}
-        {live.kind === "program_upgradeable_missing_data" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Program loader v3 nhưng không đọc được ProgramData</dd>
-          </>
-        )}
-        {live.kind === "program_immutable" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Program không nâng cấp được (loader cũ)</dd>
-          </>
-        )}
-        {live.kind === "mint" && (
-          <>
-            <dt>Loại</dt>
-            <dd>Mint {live.tokenProgram.startsWith("Tokenz") ? "Token-2022" : "SPL Token"}</dd>
-            <dt>Mint authority</dt>
-            <dd>{live.mintAuthority ? <code>{live.mintAuthority}</code> : "Không ai"}</dd>
-            <dt>Freeze authority</dt>
-            <dd>{live.freezeAuthority ? <code>{live.freezeAuthority}</code> : "Không ai"}</dd>
-            {live.permanentDelegate && (
-              <>
-                <dt>Permanent delegate</dt>
-                <dd>
-                  <code>{live.permanentDelegate}</code>
-                </dd>
-              </>
-            )}
-          </>
-        )}
-        {live.kind === "other" && (
-          <>
-            <dt>Loại</dt>
-            <dd>
-              Account thường, chủ sở hữu <code>{live.owner}</code>
-            </dd>
-          </>
-        )}
-      </dl>
-    </section>
-  );
-}
-
-export default function LookupPage() {
-  const meter = useMemo(() => new CreditMeter({ name: "lookup", budget: DEFAULT_BUDGET }), []);
-  const rpc = useMemo(() => createCountedRpc(LOOKUP_RPC_URL, meter), [meter]);
-  const [snapshot, setSnapshot] = useState<SnapshotResult | null>(null);
-  const [query, setQuery] = useState("");
-  const [result, setResult] = useState<LookupResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [usage, setUsage] = useState<Usage | null>(null);
-
-  useEffect(() => {
-    loadSnapshot().then(setSnapshot);
-    setUsage(meter.usage());
-  }, [meter]);
-
-  async function run(value: string) {
-    if (!snapshot) return;
-    setBusy(true);
-    setError(null);
-    try {
-      setResult(await lookup(value, snapshot, rpc));
-    } catch (e) {
-      setResult(null);
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setUsage(meter.usage());
-      setBusy(false);
-    }
-  }
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    void run(query);
-  }
-
-  const at = snapshot?.status === "ready" ? capturedAt(snapshot.data) : null;
-
-  return (
-    <>
-      <h1 className="hero">Ai đang giữ quyền nâng cấp program của bạn?</h1>
-      <p className="lede">Nhập địa chỉ program, mint, hoặc tên dự án để xem khoá nào kiểm soát nó và rủi ro lượng tử của khoá đó.</p>
-      <form className="search" onSubmit={onSubmit}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Ví dụ: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 hoặc Raydium"
-          aria-label="Địa chỉ hoặc tên dự án"
-        />
-        <button type="submit" disabled={busy || !snapshot || !query.trim()}>
-          {busy ? "Đang tra…" : "Tra cứu"}
-        </button>
-      </form>
-      <p className="meta">
-        {snapshot === null && "Đang tải dữ liệu Scanner…"}
-        {snapshot?.status === "ready" &&
-          `Dữ liệu Scanner: ${Object.keys(snapshot.data.programs).length} program, chụp ${at ? at.toLocaleString("vi-VN") : "không rõ thời điểm"}${snapshot.data.snapshot.slot ? `, slot ${snapshot.data.snapshot.slot}` : ""}.`}
-        {snapshot?.status === "missing_snapshot" && "Chưa có dữ liệu Scanner: chỉ đọc trực tiếp từ chain."}
-        {snapshot?.status === "invalid_snapshot" && "File dữ liệu Scanner bị lỗi: chỉ đọc trực tiếp từ chain."}
-      </p>
-
-      {error && <div className="notice notice-error">{error}</div>}
-
-      {result?.kind === "address" && (
-        <>
-          {result.authorityChanged && (
-            <div className="notice notice-warn">Upgrade authority trên chain khác với dữ liệu Scanner: quyền đã đổi sau lần quét.</div>
-          )}
-          {result.scanner && <ScannerCard record={result.scanner} />}
-          {result.live && <LiveCard live={result.live} reason={result.liveReason} />}
-        </>
-      )}
-
-      {result?.kind === "project" && (
-        <section className="card">
-          <h2>Kết quả theo tên dự án “{result.query}”</h2>
-          {result.matches.length === 0 ? (
-            <p className="meta">Không có dự án nào khớp trong dữ liệu Scanner.</p>
-          ) : (
-            <ul className="matches">
-              {result.matches.map(({ programId, record }) => (
-                <li key={programId}>
-                  <button
-                    className="link"
-                    type="button"
-                    onClick={() => {
-                      setQuery(programId);
-                      void run(programId);
-                    }}
-                  >
-                    {record.evidence.project} · <code>{programId}</code>
-                  </button>
-                  <Tier tier={record.assessment_status === "revoked" ? "Thấp" : record.tier} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {!result && !error && (
-        <div className="paths">
-          <Link href="/drill">
-            <strong>Xem một vụ tấn công bị chặn</strong>
-            <span>Diễn tập trên devnet: khoá bị lộ, guardian Falcon-512 khoá lại, rồi đổi khoá mới.</span>
-          </Link>
-          <Link href="/guard/new">
-            <strong>Tạo Authority Guard</strong>
-            <span>Đặt time lock và nhóm guardian đứng trước upgrade authority hoặc mint authority.</span>
-          </Link>
+    <div className="landing">
+      <section className="intro">
+        <div>
+          <h1>Lộ khoá, không mất program.</h1>
+          <p className="lede">
+            Authority Guard đứng trước upgrade authority và mint authority của bạn trên Solana. Lệnh đổi quyền phải chờ, và
+            guardian giữ khoá hậu lượng tử Falcon-512 có thể chặn nó.
+          </p>
+          <div className="cta">
+            <Link className="button" href="/drill">
+              Chạy thử trên devnet
+            </Link>
+            <a className="button button-white" href={REPO} target="_blank" rel="noreferrer">
+              Đọc code
+            </a>
+          </div>
+          <p className="meta">Đang chạy trên devnet, chưa audit.</p>
         </div>
-      )}
+        <GuardFigure />
+      </section>
 
-      {usage && (
-        <footer className="usage">
-          RPC tra cứu: {LOOKUP_RPC_URL} · đã dùng {usage.used}/{usage.limit} credit tháng {usage.month} (dừng ở 80% của {usage.budget}).
-        </footer>
-      )}
-    </>
+      <section id="van-de">
+        <h2>Ai có khoá, người đó có program</h2>
+        <p className="lede">
+          Upgrade authority thay được toàn bộ code của program. Mint authority in thêm được token. Nếu quyền nằm ở một ví đơn,
+          một chữ ký là đủ.
+        </p>
+        <div className="versus">
+          <div>
+            <h3>Ví đơn bị lộ khoá</h3>
+            <ul>
+              <li>Kẻ tấn công ký một giao dịch và nắm quyền ngay.</li>
+              <li>Không có thời gian để phát hiện hay phản ứng.</li>
+              <li>Khoá Ed25519 của ví không chống được máy tính lượng tử đủ mạnh.</li>
+            </ul>
+          </div>
+          <div className="versus-guard">
+            <h3>Có Authority Guard</h3>
+            <ul>
+              <li>Lệnh của khoá bị lộ phải chờ, tối thiểu 24 giờ ở bản production.</li>
+              <li>Một guardian là đủ để bật lockdown và chặn lệnh đó.</li>
+              <li>Guardian ký bằng Falcon-512, loại chữ ký được thiết kế để chống máy tính lượng tử.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="ban-ghi">
+        <h2>Một vụ tấn công, 93 giây trên devnet</h2>
+        <p className="lede">
+          Bản ghi lần diễn tập ngày 30/12/2026 bằng ví Phantom. Time lock ở bản devnet là 60 giây, guardian dùng khoá demo.
+        </p>
+        <Replay />
+      </section>
+
+      <section id="cach-hoat-dong">
+        <h2>Từ ví đơn sang Guard</h2>
+        <ol className="steps">
+          <li>
+            <h3>Chọn guardian</h3>
+            <p>Tối đa 5 người giữ khoá riêng, dùng khoá Falcon-512 hoặc ví thường. Bạn đặt số phiếu và thời gian chờ.</p>
+          </li>
+          <li>
+            <h3>Chuyển quyền vào Guard</h3>
+            <p>Chuyển từ ví, hoặc tạo đề xuất từ vault Squads bạn đang dùng. Guard kiểm lại quyền ngay sau khi nhận.</p>
+          </li>
+          <li>
+            <h3>Nâng cấp như thường</h3>
+            <p>Operator đề xuất, chờ hết time lock rồi thực thi. Cần vá gấp thì mọi guardian cùng duyệt để chạy ngay.</p>
+          </li>
+          <li>
+            <h3>Chặn và phục hồi</h3>
+            <p>Có lệnh lạ, một guardian bật lockdown. Đủ phiếu guardian thì mở lại Guard với operator mới.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="chi-phi" className="cost">
+        <div>
+          <h2>Chữ ký hậu lượng tử, phí như giao dịch thường</h2>
+          <p className="lede">
+            Falcon-512 được kiểm ngay trên chain. Mỗi lệnh của guardian vẫn gọn trong một giao dịch, dưới 14% giới hạn compute.
+          </p>
+          <a href={`${REPO}/blob/main/specs/authority-guard/cost-report.md`} target="_blank" rel="noreferrer">
+            Xem cách đo và bảng đầy đủ
+          </a>
+        </div>
+        <table>
+          <caption>Một lệnh của guardian</caption>
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">Ed25519</th>
+              <th scope="col">Falcon-512</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Compute</th>
+              <td>2K–9K CU</td>
+              <td>169K–189K CU</td>
+            </tr>
+            <tr>
+              <th scope="row">Cỡ giao dịch</th>
+              <td>211–343 byte</td>
+              <td>1.069–1.202 byte</td>
+            </tr>
+            <tr>
+              <th scope="row">Phí cơ bản</th>
+              <td>0,000005 SOL</td>
+              <td>0,000005 SOL</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="cong-cu">
+        <h2>Các công cụ quanh Guard</h2>
+        <ul className="tools">
+          {TOOLS.map((tool) => (
+            <li key={tool.name}>
+              <h3>{tool.name}</h3>
+              <p>{tool.body}</p>
+              {tool.href.startsWith("/") ? (
+                <Link href={tool.href}>{tool.link}</Link>
+              ) : (
+                <a href={tool.href} target="_blank" rel="noreferrer">
+                  {tool.link}
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="gioi-han">
+        <h2>Những gì Guard chưa làm được</h2>
+        <dl className="limits">
+          <div>
+            <dt>Chưa audit</dt>
+            <dd>Guard mới chạy trên devnet. Đừng đưa quyền thật vào.</dd>
+          </div>
+          <div>
+            <dt>Guardian phải đáng tin</dt>
+            <dd>Đủ số phiếu thì nhóm guardian chuyển được quyền đi. Hãy chọn những người độc lập với nhau.</dd>
+          </div>
+          <div>
+            <dt>Dựa vào Vector</dt>
+            <dd>Việc kiểm chữ ký Falcon dùng program của Blueshift, và họ nâng cấp được program đó.</dd>
+          </div>
+        </dl>
+        <p>
+          <a href={`${REPO}/blob/main/specs/authority-guard/security-review.md`} target="_blank" rel="noreferrer">
+            Đọc bản soát bảo mật của nhóm
+          </a>
+        </p>
+      </section>
+
+      <section className="closing">
+        <h2>Thử tấn công một Guard</h2>
+        <p>Bạn đóng vai kẻ tấn công, rồi đóng vai guardian. Cần một ví Solana ở devnet và ít SOL devnet.</p>
+        <Link className="button button-white" href="/drill">
+          Bắt đầu diễn tập
+        </Link>
+      </section>
+
+      <footer className="foot">
+        <a href={REPO} target="_blank" rel="noreferrer">
+          GitHub
+        </a>
+        <a href={`https://explorer.solana.com/address/${PROGRAM}?cluster=devnet`} target="_blank" rel="noreferrer">
+          Program trên devnet
+        </a>
+        <a href={`${REPO}/blob/main/specs/authority-guard/recovery.md`} target="_blank" rel="noreferrer">
+          Quy trình phục hồi
+        </a>
+      </footer>
+    </div>
   );
 }

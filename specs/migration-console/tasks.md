@@ -50,3 +50,6 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
   (vải dệt là SVG tự vẽ trong `public/`, không dùng hình hay logo của bên khác); trang diễn tập thành một sân khấu, mỗi bước
   một nút, đồng hồ đếm ngược lớn, nhật ký giao dịch có link explorer. Chuyển trang không còn làm mất kết nối ví. Chỉ liệt kê
   ví hỗ trợ mạng đang dùng. `E2E_SHOTS=<thư mục> npm run e2e -- drill.spec.ts` chụp từng cảnh.
+- [x] C15 Trang giới thiệu dự án ở `/` (30/12/2026), trang tra cứu chuyển sang `/lookup/`. Bố cục theo các đội thắng hackathon của
+  Colosseum: một câu nói sản phẩm, vấn đề, bản ghi chạy thật, cách hoạt động, chi phí, công cụ, giới hạn, mời dùng thử. Bản ghi
+  dùng 5 giao dịch devnet thật, mỗi bước có link explorer. Test: `e2e/landing.spec.ts`.
