@@ -267,6 +267,7 @@ export default function DrillPage() {
       <h1>Drill: the operator key leaks</h1>
 
       <section className={`stage stage-${scene.tone}`}>
+        <i key={step} className="wipe" aria-hidden="true" />
         <div className="stage-main" aria-live="polite">
           <ol className="progress" aria-label={`Step ${Math.min(step + 1, 8)} of 8`}>
             {Array.from({ length: 8 }, (_, i) => (

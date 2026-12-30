@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Logo } from "./logo";
 import { WalletBar, WalletProvider } from "./wallet";
 
 const PAGES = [
@@ -24,8 +25,9 @@ const SECTIONS = [
 /** Trang giới thiệu có menu riêng; ví chỉ xuất hiện trong Console. */
 function LandingHeader() {
   return (
-    <header className="top">
+    <header className="top top-landing">
       <Link href="/" className="brand">
+        <Logo />
         Authority Guard
       </Link>
       <nav aria-label="Page sections">
@@ -52,6 +54,7 @@ export function Shell({ children }: { children: ReactNode }) {
       ) : (
         <header className="top">
           <Link href="/" className="brand">
+            <Logo />
             Migration Console
           </Link>
           <nav aria-label="Pages">

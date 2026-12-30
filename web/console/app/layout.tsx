@@ -5,7 +5,7 @@ import "./globals.css";
 import { Shell } from "./providers";
 
 const body = Inter({ subsets: ["latin"], variable: "--font-body" });
-const display = Saira({ subsets: ["latin"], weight: ["700", "800"], variable: "--font-display" });
+const display = Saira({ subsets: ["latin"], axes: ["wdth"], variable: "--font-display" });
 
 export const metadata: Metadata = {
   title: "Migration Console · Quantum Exposure",

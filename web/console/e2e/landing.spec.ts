@@ -30,3 +30,21 @@ test("trang giới thiệu không tràn ngang trên điện thoại", async ({ p
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test("trang giới thiệu: phát bản ghi tự chuyển bước, và dừng được hình động", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play recording" }).click();
+  await expect(page.getByRole("button", { name: "Protect", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Attack", exact: true })).toHaveAttribute("aria-pressed", "true", { timeout: 6_000 });
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+
+  const frame = () => page.locator("canvas").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  const moving = await frame();
+  await expect.poll(frame).not.toBe(moving);
+  await page.getByRole("button", { name: "Pause animation" }).click();
+  await page.waitForTimeout(200);
+  const paused = await frame();
+  await page.waitForTimeout(500);
+  expect(await frame()).toBe(paused);
+});

@@ -55,3 +55,6 @@ Riêng C1 đến C3 làm được ngay, không phụ thuộc program.
   dùng 5 giao dịch devnet thật, mỗi bước có link explorer. Trang viết bằng tiếng Anh. Test: `e2e/landing.spec.ts`.
 - [x] C16 Toàn bộ chữ trên Console bằng tiếng Anh (30/12/2026). Hạng rủi ro trong dữ liệu Scanner vẫn là `Đỏ`, `Vàng`, `Thấp` theo
   `docs/data-contract.md`; Console hiển thị High, Medium, Low.
+- [x] C17 Logo và hiệu ứng (30/12/2026): logo chữ A (`app/logo.tsx`, `app/icon.svg`); hình động canvas ở đầu trang giới thiệu
+  (`app/assault.tsx`, dừng được, tĩnh khi hệ điều hành bật giảm chuyển động, nghỉ khi cuộn khuất); lưỡi cắt quét khi đổi cảnh ở
+  bản ghi và trang diễn tập; nút phát bản ghi. Tự viết, không thêm thư viện.

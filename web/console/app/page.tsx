@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Assault } from "./assault";
 import { Replay } from "./replay";
 
 const REPO = "https://github.com/DauTayNgotNgao/Hackathon_Solana_2026";
@@ -10,31 +11,6 @@ export const metadata: Metadata = {
   description:
     "Authority Guard puts a time lock and post-quantum Falcon-512 guardians in front of upgrade and mint authorities on Solana.",
 };
-
-/** Lệnh của kẻ tấn công (đỏ) dừng ở bức tường Guard (trắng); quyền nằm phía sau. */
-function GuardFigure() {
-  return (
-    <svg className="figure" viewBox="0 0 520 440" role="img" aria-label="An order from a leaked key stops at the Guard and never reaches the upgrade authority or the mint authority.">
-      <path fill="#e01936" d="M0 330 262 196v40L0 352z" />
-      <path fill="#8e0d22" d="M0 372 262 250v14L0 384z" />
-      <path fill="#fff" d="M262 40l56-28h36v360l-56 56h-36z" />
-      <path fill="#c4c8cf" d="M318 12h36v360l-36 36z" />
-      <path fill="#e01936" d="M262 196l14-8v52l-14 7z" />
-      <g fill="#17181b" stroke="#70747d">
-        <path d="M386 96h118l14 14v70H400l-14-14z" />
-        <path d="M386 228h118l14 14v70H400l-14-14z" />
-      </g>
-      <g className="figure-label" fill="#fff">
-        <text x="402" y="133">Upgrade</text>
-        <text x="402" y="157">authority</text>
-        <text x="402" y="265">Mint</text>
-        <text x="402" y="289">authority</text>
-        <text x="0" y="268">Leaked key</text>
-      </g>
-      <text className="figure-label" fill="#0b0b0d" transform="translate(297 262) rotate(-90)">Guard</text>
-    </svg>
-  );
-}
 
 const TOOLS = [
   { name: "Migration Console", body: "Create a Guard, move authorities into it and recover from an incident, all in the browser.", href: "/guard/new", link: "Open the Console" },
@@ -47,8 +23,10 @@ export default function LandingPage() {
   return (
     <div className="landing">
       <section className="intro">
-        <div>
-          <h1>Lose a key. Keep your program.</h1>
+        <div className="intro-text">
+          <h1>
+            <span>Lose a key.</span> <span>Keep your program.</span>
+          </h1>
           <p className="lede">
             Authority Guard stands in front of your upgrade and mint authorities on Solana. Orders have to wait, and guardians with post-quantum Falcon-512 keys can stop them.
           </p>
@@ -62,7 +40,7 @@ export default function LandingPage() {
           </div>
           <p className="meta">Running on devnet. Not audited yet.</p>
         </div>
-        <GuardFigure />
+        <Assault />
       </section>
 
       <section id="problem">
