@@ -45,7 +45,7 @@ class DbCase(unittest.TestCase):
         paths.start()
         self.addCleanup(paths.stop)
         self.con = connect()
-        self.addCleanup(self.con.close)
+        self.addCleanup(lambda: self.con.close())  # đóng kết nối hiện tại (Windows khoá file đang mở)
         self.con.execute("""create table if not exists program_labels (program_id varchar primary key, project varchar,
             prob double, confidence varchar, source varchar, evidence varchar, fork_of varchar)""")
 
