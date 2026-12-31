@@ -35,5 +35,5 @@ Proposal: https://claude.ai/artifact/8JCVNtMaHAuKnCt45kXxDa
 3. Báo lại: đã đổi gì, đã chạy lệnh gì, kết quả, số credit đã dùng.
 
 ## Nguyên tắc chấm điểm
-- Risk = V · k_pq · k_active. Không dùng ML để chấm rủi ro.
+- Mỗi quyền có hai kết quả riêng, không nhân thành một điểm: khoá khó chiếm đến đâu (số chữ ký Ed25519, thời gian chờ, người ký hậu lượng tử) và chiếm được thì bao nhiêu tiền (v_direct đo bằng RPC trong vault do PDA của chính program ký). Chỉ có TVL dự án thì không xếp Đỏ. Xem `specs/scanner/spec.md`. Không dùng ML để chấm rủi ro.
 - ML chỉ gán program → dự án. Bằng chứng mạnh (Adapters, domain chính thức, verified build) là luật, không phải feature.

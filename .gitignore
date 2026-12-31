@@ -24,6 +24,16 @@ local/data/*
 !local/data/osec_dropped.csv
 !local/data/key_scores.csv
 !local/data/metrics_ablation.json
+!local/data/protocol_exposure.csv
+!local/data/protocol_exposure.json
+!local/data/program_risk.json
+!local/data/protocols_list.csv
+!local/data/validation.csv
+!local/data/validation.json
+!local/data/vault_crosscheck.csv
+!local/data/cases/
+local/data/cases/*
+!local/data/cases/*.html
 .env
 .env.*
 !.env.example

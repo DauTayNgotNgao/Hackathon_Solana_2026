@@ -13,5 +13,5 @@ Mỗi phần có một thư mục, gồm ba file theo kiểu spec-driven develop
 | `authority-guard/` | Program giữ quyền, time lock, guardian Falcon, đường nhanh |
 | `migration-console/` | Web tra rủi ro và chuyển quyền vào Guard |
 | `guard-watcher/` | Bot theo dõi Guard và báo động |
-| `scanner/` | (chưa có) |
+| [scanner/](scanner/spec.md) | Rủi ro lượng tử theo số khoá Ed25519 và tài sản thật · [Thiết kế](scanner/plan.md) · [Tiến độ](scanner/tasks.md) |
 | `mcp/` | (chưa có) |
