@@ -32,6 +32,7 @@ Authority PDA giữ quyền suốt quá trình, nên program và mint không đ�
 | Lộ khoá operator | Luồng trên. Unlock phải kèm operator mới khác khoá cũ (6023 nếu không). |
 | Mất khoá operator, không lộ | Như trên: lockdown rồi Unlock với operator mới. |
 | Lộ một khoá guardian, threshold từ 2 | Kẻ tấn công lockdown được (gây gián đoạn) nhưng không đủ phiếu để chuyển quyền. Các guardian còn lại bỏ khoá đó bằng `UpdateConfig`, nếu họ vẫn đủ threshold. |
+| Guard không còn đáng tin (ví dụ lỗi trong program) | Lockdown, rồi đủ threshold guardian chuyển hẳn quyền sang khoá mới: `falcon-guardian move-program`, `move-mint`, rồi `execute`. Sau đó không còn time lock. |
 | Lộ từ threshold khoá guardian trở lên | Mất quyền sau `guardian_delay`. Rủi ro G10, chấp nhận. |
 | Mất nhiều khoá guardian, không còn đủ threshold | Đang Normal: operator đổi guardian được bằng `UpdateConfig` sau time lock. Đang lockdown: không thoát được. |
 
@@ -42,6 +43,7 @@ Authority PDA giữ quyền suốt quá trình, nên program và mint không đ�
 | LiteSVM, `.so` thật của Guard (bản devnet), Vector 2.0, verifier Falcon | Trọn vòng với guardian Falcon, tới khi khoá cũ bị từ chối (`web/console/test/drill.e2e.test.ts`, AC10) |
 | Local validator, qua trình duyệt | Trọn vòng với guardian Falcon (`/drill/`), và với 2 guardian Ed25519, threshold 2 (`/recover/`) |
 | Local validator, qua CLI `falcon-guardian` | 2 guardian Falcon khác nhau, threshold 2: cancel, lockdown, Unlock, approve, thực thi |
+| Local validator, qua CLI `falcon-guardian` (30/12/2026) | 2 guardian Falcon chuyển hẳn mint authority khỏi Guard đang lockdown; file khoá có mật khẩu |
 | Devnet | Trọn vòng ngày 29/12/2026, 2 guardian Falcon khác nhau (không phải khoá demo), threshold 2. Xem mục dưới. |
 
 ## Diễn tập trên devnet (29/12/2026)

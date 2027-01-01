@@ -30,6 +30,10 @@ const MINT_LEN: usize = 82;
 const ACCOUNT_TYPE_OFFSET: usize = 165;
 const ACCOUNT_TYPE_MINT: u8 = 1;
 const EXTENSION_PERMANENT_DELEGATE: u16 = 12;
+// 8 byte đầu của SHA-256("spl_token_metadata_interface:update_the_authority") và
+// SHA-256("spl_token_group_interface:update_authority"). Token-2022 nhận hai lệnh này ngay trên account mint.
+const UPDATE_METADATA_AUTHORITY: [u8; 8] = [215, 228, 166, 228, 84, 100, 86, 123];
+const UPDATE_GROUP_AUTHORITY: [u8; 8] = [161, 105, 88, 1, 237, 221, 216, 203];
 
 /// Account mà Guard cần để thực hiện một hành động: Authority PDA và các account client truyền thêm.
 pub struct ExecAccounts<'a, 'info> {
@@ -68,8 +72,11 @@ fn tag(data: &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(data.get(..4)?.try_into().ok()?))
 }
 
+/// Nơi gọi phải kiểm độ dài trước.
 fn key_at(data: &[u8], at: usize) -> Pubkey {
-    Pubkey::new_from_array(data[at..at + 32].try_into().unwrap())
+    let mut key = [0; 32];
+    key.copy_from_slice(&data[at..at + 32]);
+    Pubkey::new_from_array(key)
 }
 
 /// Option<Pubkey> kiểu bincode: 1 byte tag rồi 32 byte.
@@ -129,10 +136,19 @@ fn require_token_program(token_program: &Pubkey) -> Result<()> {
     Ok(())
 }
 
-/// Mã `AuthorityType` của SPL Token/Token-2022, và với quyền nằm trong extension: loại extension cùng vị trí
-/// 32 byte authority trong phần dữ liệu của extension (OptionalNonZeroPubkey: toàn số 0 là không có).
-fn token_authority_spec(kind: TokenAuthority) -> (u8, Option<(u16, usize)>) {
-    match kind {
+/// Lệnh đổi authority: `SetAuthority` với mã `AuthorityType`, hoặc lệnh riêng của chuẩn metadata/group.
+enum SetBy {
+    SetAuthority(u8),
+    Interface([u8; 8]),
+}
+
+/// Cách đổi quyền, và với quyền nằm trong extension: loại extension cùng vị trí 32 byte authority trong phần
+/// dữ liệu của extension (OptionalNonZeroPubkey: toàn số 0 là không có).
+fn token_authority_spec(kind: TokenAuthority) -> (SetBy, Option<(u16, usize)>) {
+    let (code, extension) = match kind {
+        TokenAuthority::TokenMetadata => return (SetBy::Interface(UPDATE_METADATA_AUTHORITY), Some((19, 0))),
+        TokenAuthority::TokenGroup => return (SetBy::Interface(UPDATE_GROUP_AUTHORITY), Some((21, 0))),
+        TokenAuthority::PermissionedBurn => (17, Some((28, 0))),
         TokenAuthority::MintTokens => (0, None),
         TokenAuthority::FreezeAccount => (1, None),
         TokenAuthority::PermanentDelegate => (8, Some((EXTENSION_PERMANENT_DELEGATE, 0))),
@@ -148,7 +164,8 @@ fn token_authority_spec(kind: TokenAuthority) -> (u8, Option<(u16, usize)>) {
         TokenAuthority::Pause => (16, Some((26, 0))),
         TokenAuthority::ConfidentialTransferMint => (9, Some((4, 0))),
         TokenAuthority::ConfidentialTransferFeeConfig => (11, Some((16, 0))),
-    }
+    };
+    (SetBy::SetAuthority(code), extension)
 }
 
 /// Authority hiện tại của một mint. Kiểm owner là token program hợp lệ và mint đã khởi tạo.
@@ -189,17 +206,13 @@ fn extension_authority(data: &[u8], extension: u16, offset: usize) -> Result<Opt
         }
         let value = data.get(at + 4..at + 4 + len).ok_or(GuardError::InvalidTargetAccount)?;
         if kind == extension {
-            let raw = value.get(offset..offset + 32).ok_or(GuardError::InvalidTargetAccount)?;
-            let key = Pubkey::new_from_array(raw.try_into().unwrap());
+            require!(value.len() >= offset + 32, GuardError::InvalidTargetAccount);
+            let key = key_at(value, offset);
             return Ok((key != Pubkey::default()).then_some(key));
         }
         at += 4 + len;
     }
     err!(GuardError::InvalidTargetAccount)
-}
-
-fn token_authority_code(kind: TokenAuthority) -> u8 {
-    token_authority_spec(kind).0
 }
 
 fn token_set_authority_ix(
@@ -209,13 +222,17 @@ fn token_set_authority_ix(
     kind: TokenAuthority,
     new_authority: Option<Pubkey>,
 ) -> Instruction {
-    let mut data = vec![TOKEN_SET_AUTHORITY, token_authority_code(kind)];
-    match new_authority {
-        Some(key) => {
-            data.push(1);
-            data.extend_from_slice(key.as_ref());
+    let mut data;
+    match token_authority_spec(kind).0 {
+        SetBy::SetAuthority(code) => {
+            data = vec![TOKEN_SET_AUTHORITY, code, new_authority.is_some() as u8];
+            data.extend(new_authority.iter().flat_map(|key| key.to_bytes()));
         }
-        None => data.push(0),
+        // Chuẩn metadata/group: 32 byte số 0 nghĩa là bỏ quyền.
+        SetBy::Interface(tag) => {
+            data = tag.to_vec();
+            data.extend_from_slice(new_authority.unwrap_or_default().as_ref());
+        }
     }
     Instruction {
         program_id: *token_program,

@@ -61,7 +61,7 @@ Guard chỉ nhận lệnh từ operator (chậm, có thể bị huỷ) hoặc gu
 | --- | --- | --- | --- |
 | `init_guard` | Người tạo | Có từ 1 đến 5 guardian; threshold hợp lệ; delay nằm trong giới hạn | Tạo Guard và authority PDA |
 | `adopt_program` | Upgrade authority hiện tại | Program đúng loại upgradeable | Authority PDA thành upgrade authority (dùng `SetAuthorityChecked`) |
-| `adopt_mint` | Authority hiện tại của mint | Đúng token program; với quyền trong extension: mint Token-2022 có extension đó | Authority PDA nhận quyền (MintTokens / FreezeAccount, và với Token-2022: PermanentDelegate, CloseMint, TransferFeeConfig, WithheldWithdraw, InterestRate, TransferHookProgramId, MetadataPointer, GroupPointer, GroupMemberPointer, ScaledUiAmount, Pause, ConfidentialTransferMint, ConfidentialTransferFeeConfig) |
+| `adopt_mint` | Authority hiện tại của mint | Đúng token program; với quyền trong extension: mint Token-2022 có extension đó | Authority PDA nhận quyền (MintTokens / FreezeAccount, và với Token-2022: PermanentDelegate, CloseMint, TransferFeeConfig, WithheldWithdraw, InterestRate, TransferHookProgramId, MetadataPointer, GroupPointer, GroupMemberPointer, ScaledUiAmount, Pause, ConfidentialTransferMint, ConfidentialTransferFeeConfig, PermissionedBurn, TokenMetadata, TokenGroup; hai quyền cuối chỉ khi metadata/group nằm ngay trong mint) |
 | `propose` | Operator (Normal) hoặc guardian (Lockdown) | Hành động thuộc danh sách cho phép | Tạo Proposal, `eta = now + delay` |
 | `approve` | Guardian | Proposal đang chờ; chưa duyệt trước đó | Thêm phiếu |
 | `cancel` | Guardian bất kỳ với đề xuất của operator; guardian chỉ huỷ đề xuất guardian do chính mình tạo; operator chỉ huỷ được đề xuất của mình khi ở Normal | Proposal đang chờ | Proposal bị huỷ |
@@ -81,13 +81,14 @@ Nếu khoá guardian bị trộm kiểu thông thường, kẻ trộm chỉ làm
 - `UpgradeProgram { program, buffer, spill }`
 - `SetProgramAuthority { program, new_authority }`: chuyển quyền ra khỏi Guard (ví dụ khi Solana đã hỗ trợ Falcon gốc)
 - `SetTokenAuthority { mint, authority_type, new_authority }`
-- `UpdateConfig { operator?, guardians?, threshold?, operator_delay?, guardian_delay? }`
+- `UpdateConfig { operator?, guardians?, threshold?, operator_delay?, guardian_delay?, fast_track_threshold? }`
 
 ### 5.4 Giới hạn tham số
 
 - `operator_delay`: từ 24 giờ đến 30 ngày. Mặc định 48 giờ. Với devnet và test cho phép tối thiểu 60 giây, bật bằng feature flag `devnet`.
 - `guardian_delay`: từ 0 đến 7 ngày. Mặc định 24 giờ.
 - Tối đa 5 guardian; `1 ≤ guardian_threshold ≤ số guardian`.
+- `fast_track_threshold`: 0 (mặc định, mọi guardian) hoặc từ `max(2, guardian_threshold)` đến số guardian.
 
 ### 5.5 Đường nhanh (fast track)
 
@@ -96,10 +97,14 @@ Nếu khoá guardian bị trộm kiểu thông thường, kẻ trộm chỉ làm
 1. Guard đang ở Normal.
 2. Guard có **từ 2 guardian trở lên**.
 3. Đề xuất do operator tạo (`by_guardian = false`).
-4. **Toàn bộ** guardian đã `approve` (số bit trong `approvals` bằng `guardian_count`).
+4. Đủ phiếu `approve`: **toàn bộ** guardian; riêng `UpgradeProgram` thì `fast_track_threshold` phiếu là đủ nếu Guard
+   đặt giá trị này khác 0.
 
 Lý do an toàn: thời gian chờ chỉ để chống trường hợp khoá Ed25519 bị phá. Khi mọi khoá Falcon đã cùng ký,
 kẻ tấn công phải chiếm được hết các khoá Falcon thì mới đi đường nhanh được.
+Ngưỡng thấp hơn (thêm ngày 30/12/2026, lý do và đánh đổi ở `fast-track-threshold.md`) để vá được khi vắng một guardian.
+Chỉ nâng cấp được dùng, vì sau đó upgrade authority vẫn trong Guard. Cái giá: ai có khoá operator và đủ số khoá guardian
+đó thì cài được code xấu ngay.
 Khi thực thi theo đường này, Proposal ghi `fast_track = true` để Scanner và Guard Watcher hiển thị.
 
 Khuyến nghị (spec không kiểm tra được): mỗi guardian do một người khác nhau giữ, khoá cất ở chỗ khác nhau.
@@ -130,6 +135,13 @@ Mỗi tiêu chí là một test bắt buộc.
 16. Mọi quyền của mint Token-2022 có `SetAuthority` (đóng mint, phí, lãi suất, transfer hook, metadata/group pointer,
     scaled UI, pause, confidential transfer) chuyển được vào Guard và ra khỏi Guard qua đề xuất; mint thiếu extension
     hoặc là SPL Token thì bị từ chối (G7). Metadata, group và permissioned burn chưa hỗ trợ.
+17. Ba guardian, `fast_track_threshold` = 2: `UpgradeProgram` có 2 phiếu thực thi được trước `eta`, ghi `fast_track = true`;
+    có 1 phiếu thì bị từ chối.
+18. Cùng Guard đó, `SetProgramAuthority`, `SetTokenAuthority`, `UpdateConfig` có 2 phiếu bị từ chối trước `eta`, đủ 3 thì được.
+19. `fast_track_threshold` = 0 giữ nguyên AC12 và AC13.
+20. Giá trị ngoài giới hạn ở mục 5.4 bị từ chối (6024), kể cả khi thành sai do đổi danh sách guardian hoặc threshold.
+21. Hạ ngưỡng không có hiệu lực trước `eta` nếu thiếu dù một phiếu; đổi ngưỡng làm mọi đề xuất cũ mất hiệu lực.
+22. Đủ phiếu nhưng một guardian đã huỷ hoặc lockdown trước khi `execute` thì bản vá không chạy.
 
 Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đảm nhiệm (xem `specs/guard-watcher/`).
 

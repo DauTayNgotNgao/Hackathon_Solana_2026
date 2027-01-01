@@ -96,6 +96,8 @@ export type InitGuardInstructionData = {
   guardianThreshold: number;
   operatorDelay: bigint;
   guardianDelay: bigint;
+  /** 0 = đường nhanh cần mọi guardian. */
+  fastTrackThreshold: number;
 };
 
 export type InitGuardInstructionDataArgs = {
@@ -105,6 +107,8 @@ export type InitGuardInstructionDataArgs = {
   guardianThreshold: number;
   operatorDelay: number | bigint;
   guardianDelay: number | bigint;
+  /** 0 = đường nhanh cần mọi guardian. */
+  fastTrackThreshold: number;
 };
 
 export function getInitGuardInstructionDataEncoder(): Encoder<InitGuardInstructionDataArgs> {
@@ -117,6 +121,7 @@ export function getInitGuardInstructionDataEncoder(): Encoder<InitGuardInstructi
       ["guardianThreshold", getU8Encoder()],
       ["operatorDelay", getI64Encoder()],
       ["guardianDelay", getI64Encoder()],
+      ["fastTrackThreshold", getU8Encoder()],
     ]),
     (value) => ({ ...value, discriminator: INIT_GUARD_DISCRIMINATOR }),
   );
@@ -131,6 +136,7 @@ export function getInitGuardInstructionDataDecoder(): Decoder<InitGuardInstructi
     ["guardianThreshold", getU8Decoder()],
     ["operatorDelay", getI64Decoder()],
     ["guardianDelay", getI64Decoder()],
+    ["fastTrackThreshold", getU8Decoder()],
   ]);
 }
 
@@ -159,6 +165,7 @@ export type InitGuardAsyncInput<
   guardianThreshold: InitGuardInstructionDataArgs["guardianThreshold"];
   operatorDelay: InitGuardInstructionDataArgs["operatorDelay"];
   guardianDelay: InitGuardInstructionDataArgs["guardianDelay"];
+  fastTrackThreshold: InitGuardInstructionDataArgs["fastTrackThreshold"];
 };
 
 export async function getInitGuardInstructionAsync<
@@ -281,6 +288,7 @@ export type InitGuardInput<
   guardianThreshold: InitGuardInstructionDataArgs["guardianThreshold"];
   operatorDelay: InitGuardInstructionDataArgs["operatorDelay"];
   guardianDelay: InitGuardInstructionDataArgs["guardianDelay"];
+  fastTrackThreshold: InitGuardInstructionDataArgs["fastTrackThreshold"];
 };
 
 export function getInitGuardInstruction<

@@ -11,7 +11,7 @@ import { handleAck, runCycle, runLoop, type WatchJob } from "../src/loop.js";
 import { MeteredRpc, RpcQuota } from "../src/rpc.js";
 import { pollFixture } from "../src/diff.js";
 import { loadExpectations, type ExpectationConfig } from "../src/expectations.js";
-import { indexSeed, validateGuard, validateProposal, type Guard, type Proposal } from "../src/guard-fixture.js";
+import { indexSeed, upgradeVotesMissing, validateGuard, validateProposal, type Guard, type Proposal } from "../src/guard-fixture.js";
 import { dispatch, WatcherStore } from "../src/store.js";
 
 const a = address("11111111111111111111111111111111");
@@ -23,7 +23,7 @@ const sha256 = "a".repeat(64);
 const base: Guard = {
   address: a, creator: b, guard_id: 2n ** 64n - 1n, operator, guardians: [a, b],
   guardian_count: 2, guardian_threshold: 2, operator_delay: 86400n, guardian_delay: 3600n,
-  mode: 0, mode_epoch: 1, proposal_count: 0n, authority_bump: 255, bump: 125,
+  mode: 0, mode_epoch: 1, proposal_count: 0n, authority_bump: 255, bump: 125, fast_track_threshold: 0,
 };
 
 function proposal(index = start, patch: Partial<Proposal> = {}): Proposal {
@@ -183,6 +183,57 @@ it.each([
   expect(sent.every((text) => text.includes(`[${level}] ${event}`))).toBe(true);
 });
 
+it("AC23 E3 turns urgent when an operator upgrade is one vote from the fast track", async () => {
+  const third = operator;
+  guard = { ...guard, guardians: [a, b, third], guardian_count: 3, fast_track_threshold: 2 };
+  expect(await poll()).toEqual(["E9"]);
+  await drain();
+  const upgrade = (index: bigint, patch: Partial<Proposal>) => rows.set(index, proposal(index, patch));
+  const swap = { action: { name: "SetProgramAuthority", params: { program: a, new_authority: b } } };
+  guard.proposal_count = 4n;
+  upgrade(start, {});
+  upgrade(start + 1n, swap); // chỉ UpgradeProgram dùng ngưỡng thấp hơn
+  upgrade(start + 2n, { by_guardian: true, proposer: b, approvals: 2 }); // đề xuất của guardian không có đường nhanh
+  upgrade(start + 3n, { approvals: 1 }); // lần đầu thấy đã có phiếu
+  expect(await poll(null)).toEqual(["E1", "E1", "E2", "E1", "E3"]);
+  const seen = (await drain()).filter((text) => text.includes(" E3 "));
+  expect(seen).toHaveLength(4);
+  expect(seen.every((text) => text.includes("[Khẩn cấp] E3") && text.includes("chỉ còn thiếu 1 phiếu"))).toBe(true);
+
+  upgrade(start, { approvals: 1 });
+  upgrade(start + 1n, { ...swap, approvals: 1 });
+  expect(await poll(null)).toEqual(["E3", "E3"]);
+  let sent = await drain();
+  expect(sent.filter((text) => text.includes("[Khẩn cấp] E3"))).toHaveLength(4);
+  expect(sent.filter((text) => text.includes("[Thông tin] E3") && !text.includes("Đường nhanh"))).toHaveLength(2);
+
+  // Đủ phiếu, khớp khai báo: khai báo chỉ hạ một mức, vẫn báo.
+  upgrade(start, { approvals: 3 });
+  expect(await poll()).toEqual(["E3"]);
+  sent = await drain();
+  expect(sent).toHaveLength(2);
+  expect(sent.every((text) => text.includes("[Cảnh báo] E3") && text.includes("đã đủ phiếu"))).toBe(true);
+  expect(await poll()).toEqual([]);
+});
+
+it("AC23 counts missing upgrade votes like the program", () => {
+  const g: Guard = { ...base, guardians: [a, b, operator], guardian_count: 3, fast_track_threshold: 0 };
+  const missing = (patch: Partial<Proposal>, on: Partial<Guard> = {}, at = 1200n) =>
+    upgradeVotesMissing({ ...g, ...on }, proposal(start, patch), at);
+  expect(missing({ approvals: 5 })).toBe(1); // 0 = mọi guardian
+  expect(missing({ approvals: 5 }, { fast_track_threshold: 2 })).toBe(0);
+  expect(missing({ approvals: 7 }, { fast_track_threshold: 2 })).toBe(0);
+  expect(missing({ approvals: 1 }, { guardians: [a], guardian_count: 1, guardian_threshold: 1 })).toBeNull();
+  expect(missing({ approvals: 1 }, { mode: 1 })).toBeNull();
+  expect(missing({ approvals: 1 }, { mode_epoch: 2 })).toBeNull();
+  expect(missing({ approvals: 1, status: 2 })).toBeNull();
+  expect(missing({ approvals: 1 }, {}, 100000n)).toBeNull(); // tới eta thì ai cũng thực thi được
+  for (const [threshold, fast] of [[1, 1], [3, 2], [2, 4]]) {
+    expect(() => validateGuard({ ...g, guardian_threshold: threshold, fast_track_threshold: fast })).toThrow();
+  }
+  for (const fast of [0, 2, 3]) expect(() => validateGuard({ ...g, fast_track_threshold: fast })).not.toThrow();
+});
+
 it("AC18 E7 E8 E9 track epochs, guardian order and config without synthesizing E4 or E10", async () => {
   guard.proposal_count++;
   rows.set(start, proposal());
@@ -201,6 +252,8 @@ it("AC18 E7 E8 E9 track epochs, guardian order and config without synthesizing E
   guard.guardian_threshold = 1;
   expect(await poll()).toEqual(["E9"]);
   guard.operator_delay++;
+  expect(await poll()).toEqual(["E9"]);
+  guard.fast_track_threshold = 2;
   expect(await poll()).toEqual(["E9"]);
   expect(await poll()).toEqual([]);
 });
@@ -301,12 +354,12 @@ it("AC20 displays VN and UTC, action, proposer, hash comparison and labeled demo
   expect(messages).toHaveLength(2);
   for (const part of ["Quỹ thử nghiệm", "E1", a, operator, "UpgradeProgram", "07:00:00",
     "2026-01-02 00:00:00 UTC", "Hash: Không khớp", "Explorer: https://explorer.solana.com/",
-    "Console (demo)", `/ack ${start} ${a}`]) expect(messages[0]).toContain(part);
+    `/ack ${start} ${a}`]) expect(messages[0]).toContain(part);
   watch.config.console_url = "https://example.invalid/{guard}?proposal={index}";
   watch.hashFor = () => ({ buffer: b, sha256, expectedSha256: sha256 });
   now += 3600;
   const [reminder] = await cycle(watch);
-  expect(reminder).toContain(`Console: https://example.invalid/${a}?proposal=${start}`);
+  expect(reminder).toContain(`Lockdown hoặc phục hồi: https://example.invalid/${a}?proposal=${start}`);
   expect(reminder).toContain("Hash: Khớp");
 });
 
@@ -424,8 +477,9 @@ it("AC4 valid short ack cancels queued reminders but leaves E3", async () => {
     [watch], store, fixtureClock)).toBe("Đã xem");
   rows.set(start, proposal(start, { approvals: 1 }));
   const messages = await cycle(watch);
-  expect(messages).toHaveLength(2);
-  expect(messages.every((text) => text.includes("[Thông tin] E3") && text.startsWith("primary"))).toBe(true);
+  // Guard 2 guardian: phiếu đầu tiên đã còn thiếu một phiếu là nâng cấp ngay, nên E3 khẩn cấp dù đã ack (AC23).
+  expect(messages).toHaveLength(4);
+  expect(messages.every((text) => text.includes("[Khẩn cấp] E3"))).toBe(true);
   now = 99000;
   expect(await cycle(watch)).toEqual([]);
 });

@@ -40,9 +40,13 @@ export default function RecoverPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Watcher gắn link /recover/?guard=<địa chỉ> vào tin báo.
+  // Watcher gắn link /recover/?guard=<địa chỉ> vào tin báo: mở sẵn Guard đó, guardian chỉ còn kết nối ví.
   useEffect(() => {
-    setInput(new URLSearchParams(window.location.search).get("guard") ?? "");
+    const linked = new URLSearchParams(window.location.search).get("guard");
+    if (!linked) return;
+    setInput(linked);
+    void open(linked);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function read(address: Address): Promise<Loaded> {
@@ -67,12 +71,12 @@ export default function RecoverPage() {
     }
   }
 
-  const open = () =>
+  const open = (value: string) =>
     run("Reading the Guard…", async () => {
       setLoaded(null);
       setRecovered(null);
-      if (!isAddress(input.trim())) throw new Error("That is not a valid Guard address.");
-      await read(input.trim() as Address);
+      if (!isAddress(value.trim())) throw new Error("That is not a valid Guard address.");
+      await read(value.trim() as Address);
     });
 
   /** Gửi, chờ xác nhận, rồi đọc lại chain. */
@@ -158,7 +162,7 @@ export default function RecoverPage() {
         <label htmlFor="guard">Guard</label>
         <input id="guard" value={input} onChange={(e) => setInput(e.target.value)} />
         <div className="actions">
-          <button type="button" onClick={open} disabled={busy || !input}>
+          <button type="button" onClick={() => open(input)} disabled={busy || !input}>
             {loaded ? "Refresh" : "Open Guard"}
           </button>
         </div>
@@ -178,6 +182,7 @@ export default function RecoverPage() {
           <p>
             {guard.guardianCount} guardians, {guard.guardianThreshold} votes needed. Guardian delay:{" "}
             {guard.guardianDelay.toString()} seconds.
+            {guard.guardianCount >= 2 && ` Emergency upgrades need ${guard.fastTrackThreshold || guard.guardianCount} votes.`}
           </p>
           {!wallet && <p className="meta">Connect a guardian wallet to continue.</p>}
           {wallet && !walletIsGuardian && <p className="meta">The connected wallet is not a guardian of this Guard.</p>}

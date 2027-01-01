@@ -49,7 +49,7 @@ guards:
     contacts: [telegram:123456, discord:main]
 expectations_file: ./expectations.yaml
 allowed_expecters: [telegram:123456]
-console_url: https://.../guard/{guard}?action=lockdown
+console_url: https://.../recover/?guard={guard}
 ```
 
 Biến môi trường: `WATCHER_RPC_URL`, `TELEGRAM_BOT_TOKEN`, `DISCORD_WEBHOOK_URL`. Đặt trong `.env`,

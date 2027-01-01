@@ -76,6 +76,7 @@ impl Scenario {
             guardian_threshold: 2,
             operator_delay: 2 * DAY,
             guardian_delay: HOUR,
+            fast_track_threshold: 0,
         };
         let mut s = Self { env, guardians, operator, guard: guard_address(&creator, 0), steps: vec![] };
         s.send_as(&creator, "init_guard (2 guardian, ngưỡng 2)", &[ix_init_guard(&creator, 0, &params)]);

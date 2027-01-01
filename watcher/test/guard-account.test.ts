@@ -10,8 +10,9 @@ import { RpcQuota } from "../src/rpc.js";
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures/guard-accounts.json", import.meta.url), "utf8"));
 const program: Address = fixtures.program;
 const big = (value: unknown): unknown => typeof value === "string" && /^-?\d+$/.test(value) ? BigInt(value) : value;
+// Trong Guard, fast_track_threshold là số JSON nên giữ nguyên; trong UpdateConfig nó là chuỗi, thành bigint.
 const revive = (expected: Record<string, unknown>) => JSON.parse(JSON.stringify(expected), (key, value) =>
-  ["guard_id", "operator_delay", "guardian_delay", "proposal_count", "index", "delay", "threshold"].includes(key)
+  ["guard_id", "operator_delay", "guardian_delay", "proposal_count", "index", "delay", "threshold", "fast_track_threshold"].includes(key)
     ? big(value) : value);
 interface Row { name: string; address: Address; owner: string; data: string; expect: Record<string, unknown> }
 const account = (row: { owner: string; data: string }) =>
@@ -50,12 +51,12 @@ describe("AC17 Guard and Proposal decoder against real program accounts", () => 
     expect(() => decodeGuard(g.address, { ...account(g), owner: other }, program)).toThrow("owner");
     expect(() => decodeProposal(account(g), program)).toThrow("type");
     const short = account(p);
-    expect(() => decodeProposal({ ...short, data: short.data.subarray(0, 331) }, program)).toThrow("type");
+    expect(() => decodeProposal({ ...short, data: short.data.subarray(0, 333) }, program)).toThrow("type");
     const tagged = account(p);
     tagged.data[0] ^= 1;
     expect(() => decodeProposal(tagged, program)).toThrow("type");
     const padded = account(p);
-    padded.data[331] = 1;
+    padded.data[333] = 1;
     expect(() => decodeProposal(padded, program)).toThrow("padding");
     const action = account(p);
     action.data[113] = 9;
@@ -66,19 +67,23 @@ describe("AC17 Guard and Proposal decoder against real program accounts", () => 
     const mode = account(g);
     mode.data[258] = 2;
     expect(() => decodeGuard(g.address, mode, program)).toThrow();
+    const fast = account(g);
+    fast.data[273] = 1; // phải là 0 hoặc từ 2 phiếu trở lên
+    expect(() => decodeGuard(g.address, fast, program)).toThrow("fast track");
+    expect(() => decodeGuard(g.address, { ...account(g), data: account(g).data.subarray(0, 273) }, program)).toThrow("type");
   });
 
   it("decodes every token authority kind of the Guard, rejects unknown ones (G7)", () => {
     const row = (fixtures.proposals as Row[]).find((r) => r.name === "token-freeze-none")!;
     const at = 113 + 1 + 32; // tag SetTokenAuthority, mint, rồi authority_type
-    const kinds: Record<number, string> = { 1: "FreezeAccount", 3: "CloseMint", 12: "Pause", 14: "ConfidentialTransferFeeConfig" };
+    const kinds: Record<number, string> = { 1: "FreezeAccount", 3: "CloseMint", 12: "Pause", 14: "ConfidentialTransferFeeConfig", 15: "PermissionedBurn", 17: "TokenGroup" };
     for (const [value, name] of Object.entries(kinds)) {
       const changed = account(row);
       changed.data[at] = Number(value);
       expect(decodeProposal(changed, program).action).toMatchObject({ name: "SetTokenAuthority", params: { authority_type: name } });
     }
     const unknown = account(row);
-    unknown.data[at] = 15;
+    unknown.data[at] = 18;
     expect(() => decodeProposal(unknown, program)).toThrow("token authority");
   });
 });

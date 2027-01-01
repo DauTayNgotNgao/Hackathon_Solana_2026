@@ -46,6 +46,8 @@ import {
   getProposalEncoder,
   getProposeInstruction,
   proposalState,
+  fastTrackVotes,
+  AUTHORITY_GUARD_ERROR__TOO_EARLY,
   proposeRemainingAccounts,
   withRemainingAccounts,
   type ActionArgs,
@@ -101,7 +103,7 @@ function proposalOf(env: Env, address: Address) {
   return decodeProposal({ ...env.svm.getAccount(address), address } as never).data;
 }
 
-async function newGuard(env: Env, guardianCount: number, threshold: number) {
+async function newGuard(env: Env, guardianCount: number, threshold: number, fastTrackThreshold = 0) {
   const creator = env.payer;
   const operator = await generateKeyPairSigner();
   const guardians = await Promise.all(Array.from({ length: guardianCount }, () => generateKeyPairSigner()));
@@ -114,6 +116,7 @@ async function newGuard(env: Env, guardianCount: number, threshold: number) {
     guardianThreshold: threshold,
     operatorDelay: 2n * DAY,
     guardianDelay: 3_600n,
+    fastTrackThreshold,
   });
   expect(await send(env, [init])).toBeNull();
   return { guard, operator, guardians };
@@ -147,6 +150,7 @@ describe("hợp đồng byte (docs/data-contract.md mục 3)", () => {
       proposalCount: 9n,
       authorityBump: 254,
       bump: 253,
+      fastTrackThreshold: 4,
     });
     const view = new DataView(bytes.buffer, bytes.byteOffset);
     expect(bytes.length).toBe(GUARD_SIZE);
@@ -157,6 +161,7 @@ describe("hợp đồng byte (docs/data-contract.md mục 3)", () => {
     expect(view.getUint32(GUARD_OFFSETS.modeEpoch, true)).toBe(0x01020304);
     expect(view.getBigUint64(GUARD_OFFSETS.proposalCount, true)).toBe(9n);
     expect(bytes[GUARD_OFFSETS.bump]).toBe(253);
+    expect(bytes[GUARD_OFFSETS.fastTrackThreshold]).toBe(4);
   });
 
   it("Proposal: offset các trường cố định, action nằm cuối", () => {
@@ -212,6 +217,29 @@ describe("client trên LiteSVM", () => {
     const done = proposalOf(env, proposal);
     expect(done.status).toBe(STATUS_EXECUTED);
     expect(done.fastTrack).toBe(true);
+  });
+
+  it("ngưỡng đường nhanh: hiển thị khớp với program, chỉ áp dụng cho nâng cấp", async () => {
+    const env = await newEnv();
+    const { guard, operator, guardians } = await newGuard(env, 3, 2, 2);
+    const g = guardOf(env, guard);
+    expect(g.fastTrackThreshold).toBe(2);
+    const [authority] = await findAuthorityPda({ guard });
+    const { proposal } = await propose(env, guard, operator, { __kind: "Noop" });
+    for (const guardian of guardians.slice(0, 2)) {
+      expect(await send(env, [getApproveInstruction({ guard, proposal, guardian })])).toBeNull();
+    }
+    const now = env.svm.getClock().unixTimestamp;
+    const p = proposalOf(env, proposal);
+    expect(proposalState(g, p, now)).toBe("waiting");
+    expect(await send(env, [getExecuteInstruction({ guard, proposal, authority })])).toBe(AUTHORITY_GUARD_ERROR__TOO_EARLY);
+
+    const zero = "11111111111111111111111111111111" as Address;
+    const upgrade = { ...p, action: { __kind: "UpgradeProgram" as const, program: zero, buffer: zero, spill: zero } };
+    expect(proposalState(g, upgrade, now)).toBe("fast_track_ready");
+    expect(proposalState(g, { ...upgrade, approvals: 0b100 }, now)).toBe("waiting");
+    expect(proposalState({ ...g, fastTrackThreshold: 0 }, upgrade, now)).toBe("waiting");
+    expect(fastTrackVotes({ ...g, guardianCount: 1 }, upgrade.action)).toBeNull();
   });
 
   it("lockdown làm đề xuất của operator thành stale", async () => {

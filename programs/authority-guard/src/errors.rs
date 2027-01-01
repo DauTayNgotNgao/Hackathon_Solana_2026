@@ -51,4 +51,6 @@ pub enum GuardError {
     AuthorityNotChanged,
     #[msg("Thoát lockdown phải kèm operator mới, khác operator hiện tại")]
     UnlockNeedsNewOperator,
+    #[msg("Ngưỡng đường nhanh phải là 0, hoặc từ max(2, threshold) đến số guardian")]
+    InvalidFastTrackThreshold,
 }

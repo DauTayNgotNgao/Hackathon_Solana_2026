@@ -68,14 +68,13 @@ test("phục hồi: guardian lockdown, đề xuất Unlock, guardian thứ hai d
     guardians: [wallet.address, second.address],
     threshold: 2,
     operatorDelay: 60n,
-    guardianDelay: 0n,
+    guardianDelay: 0n, fastTrackThreshold: 0,
   });
   await send(second, [instruction]);
 
   await page.addInitScript(fakeWalletScript({ pkcs8, publicKey: raw, address: wallet.address, rpc: RPC, chain: "solana:devnet" }));
   await page.goto(`/recover/?guard=${guard}`);
   await page.getByRole("button", { name: "E2E Wallet" }).click();
-  await page.getByRole("button", { name: "Open Guard" }).click();
   await page.getByRole("button", { name: "Trigger lockdown" }).click();
   await expect(page.getByText("The Guard is in lockdown")).toBeVisible({ timeout: 60_000 });
 

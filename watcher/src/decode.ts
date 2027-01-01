@@ -36,6 +36,7 @@ export const EXTENSION_ROLES = {
   group_pointer: "GroupPointer", group_member_pointer: "GroupMemberPointer", scaled_ui_amount: "ScaledUiAmount",
   pause: "Pause", confidential_transfer_mint: "ConfidentialTransferMint",
   confidential_transfer_fee: "ConfidentialTransferFeeConfig",
+  permissioned_burn: "PermissionedBurn", token_metadata: "TokenMetadata", token_group: "TokenGroup",
 } as const;
 export type ExtensionRole = keyof typeof EXTENSION_ROLES;
 
@@ -51,8 +52,11 @@ const EXTENSION_FIELDS: Record<string, [string, ExtensionRole][]> = {
   GroupPointer: [["authority", "group_pointer"]],
   GroupMemberPointer: [["authority", "group_member_pointer"]],
   ScaledUiAmountConfig: [["authority", "scaled_ui_amount"]],
-  PausableConfig: [["authority", "pause"]],
+  TokenMetadata: [["updateAuthority", "token_metadata"]],
+  TokenGroup: [["updateAuthority", "token_group"]],
 };
+/** Loại extension mà @solana-program/token-2022 0.4.1 chưa giải mã: vai trò, cỡ dữ liệu; authority là 32 byte đầu. */
+const RAW_EXTENSIONS: Record<number, [ExtensionRole, number]> = { 26: ["pause", 33], 28: ["permissioned_burn", 32] };
 const NO_KEY = "11111111111111111111111111111111";
 
 function authorityValue(value: unknown): Address | null {
@@ -77,6 +81,14 @@ function mintExtensions(bytes: Buffer) {
     const end = offset + 4 + bytes.readUInt16LE(offset + 2);
     if (seen.has(kind) || end > bytes.length || [0, 2, 5, 7, 8, 11, 13, 15, 17].includes(kind)) {
       throw new Error("Invalid mint extension");
+    }
+    const raw = RAW_EXTENSIONS[kind];
+    if (raw) {
+      if (end - offset - 4 !== raw[1]) throw new Error("Invalid mint extension size");
+      extensions[raw[0]] = authorityValue(getAddressDecoder().decode(bytes.subarray(offset + 4, offset + 36)));
+      seen.add(kind);
+      offset = end;
+      continue;
     }
     const [entry, consumed] = getExtensionDecoder().read(bytes.subarray(offset, end), 0);
     if (offset + consumed !== end) throw new Error("Invalid mint extension size");

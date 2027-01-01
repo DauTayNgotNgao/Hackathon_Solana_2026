@@ -32,7 +32,7 @@ export type Action =
   | { kind: "SetProgramAuthority"; program: Address; new_authority: Address }
   | { kind: "SetTokenAuthority"; mint: Address; authority_type: 0 | 1 | 2; new_authority: Address | null }
   | { kind: "UpdateConfig"; operator?: Address; guardians?: Address[]; threshold?: number;
-      operator_delay?: bigint; guardian_delay?: bigint }
+      operator_delay?: bigint; guardian_delay?: bigint; fast_track_threshold?: number }
   | { kind: "Unlock"; new_operator: Address | null };
 
 function action(a: Action): Buffer {
@@ -45,7 +45,7 @@ function action(a: Action): Buffer {
     case "UpdateConfig":
       return Buffer.concat([u8(4), option(a.operator, key),
         option(a.guardians, (list) => Buffer.concat([u32(list.length), ...list.map(key)])),
-        option(a.threshold, u8), option(a.operator_delay, i64), option(a.guardian_delay, i64)]);
+        option(a.threshold, u8), option(a.operator_delay, i64), option(a.guardian_delay, i64), option(a.fast_track_threshold, u8)]);
     case "Unlock": return Buffer.concat([u8(5), option(a.new_operator, key)]);
   }
 }
@@ -90,11 +90,11 @@ export class GuardChain {
   }
 
   async initGuard(creator: KeyPairSigner, guardId: bigint, p: {
-    operator: Address; guardians: Address[]; threshold: number; operatorDelay: bigint; guardianDelay: bigint;
+    operator: Address; guardians: Address[]; threshold: number; operatorDelay: bigint; guardianDelay: bigint; fastTrack?: number;
   }) {
     const guard = await guardAddress(GUARD_PROGRAM, creator.address, guardId);
     const data = Buffer.concat([global("init_guard"), u64(guardId), key(p.operator), u32(p.guardians.length),
-      ...p.guardians.map(key), u8(p.threshold), i64(p.operatorDelay), i64(p.guardianDelay)]);
+      ...p.guardians.map(key), u8(p.threshold), i64(p.operatorDelay), i64(p.guardianDelay), u8(p.fastTrack ?? 0)]);
     await this.send(creator, [ix(GUARD_PROGRAM, [
       { ...meta(creator.address, AccountRole.WRITABLE_SIGNER), signer: creator } as never,
       meta(guard, AccountRole.WRITABLE), meta(SYSTEM, AccountRole.READONLY)], data)]);

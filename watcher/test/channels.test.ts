@@ -47,6 +47,12 @@ it.each(["http://example.invalid/{guard}", "https://user@example.invalid/{guard}
   "https://example.invalid/{guard}#transaction"])("AC20 refuses unsafe or incomplete template $#", template => {
   const message = formatAlert(guard, "E7", "Khẩn cấp", "initial",
     { name: "demo", console_url: template, explorer_url: template });
-  expect(message).toContain("Console (demo): https://console.invalid/");
+  expect(message).not.toContain("phục hồi:");
   expect(message).not.toContain("example.invalid");
+});
+
+it("W3.4 links the alert to the recovery page of that Guard", () => {
+  const message = formatAlert(guard, "E1", "Khẩn cấp", "initial",
+    { name: "demo", console_url: "https://console.example/recover/?guard={guard}" });
+  expect(message).toContain(`Lockdown hoặc phục hồi: https://console.example/recover/?guard=${guard}`);
 });

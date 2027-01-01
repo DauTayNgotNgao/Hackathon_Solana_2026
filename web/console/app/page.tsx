@@ -89,7 +89,7 @@ export default function LandingPage() {
           </li>
           <li>
             <h3>Ship upgrades</h3>
-            <p>The operator proposes, waits out the time lock, then executes. For an urgent fix, every guardian approves and it runs right away.</p>
+            <p>The operator proposes, waits out the time lock, then executes. For an urgent fix, enough guardians approve and it runs right away. You choose how many, for example 2 of 3.</p>
           </li>
           <li>
             <h3>Stop and recover</h3>

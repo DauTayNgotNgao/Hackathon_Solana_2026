@@ -87,7 +87,7 @@ describe.runIf(BIN && DIR && WALLET)("diễn tập trọn vòng với guardian F
       }
       throw new Error(`${step}: chưa thấy xác nhận cho ${signature}`);
     }
-    const env = { ...process.env, LOCAL_DIR: DIR!, FALCON_GUARDIAN_RPC: RPC };
+    const env = { ...process.env, LOCAL_DIR: DIR!, FALCON_PASSPHRASE: process.env.FALCON_PASSPHRASE || "diễn tập devnet", FALCON_GUARDIAN_RPC: RPC };
     const cli = (tool: string, ...args: string[]) => spawnSync(join(BIN!, tool), args, { env, encoding: "utf8", input: "" });
 
     // Chuẩn bị: hai khoá Falcon, tài khoản Vector (giao dịch v1), Guard threshold 2, mint trong Guard.
@@ -103,7 +103,7 @@ describe.runIf(BIN && DIR && WALLET)("diễn tập trọn vòng với guardian F
       guardians: pubs.map((p) => p.vectorAddress),
       threshold: 2,
       operatorDelay: 60n,
-      guardianDelay: 0n,
+      guardianDelay: 0n, fastTrackThreshold: 0,
     });
     const mint = await drillMintAddress(payer.address, guardId);
     Object.assign(report, {

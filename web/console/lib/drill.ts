@@ -147,6 +147,7 @@ export async function buildDrillSetup(wallet: TransactionSigner, guardId: bigint
     threshold: 1,
     operatorDelay: DRILL_OPERATOR_DELAY,
     guardianDelay: 0n,
+    fastTrackThreshold: 0,
   });
   const instructions: Instruction[] = [
     getCreateAccountWithSeedInstruction({

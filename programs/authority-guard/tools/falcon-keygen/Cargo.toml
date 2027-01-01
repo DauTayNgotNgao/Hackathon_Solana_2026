@@ -15,3 +15,8 @@ vector-falcon512 = "=0.1.0-rc.2"
 pqcrypto-falcon = "0.4"
 pqcrypto-traits = "0.3"
 sha2 = "0.10"
+# Mã hoá file khoá: Argon2id rồi XChaCha20-Poly1305.
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+rpassword = "7"
+zeroize = "1"

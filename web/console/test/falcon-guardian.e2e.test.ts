@@ -24,8 +24,11 @@ import {
   type KeyPairSigner,
 } from "@solana/kit";
 import { MODE_LOCKDOWN, MODE_NORMAL, findProposalPda, getProposeInstruction } from "@quantum-exposure/authority-guard-client";
+import { getCreateAccountWithSeedInstruction } from "@solana-program/system";
+import { TOKEN_PROGRAM_ADDRESS, getInitializeMint2Instruction, fetchMint } from "@solana-program/token";
 import { generateKeyPairSync } from "node:crypto";
-import { buildInitGuard } from "@/lib/guard";
+import { drillMintAddress, MINT_RENT } from "@/lib/drill";
+import { TokenAuthority, authorityPdaOf, buildAdoptMint, buildInitGuard } from "@/lib/guard";
 import { loadGuard } from "@/lib/protect";
 import { buildUnlockExecute } from "@/lib/recover";
 import type { CountedRpc } from "@/lib/rpc";
@@ -42,9 +45,11 @@ describe.runIf(BIN)("CLI falcon-guardian trên local validator", () => {
   let payer: KeyPairSigner;
   let operator: KeyPairSigner;
   let guard: Address;
+  let pubs: ReturnType<typeof parseGuardianPub>[];
+  let passphrase = "mật khẩu của test";
 
   function cli(tool: string, ...args: string[]) {
-    const r = spawnSync(join(BIN!, tool), args, { env: { ...process.env, LOCAL_DIR: local, FALCON_GUARDIAN_RPC: RPC }, encoding: "utf8", input: "" });
+    const r = spawnSync(join(BIN!, tool), args, { env: { ...process.env, LOCAL_DIR: local, FALCON_PASSPHRASE: passphrase, FALCON_GUARDIAN_RPC: RPC }, encoding: "utf8", input: "" });
     return { ok: r.status === 0, out: r.stdout, err: r.stderr };
   }
   const guardian = (command: string, name: string, confirm: string, ...extra: string[]) =>
@@ -95,7 +100,7 @@ describe.runIf(BIN)("CLI falcon-guardian trên local validator", () => {
       await airdrop.requestAirdrop(to, 5_000_000_000n, { commitment: "confirmed" }).send();
       while ((await rpc.getBalance(to, { commitment: "confirmed" }).send()).value === 0n) await new Promise((r) => setTimeout(r, 300));
     }
-    const pubs = ["g1", "g2", "outsider"].map((name) => {
+    pubs = ["g1", "g2", "outsider"].map((name) => {
       const made = cli("falcon-keygen", "new", name);
       expect(made.ok, made.err).toBe(true);
       return parseGuardianPub(readFileSync(join(local, "keys", `${name}.pub.json`), "utf8"));
@@ -105,7 +110,7 @@ describe.runIf(BIN)("CLI falcon-guardian trên local validator", () => {
       guardians: [pubs[0].vectorAddress, pubs[1].vectorAddress],
       threshold: 2,
       operatorDelay: 60n,
-      guardianDelay: 0n,
+      guardianDelay: 0n, fastTrackThreshold: 0,
     });
     guard = built.guard;
     await send(payer, [built.instruction]);
@@ -155,8 +160,58 @@ describe.runIf(BIN)("CLI falcon-guardian trên local validator", () => {
     expect(after.mode).toBe(MODE_NORMAL);
     expect(after.operator).toBe(fresh);
 
-    // Khoá riêng không bao giờ được in ra.
-    const secret = readFileSync(join(local, "secrets", "falcon", "g1.key"), "utf8").split("\n")[0];
+    // File khoá đã mã hoá; sai mật khẩu thì không ký. Khoá không bao giờ được in ra.
+    const file = readFileSync(join(local, "secrets", "falcon", "g1.key"), "utf8").split("\n");
+    expect(file[0]).toMatch(/^falcon-key-v1 argon2id/);
+    const secret = file[3];
+    passphrase = "mật khẩu sai hẳn";
+    expect(guardian("lockdown", "g1", guard).err).toContain("sai mật khẩu");
+    passphrase = "mật khẩu của test";
     for (const r of [cancelled, dry, locked, proposed, status, approved]) expect(r.out + r.err).not.toContain(secret.slice(0, 32));
+  }, 60_000);
+
+  it("lockdown rồi chuyển hẳn mint authority sang khoá mới bằng hai chữ ký Falcon", async () => {
+    const built = await buildInitGuard(payer, 1n, {
+      operator: operator.address, guardians: [pubs[0].vectorAddress, pubs[1].vectorAddress],
+      threshold: 2, operatorDelay: 60n, guardianDelay: 0n, fastTrackThreshold: 0,
+    });
+    guard = built.guard;
+    const mint = await drillMintAddress(payer.address, 1n);
+    await send(payer, [
+      getCreateAccountWithSeedInstruction({
+        payer, newAccount: mint, base: payer.address, seed: "qe-drill-1", amount: MINT_RENT, space: 82n, programAddress: TOKEN_PROGRAM_ADDRESS,
+      }),
+      getInitializeMint2Instruction({ mint, decimals: 0, mintAuthority: payer.address }),
+      built.instruction,
+      await buildAdoptMint(guard, mint, TOKEN_PROGRAM_ADDRESS, payer, TokenAuthority.MintTokens),
+    ]);
+    const holder = async () => (await fetchMint(rpc as never, mint, { commitment: "confirmed" })).data.mintAuthority;
+    expect(await holder()).toEqual({ __option: "Some", value: await authorityPdaOf(guard) });
+
+    const fresh = (await generateKeyPairSigner()).address;
+    const move = (to: Address, ...extra: string[]) =>
+      guardian("move-mint", "g1", to, "--mint", mint, "--authority", "MintTokens", "--new-authority", to, ...extra);
+    expect(move(fresh).err).toContain("đang lockdown");
+    const locked = guardian("lockdown", "g1", guard);
+    expect(locked.ok, locked.err).toBe(true);
+    expect(move(operator.address).err).toContain("khoá mới");
+    // Cỡ giao dịch dao động theo chữ ký Falcon: lần nào CLI cũng phải ra được giao dịch vừa giới hạn.
+    for (let i = 0; i < 5; i++) {
+      const dry = move(fresh, "--dry-run");
+      expect(dry.ok, dry.err).toBe(true);
+      console.info(dry.out.match(/Mô phỏng.*/)?.[0]);
+    }
+    const proposed = move(fresh);
+    expect(proposed.ok, proposed.err).toBe(true);
+    expect(proposed.out).toContain("RỜI KHỎI Guard");
+
+    const execute = () => cli("falcon-guardian", "execute", "--guard", guard, "--payer", payerFile, "--proposal", "0");
+    expect(execute().err).toContain("chưa đủ phiếu");
+    const approved = guardian("approve", "g2", fresh, "--proposal", "0");
+    expect(approved.ok, approved.err).toBe(true);
+    const done = execute();
+    expect(done.ok, done.err).toBe(true);
+    expect(await holder()).toEqual({ __option: "Some", value: fresh });
+    expect(execute().ok).toBe(false);
   }, 60_000);
 });

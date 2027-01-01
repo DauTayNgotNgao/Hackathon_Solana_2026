@@ -25,7 +25,8 @@ guards:
   - address: "<guard_address>"
     name: "<project_name>"
     explorer_url: "<https_template_with_{guard}>"
-    console_url: "<https_template_with_{guard}_and_{index}>"
+    # Trang phục hồi của Migration Console; mở link là thấy đúng Guard, guardian chỉ còn kết nối ví.
+    console_url: "https://<console_host>/recover/?guard={guard}"
     guardians:
       - address: "<guardian_address>"
         primary: { channel: telegram, destination: "<chat_id>" }
