@@ -106,3 +106,21 @@ Watcher bản mới chỉ đọc Guard 274 byte, nên phải merge cùng lúc v�
 - Falcon trên Mollusk 8/8; client TypeScript 6/6; CLI 11/11; Console 91/91; diễn tập LiteSVM với bản devnet 5/5.
 - Local validator với bản devnet: hai kịch bản Falcon dùng CLI 2/2; Playwright 2/2.
 - Fork mainnet với bản production: 3/3 program, cấu hình 3 guardian và ngưỡng 2, guardian thứ ba vắng suốt kịch bản.
+
+## Diễn tập trên devnet (01/01/2027)
+
+Time lock 24 giờ, ba guardian Falcon-512, vá khẩn cấp cần 2 phiếu, guardian thứ ba vắng mặt. Program thử là một bản sao của
+Vector, nâng cấp bằng đúng bytecode đó. Kết quả: 1/3 phiếu thì vẫn phải chờ (mô phỏng, mã 6007); đủ 2/3 thì bản vá chạy 6 giây
+sau khi operator đề xuất, và upgrade authority vẫn do Guard giữ. Guardian ở đây do script ký liên tiếp, nên 6 giây chưa gồm
+thời gian người thật kiểm tra và ký.
+
+| Bước | Giao dịch |
+|---|---|
+| Tạo Guard và giao upgrade authority | [`3VCyGTU8…`](https://explorer.solana.com/tx/3VCyGTU85vy1GU1YbcjTXsGGTiY6x4VLWGjj1MoDiUdACdy8kFZdpWe7ZK13ktYsPY8wV1Ygf9UyPHynhd5MiyTM?cluster=devnet) |
+| Operator đề xuất bản vá | [`3Ztg4WT7…`](https://explorer.solana.com/tx/3Ztg4WT76FYPn1iZY8YXnybG4dx1rtokUoVezNafEuoV3ZiP5rkhhjCb4AbVfX2K5h5p76avViTEweHgjSCujDic?cluster=devnet) |
+| Guardian 1 duyệt (169.874 CU) | [`2PtBmg7y…`](https://explorer.solana.com/tx/2PtBmg7yZpPVzuJsd4Je8HY38hipPdytXn3EkaP4LkH7JhDVjAC45RBcoAcBHxrDHPZiR9XfJMEkmmL5QbLbLJWS?cluster=devnet) |
+| Guardian 2 duyệt (179.173 CU) | [`3bqdFdM1…`](https://explorer.solana.com/tx/3bqdFdM1bCj3kBn3aosyYAXEVv7qKX3AgGuvixQrFHQ8dApSFiMRN1We8AQpfSyXgZTUTrxqZDAybhUMvBSDZFWV?cluster=devnet) |
+| Thực thi bản vá | [`ZqcQQ5WA…`](https://explorer.solana.com/tx/ZqcQQ5WAa1rmV5AXfV3o7m6itEUavrHq1Pjw9SYR3spABPsPhBSuhfvuTQm8RQ9AY74ssXHKdnmXMm5SAFyQFGQ?cluster=devnet) |
+
+Guard `CoLNkfzYMiBLsziq3rQeVSzBLD3SxtBxzMT4XrJkKX48`, program thử `JE1JTAe5LBtzWjuN8FUsfHWSaNUNYkUGDUrPwWVBX7Gq`.
+Chạy lại: `web/console/test/falcon-hotfix.e2e.test.ts`.
