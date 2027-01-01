@@ -6,6 +6,7 @@ import { DAY, MAX_GUARDIANS, MIN_OPERATOR_DELAY, buildInitGuard, fastTrackChoice
 import { explorerUrl } from "@/lib/protect";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation } from "@/lib/send";
+import { GuardFigure } from "../../guard-figure";
 import { WithSigner, useWalletAccount } from "../../wallet";
 import { GuardianAccounts } from "./guardian-accounts";
 
@@ -101,6 +102,24 @@ export default function NewGuardPage() {
         The Guard holds your authority for you. The operator’s proposals wait out a time lock; meanwhile guardians (post-quantum Falcon-512 keys through Vector) can cancel them or lock the Guard.
       </p>
 
+      <div className="with-figure">
+      <GuardFigure
+        guardians={Math.min(form.guardians.length, MAX_GUARDIANS)}
+        filled={created ? form.guardians.length : threshold}
+        draft={!created}
+        holder={operator.trim() ? "active" : "none"}
+        delay={operatorDays / 7}
+        busy={busy}
+      >
+        {form.guardians.length === 0 ? (
+          <p>Add guardians and watch your Guard take shape.</p>
+        ) : (
+          <p>
+            <strong>{form.guardians.length === 1 ? "1 guardian" : `${form.guardians.length} guardians`}</strong> around a {operatorDays}-day time lock. The solid ones show {created ? "who can stop an attack" : "how many must agree to unlock"}.
+          </p>
+        )}
+      </GuardFigure>
+      <div>
       <GuardianAccounts rpc={rpc} account={account} onUse={(addresses) => setGuardians(addresses.join("\n"))} />
 
       <section className="card">
@@ -201,6 +220,8 @@ export default function NewGuardPage() {
           </div>
         </section>
       )}
+      </div>
+      </div>
     </>
   );
 }

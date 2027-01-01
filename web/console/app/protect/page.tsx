@@ -23,10 +23,12 @@ import {
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation } from "@/lib/send";
 import { buildSquadsProposal, checkSquads, squadsAppUrl, type SquadsCheck } from "@/lib/squads";
+import { ConfirmMarks, GuardFigure } from "../guard-figure";
 import { WithSigner, useWalletAccount, useWalletAddress } from "../wallet";
 
 type Squads = Extract<SquadsCheck, { ok: true }>;
 type Checked = { eligibility: Eligibility; guard: Address; authorityPda: Address; squads: Squads | null; gaps: string[] };
+const SIGNING = "Sign in your wallet…";
 type Proposed = { multisig: Address; transactionIndex: bigint };
 
 export default function ProtectPage() {
@@ -115,7 +117,7 @@ export default function ProtectPage() {
         inner: [inner],
         memo: "Move authority into Authority Guard",
       });
-      setStatus("Sign in your wallet…");
+      setStatus(SIGNING);
       const signature = await sendWithWallet(rpc, signer, instructions);
       setStatus("Waiting for confirmation…");
       const result = await waitForConfirmation(rpc, signature);
@@ -148,7 +150,7 @@ export default function ProtectPage() {
     setBusy(true);
     try {
       const instruction = await adoptInstruction(protect, guardAddress, signer);
-      setStatus("Sign in your wallet…");
+      setStatus(SIGNING);
       const signature = await sendWithWallet(rpc, signer, [instruction]);
       setStatus("Waiting for confirmation…");
       const result = await waitForConfirmation(rpc, signature);
@@ -166,6 +168,7 @@ export default function ProtectPage() {
 
   const eligible = checked?.eligibility.ok ? checked.eligibility : null;
   const code = eligible ? confirmationCode(eligible.target.address) : "";
+  const isProtected = verification?.status === "protected";
   const confirmed = eligible ? isConfirmed(confirmInput, eligible.target.address) : false;
 
   return (
@@ -173,6 +176,22 @@ export default function ProtectPage() {
       <h1>Move an authority into a Guard</h1>
       <p className="lede">Hand a program’s upgrade authority, or one of a mint’s authorities, to a Guard’s Authority PDA. Devnet only.</p>
 
+      <div className="with-figure">
+      <GuardFigure
+        draft={!checked}
+        authority={isProtected ? "inside" : status && status !== SIGNING ? "moving" : eligible ? "outside" : "none"}
+        holder={eligible && !isProtected ? "active" : "none"}
+        busy={busy}
+      >
+        <p>
+          {isProtected
+            ? "The authority is inside the Guard. The old key no longer controls it."
+            : eligible
+              ? "The authority is still with its current key. Moving it puts the Guard in between."
+              : "Check a program or mint to see where its authority sits today."}
+        </p>
+      </GuardFigure>
+      <div>
       <section className="card">
         <label htmlFor="target">Program or mint</label>
         <input id="target" value={target} onChange={(e) => setTarget(e.target.value)} />
@@ -245,6 +264,7 @@ export default function ProtectPage() {
             Type the last 4 characters of <code>{eligible.target.address}</code>
           </label>
           <input id="confirm" value={confirmInput} onChange={(e) => setConfirmInput(e.target.value)} autoComplete="off" maxLength={8} />
+          <ConfirmMarks typed={confirmInput} matched={confirmed} />
           <p className="hint">Case-sensitive. The Console won’t build the transaction until they match.</p>
           <div className="actions">
             {account && (
@@ -311,6 +331,8 @@ export default function ProtectPage() {
           The transaction was confirmed, but on chain the authority is still {verification.holder ?? "no one"}. Check it on the explorer.
         </div>
       )}
+      </div>
+      </div>
     </>
   );
 }

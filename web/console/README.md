@@ -1,25 +1,38 @@
-# Migration Console (Phần 3b)
+# Shorline Console (Phần 3b, trước đây là Migration Console)
 
-Web để chủ dự án tra rủi ro của mình (dữ liệu Scanner), tạo Authority Guard, chuyển quyền vào Guard an toàn,
-và diễn tập lockdown trên devnet.
+Web để xem ai nắm quyền của một program, tạo Authority Guard, chuyển quyền vào Guard, diễn tập một vụ lộ khoá và phục hồi.
 
-Trạng thái: C2–C9 xong (tra cứu, kết nối ví, tạo Guard, chuyển quyền có xác nhận 4 ký tự, đọc lại chain, đề xuất qua vault Squads, trang diễn tập). C10 (E2E Playwright) chạy trên local validator. Trang diễn tập đã chạy trọn trên devnet ngày 28/12/2026 (Guard `AphJc8…` và Vector 2.0 đều có trên devnet), bằng ví giả của E2E.
-Chưa chạy với ví thật: cần Authority Guard đã deploy lên devnet (người trong đội làm).
+Hướng dẫn dùng thử từng bước, kể cả cài ví: `README.md` ở gốc repo.
+
+**Trạng thái (30/12/2026):** chạy được trên devnet. Trang diễn tập đã chạy trọn bằng Phantom thật ở `ccc32d5`; giao diện mới
+sau đó mới thử bằng ví giả của E2E. Mainnet chỉ dùng để đọc ở trang Look up.
+
+| Trang | Làm gì |
+| --- | --- |
+| `/` | Giới thiệu |
+| `/lookup/` | Tra program hoặc mint, chỉ đọc mainnet |
+| `/guard/new/` | Tạo Guard |
+| `/protect/` | Chuyển quyền vào Guard, kể cả từ vault Squads |
+| `/recover/` | Lockdown, Unlock với operator mới |
+| `/drill/` | Diễn tập trọn vòng, có mô phỏng 3D |
 
 ## Chạy
 
+Cần Node.js 24. Chỉ phải cài trong thư mục này, không cần cài riêng cho `programs/authority-guard/client`.
+
 ```bash
 cd web/console
-npm install
-npm run sync-data   # chép LOCAL_DIR/data/program_risk.json vào public/data (không có thì bỏ qua)
+npm ci
 npm run dev         # http://localhost:3000
 npm test            # Vitest, không cần mạng
+npm run typecheck
 npm run build       # trang tĩnh trong out/
+npm run sync-data   # tuỳ chọn: chép LOCAL_DIR/data/program_risk.json vào public/data
 ```
 
 Biến môi trường (đều công khai, nằm trong trang tĩnh; không đặt URL có api-key):
-`NEXT_PUBLIC_LOOKUP_RPC` (mặc định mainnet công khai, chỉ đọc), `NEXT_PUBLIC_ACTION_RPC` (mặc định devnet),
-`NEXT_PUBLIC_RPC_BUDGET` (credit/tháng mỗi endpoint, mặc định 2000; dừng ở 80%).
+`NEXT_PUBLIC_LOOKUP_RPC` (mặc định `solana-rpc.publicnode.com`, mainnet, chỉ đọc), `NEXT_PUBLIC_ACTION_RPC` (mặc định devnet),
+`NEXT_PUBLIC_RPC_BUDGET` (credit/tháng mỗi endpoint, mặc định 2000; dừng ở 80%), `NEXT_PUBLIC_SITE_URL` (địa chỉ công khai của web, dùng cho ảnh xem trước khi chia sẻ link).
 
 ### Test diễn tập (LiteSVM, chạy trong WSL/Linux)
 
@@ -36,6 +49,9 @@ hiện khi ví báo hỗ trợ v1. Trang diễn tập dùng cùng cách để t�
 
 ### E2E Playwright (C10, C11)
 
+E2E cần cài thêm thư viện của client: `npm --prefix ../../programs/authority-guard/client ci`. Web mở ở cổng 4173, đổi bằng
+`E2E_PORT` và `PORT` (cùng giá trị) nếu cổng đang bận.
+
 1. Trong WSL: `DRILL_FIXTURES=~/drill-fixtures bash e2e/start-validator.sh` (local validator, cổng 8899). Validator
    không có sẵn tài khoản Vector demo; test bấm nút tạo nó bằng giao dịch v1.
 2. Ở máy chạy trình duyệt (Windows cũng được): `npx playwright install chromium` một lần, rồi
@@ -51,6 +67,6 @@ hiện khi ví báo hỗ trợ v1. Trang diễn tập dùng cùng cách để t�
 Falcon không ký ở trang này. Luồng và các tình huống: `specs/authority-guard/recovery.md`. Test: `e2e/recover.spec.ts`
 (chỉ local validator, vì cần airdrop).
 
-- Spec: `specs/migration-console/spec.md`, `plan.md`, `tasks.md`. Việc C1–C3 làm được trước khi có program.
+- Spec: `specs/migration-console/spec.md`, `plan.md`, `tasks.md`.
 - Công nghệ: Next.js (xuất trang tĩnh), TypeScript, `@solana/kit`.
 - Quy tắc cho AI: `web/console/CLAUDE.md`.

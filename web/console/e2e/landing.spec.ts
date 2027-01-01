@@ -22,7 +22,7 @@ test("trang giới thiệu: bản ghi có giao dịch cho từng bước, link n
 
   await page.getByRole("link", { name: "Start the drill" }).click();
   await expect(page).toHaveURL(/\/drill\/$/);
-  await expect(page.getByRole("banner").getByText("Migration Console")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("Shorline Console")).toBeVisible();
 });
 
 test("trang giới thiệu không tràn ngang trên điện thoại", async ({ page }) => {

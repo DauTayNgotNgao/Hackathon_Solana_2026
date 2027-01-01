@@ -28,7 +28,7 @@ function LandingHeader() {
     <header className="top top-landing">
       <Link href="/" className="brand">
         <Logo />
-        Authority Guard
+        Shorline
       </Link>
       <nav aria-label="Page sections">
         {SECTIONS.map(([href, label]) => (
@@ -45,17 +45,23 @@ function LandingHeader() {
   );
 }
 
+/** Các trang có ảnh chim cắt chìm trong nền. Trang diễn tập đã có chim 3D. */
+const BACKDROPS = ["/", "/lookup", "/guard/new", "/protect", "/recover"];
+
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname().replace(/\/$/, "") || "/";
   return (
     <WalletProvider>
+      {BACKDROPS.includes(path) && <div key={path} className={path === "/lookup" ? "backdrop backdrop-lookup" : "backdrop"} />}
       {path === "/" ? (
         <LandingHeader />
       ) : (
         <header className="top">
           <Link href="/" className="brand">
             <Logo />
-            Migration Console
+            <span>
+              Shorline <span className="brand-part">Console</span>
+            </span>
           </Link>
           <nav aria-label="Pages">
             {/* Link giữ kết nối ví khi chuyển trang; thẻ a thường tải lại trang và làm mất ví. */}

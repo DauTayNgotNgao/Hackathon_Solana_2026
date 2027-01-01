@@ -17,6 +17,7 @@ import {
 } from "@/lib/recover";
 import { ACTION_RPC_URL, CreditMeter, DEFAULT_BUDGET, createCountedRpc } from "@/lib/rpc";
 import { sendWithWallet, waitForConfirmation } from "@/lib/send";
+import { ConfirmMarks, GuardFigure } from "../guard-figure";
 import { WithSigner, useWalletAccount, useWalletAddress } from "../wallet";
 
 type Loaded = { address: Address; guard: Guard; proposals: UnlockProposal[] };
@@ -122,6 +123,7 @@ export default function RecoverPage() {
 
   const guard = loaded?.guard;
   const locked = guard?.mode === MODE_LOCKDOWN;
+  const votes = Math.max(0, ...(loaded?.proposals ?? []).map((p) => p.approvals));
   const walletIsGuardian = Boolean(guard && wallet && isGuardian(guard, wallet));
   const candidate = guard && newOperator.trim() ? validateNewOperator(guard, newOperator) : null;
 
@@ -135,6 +137,27 @@ export default function RecoverPage() {
         This page signs with a wallet, so it is for guardians that are Ed25519 wallets. Falcon guardians sign on their own machine; the Console never accepts private keys.
       </div>
 
+      <div className="with-figure">
+      <GuardFigure
+        guardians={guard?.guardianCount ?? 0}
+        filled={locked ? votes : 0}
+        draft={!guard}
+        locked={locked}
+        authority={guard ? "inside" : "none"}
+        holder={guard ? (locked ? "blocked" : "active") : "none"}
+        busy={busy}
+      >
+        <p>
+          {!guard
+            ? "Open a Guard to see its state."
+            : locked
+              ? "Closed. The operator key can’t reach the authority. Guardians light up as they vote."
+              : recovered
+                ? "Open again, with a new operator key."
+                : "Open. The operator key can propose changes."}
+        </p>
+      </GuardFigure>
+      <div>
       <section className="card">
         <label htmlFor="guard">Guard</label>
         <input id="guard" value={input} onChange={(e) => setInput(e.target.value)} />
@@ -214,6 +237,7 @@ export default function RecoverPage() {
                             autoComplete="off"
                             maxLength={8}
                           />
+                          <ConfirmMarks typed={typed} matched={isConfirmed(typed, p.newOperator)} />
                         </>
                       )}
                       <div className="actions">
@@ -246,6 +270,7 @@ export default function RecoverPage() {
                   {candidate && !candidate.ok && <p className="hint">{candidate.reason}</p>}
                   <label htmlFor="confirm">Type the last 4 characters of the new operator</label>
                   <input id="confirm" value={confirmPropose} onChange={(e) => setConfirmPropose(e.target.value)} autoComplete="off" maxLength={8} />
+                  <ConfirmMarks typed={confirmPropose} matched={Boolean(candidate?.ok && isConfirmed(confirmPropose, candidate.operator))} />
                   <div className="actions">
                     <button
                       type="button"
@@ -264,6 +289,8 @@ export default function RecoverPage() {
 
       {status && <p className="meta">{status}</p>}
       {error && <div className="notice notice-error">{error}</div>}
+      </div>
+      </div>
     </>
   );
 }

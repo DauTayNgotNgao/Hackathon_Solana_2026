@@ -6,6 +6,7 @@ import type { LiveAuthority } from "@/lib/authorities";
 import { lookup, type LiveReason, type LookupResult } from "@/lib/lookup";
 import { CreditMeter, DEFAULT_BUDGET, LOOKUP_RPC_URL, createCountedRpc, type Usage } from "@/lib/rpc";
 import { capturedAt, loadSnapshot, type ProgramRisk, type SnapshotResult } from "@/lib/scanner";
+import { Reveal } from "./reveal";
 
 /** Khoá là giá trị hạng trong dữ liệu Scanner (docs/data-contract.md). */
 const TIERS: Record<string, [label: string, className: string]> = {
@@ -45,7 +46,7 @@ function ScannerCard({ record }: { record: ProgramRisk }) {
         <dt>Value (V)</dt>
         <dd>{usd(record.v)}</dd>
         <dt>Key holding the upgrade authority</dt>
-        <dd>{record.key ? <code>{record.key}</code> : "No one (locked)"}</dd>
+        <dd>{record.key ? <Reveal value={record.key} /> : "No one (locked)"}</dd>
         <dt>Key structure</dt>
         <dd>{record.structure ?? "—"}</dd>
         {record.assessment_status === "insufficient_data" && (
@@ -76,7 +77,7 @@ function LiveCard({ live, reason }: { live: LiveAuthority; reason: LiveReason | 
             <dt>Type</dt>
             <dd>Upgradeable program (loader v3)</dd>
             <dt>Upgrade authority</dt>
-            <dd>{live.upgradeAuthority ? <code>{live.upgradeAuthority}</code> : "No one (locked for good)"}</dd>
+            <dd>{live.upgradeAuthority ? <Reveal value={live.upgradeAuthority} /> : "No one (locked for good)"}</dd>
             <dt>Last upgraded at slot</dt>
             <dd>{live.lastDeploySlot.toString()}</dd>
           </>
@@ -98,9 +99,9 @@ function LiveCard({ live, reason }: { live: LiveAuthority; reason: LiveReason | 
             <dt>Type</dt>
             <dd>Mint {live.tokenProgram.startsWith("Tokenz") ? "Token-2022" : "SPL Token"}</dd>
             <dt>Mint authority</dt>
-            <dd>{live.mintAuthority ? <code>{live.mintAuthority}</code> : "No one"}</dd>
+            <dd>{live.mintAuthority ? <Reveal value={live.mintAuthority} /> : "No one"}</dd>
             <dt>Freeze authority</dt>
-            <dd>{live.freezeAuthority ? <code>{live.freezeAuthority}</code> : "No one"}</dd>
+            <dd>{live.freezeAuthority ? <Reveal value={live.freezeAuthority} /> : "No one"}</dd>
             {live.permanentDelegate && (
               <>
                 <dt>Permanent delegate</dt>
@@ -165,7 +166,7 @@ export default function LookupPage() {
     <>
       <h1 className="hero">Who can upgrade your program?</h1>
       <p className="lede">Enter a program address, a mint, or a project name to see which key controls it and how exposed that key is to quantum attacks.</p>
-      <form className="search" onSubmit={onSubmit}>
+      <form className="search" data-busy={busy} onSubmit={onSubmit}>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
