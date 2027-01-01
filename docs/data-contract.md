@@ -44,7 +44,7 @@ Client TypeScript (`@solana/kit`) sinh từ IDL: `programs/authority-guard/clien
 Test `tests/authority-guard` (Rust) và `programs/authority-guard/client` (TypeScript) kiểm các offset dưới đây, nên đổi layout mà quên sửa bảng thì test hỏng.
 
 Program ID local: `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf` (cũng là địa chỉ trên devnet).
-Bản đang chạy trên devnet (deploy 28/12/2026) còn dùng layout cũ: Guard 273 byte, Proposal 332 byte, chưa có `fast_track_threshold`. Bảng dưới là layout của bản kế tiếp; hai bản không đọc được account của nhau.
+Bản đang chạy trên devnet (nâng cấp 01/01/2027) dùng đúng layout dưới đây. Guard tạo bằng bản cũ dài 273 byte, chưa có `fast_track_threshold`, không đọc được nữa.
 Mọi số nguyên là little-endian. 8 byte đầu là discriminator Anchor: `sha256("account:Guard")[..8]` và `sha256("account:Proposal")[..8]`.
 
 ### Guard: 274 byte, seeds `["guard", creator, guard_id u64 LE]`

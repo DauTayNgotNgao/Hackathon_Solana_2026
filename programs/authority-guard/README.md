@@ -23,23 +23,22 @@ mình tạo, để một khoá guardian bị lộ không chặn được việc 
 
 ## Devnet
 
-Deploy ngày 28/12/2026.
+Bản hiện tại nâng cấp ngày 01/01/2027, có `fast_track_threshold`. Bản đầu deploy ngày 28/12/2026 (slot 538092216, SHA-256 `d8340040…`).
 
 | | |
 |---|---|
 | Program ID | `AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf` |
 | ProgramData | `9Ys64LamQXKgNGUAViqRx8yD1qzG72e1EEjCkepQGyJQ` |
 | Upgrade authority | `3dXBR9b1Xdaq7SDMf9fEk9JX7BJUbLeJDmjUxAYCuAY2` (ví deployer devnet của nhóm) |
-| Slot | 538092216 |
-| Giao dịch | `39UN7dh62QCu4qWE4bmjmmarTtSJpgsBq28uKs7ey8nEwCFhyLE9Gy7eSjYicfUmkiwTe567322QrVRty6qobdoT` |
-| Bản build | `--features devnet` (operator_delay tối thiểu 60 giây), commit `7fc7a49`, SHA-256 `d8340040e774669a785b9b80e0dae9ad5a7165c4c3fd16ab3c11e951d14fcba9` |
+| Slot | 539382473 |
+| Giao dịch | `51jdESBjKrFNA5M7hoPWBuceci4nArp5HoV6fpjY2J75ehRezecjhnD8JC6kkaBr43DHPmkC3Jc7RQEEw3wzgb6q` |
+| Bản build | `--features devnet` (operator_delay tối thiểu 60 giây), code program của commit `c8921ef`, SHA-256 `9b41fbd8d85e6b059179e16b2cf35e817b193bf6b01ab4873960f2fdadcd8c27` |
 
 - Đã tải program từ chain về so SHA-256: khớp bản đã chạy test LiteSVM, Falcon và diễn tập.
 - Upgrade authority là một ví đơn. Theo spec (G3), nên chuyển sang multisig của nhóm; lâu dài khoá bất biến sau audit.
 - Nâng cấp: `cargo build-sbf --features devnet`, rồi `solana program deploy <so> --program-id target/deploy/authority_guard-keypair.json -k <ví upgrade authority> -u devnet`.
 - Kiểm tra: `solana program show AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf -u devnet`.
-- **Bản trên devnet cũ hơn code hiện tại** (chưa có `fast_track_threshold`, Guard 273 byte thay vì 274). Client, CLI và Console
-  ở code này không đọc được Guard đang có trên devnet. Deploy bản mới và tạo Guard mới trước khi dùng.
+- **Guard tạo trước 01/01/2027 không dùng được nữa:** account cũ dài 273 byte, bản này cần 274. Tạo Guard mới để thử.
 - Đã diễn tập trọn vòng lộ khoá, lockdown và phục hồi trên devnet, có link giao dịch: `specs/authority-guard/recovery.md`.
 
 Account cho CPI truyền qua `remaining_accounts` của `execute`, ví dụ `UpgradeProgram` cần program, programdata,

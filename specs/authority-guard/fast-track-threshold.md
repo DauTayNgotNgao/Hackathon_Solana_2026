@@ -1,6 +1,6 @@
 # Đề xuất: ngưỡng riêng cho đường nhanh
 
-Trạng thái: **Hưng duyệt ngày 30/12/2026; program, client, CLI, Console và Guard Watcher đã xong, chưa deploy**. Luật đã nhập vào
+Trạng thái: **Hưng duyệt ngày 30/12/2026; program, client, CLI, Console và Guard Watcher đã xong, đã lên devnet ngày 01/01/2027**. Luật đã nhập vào
 `spec.md` mục 5.4, 5.5 và 6 (AC17–22). `docs/data-contract.md` và Guard Watcher (AC23 của `specs/guard-watcher/spec.md`) đã sửa theo mục 8.
 
 ## 1. Vấn đề

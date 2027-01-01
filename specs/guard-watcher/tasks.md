@@ -160,6 +160,6 @@ Node 24.20.0, SAMPLE_LIMIT=100. Lint, typecheck, build đạt. Vitest 116/116 tr
 - [x] W4.6 Đọc layout Guard 274 byte và Proposal 334 byte, `fast_track_threshold` trong Guard và `UpdateConfig`, E9 khi
   đổi ngưỡng, E3 khẩn cấp khi bản nâng cấp sắp đủ phiếu (AC23). Fixture tạo lại từ bản Guard mới.
 - Test "100 Guards" có giới hạn 20 giây, vì WSL cần hơn 5 giây khi chạy cả bộ.
-- Bản này không đọc được Guard 273 byte đang có trên devnet: chỉ merge cùng lần deploy lại Guard.
+- Bản này không đọc được Guard 273 byte cũ. Devnet đã nâng cấp program ngày 01/01/2027, Guard tạo sau đó đọc được.
 - [x] W4.7 Đọc mint có Pausable (26) và PermissionedBurn (28): thư viện token-2022 0.4.1 chưa biết hai loại này nên trước
   đây báo lỗi cả mint. Thêm ba quyền mới của Guard: PermissionedBurn, TokenMetadata, TokenGroup (30/12/2026).
