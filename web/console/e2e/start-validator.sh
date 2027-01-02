@@ -6,7 +6,12 @@
 set -euo pipefail
 fixtures="${DRILL_FIXTURES:?đặt DRILL_FIXTURES}"
 ledger="${E2E_LEDGER:-$HOME/.cache/qe-e2e-ledger}"
+guard=(--bpf-program AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf "$fixtures/authority_guard.so")
+# GUARD_UPGRADE_AUTHORITY=<địa chỉ>: nạp Guard kèm upgrade authority, để thử chuyển quyền nâng cấp của chính Guard.
+if [[ -n "${GUARD_UPGRADE_AUTHORITY:-}" ]]; then
+  guard=(--upgradeable-program AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf "$fixtures/authority_guard.so" "$GUARD_UPGRADE_AUTHORITY")
+fi
 exec solana-test-validator --reset --quiet --ledger "$ledger" \
-  --bpf-program AphJc8Kn29j1G2z3JihC2cNAnza7hbHiCnc4DUKfJJwf "$fixtures/authority_guard.so" \
+  "${guard[@]}" \
   --bpf-program vector6ET6FCE7SuVSX4sySruk7LmVKbgrHKfGZMeny "$fixtures/vector.so" \
-  --bpf-program Fa1con512JSkR6QYzxz7Sm3GVs6ETLwoSyexMSrMcHMb "$fixtures/falcon512.so"
+  --bpf-program Fa1con512JSkR6QYzxz7Sm3GVs6ETLwoSyexMSrMcHMb "$fixtures/falcon512.so" "$@"

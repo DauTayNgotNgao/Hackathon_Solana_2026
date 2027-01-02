@@ -125,6 +125,8 @@ footer.usage { font-size: 13px; color: var(--muted); margin-top: 40px; }
 .verdict { font-size: 19px; font-weight: 700; margin: 14px 0 0; max-width: 60ch; }
 .stage-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 28px; }
 .stage-hint { margin: 28px 0 0; font-weight: 700; }
+.stage-alt { margin: 8px 0 0; }
+.stage-alt a { display: inline-block; padding: 6px 0; }
 .stage-error { margin: 16px 0 0; padding: 12px 16px; background: #2c0f15; color: #ff8a9a; overflow-wrap: anywhere; }
 button.big { font-size: 19px; font-weight: 700; padding: 17px 32px; }
 .stage-danger button.big { background: #fff; color: #121316; }
@@ -290,7 +292,7 @@ button.assault-toggle { position: absolute; right: 32px; bottom: 24px; font-fami
 .tools { list-style: none; margin: 32px 0 0; padding: 0; }
 .tools li { display: grid; grid-template-columns: 240px 1fr auto; gap: 8px 32px; align-items: baseline; padding: 22px 0; border-top: 1px solid var(--line); }
 .tools h3 { margin: 0; }
-.limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin: 32px 0 24px; }
+.limits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 48px; margin: 32px 0 24px; }
 .limits dt { color: var(--text); font-weight: 700; font-size: 19px; margin-bottom: 8px; }
 .limits dd { color: var(--body); }
 .landing > section.closing { padding: 56px; color: #fff; background: #c8102e; clip-path: polygon(0 0, calc(100% - 56px) 0, 100% 56px, 100% 100%, 56px 100%, 0 calc(100% - 56px)); }

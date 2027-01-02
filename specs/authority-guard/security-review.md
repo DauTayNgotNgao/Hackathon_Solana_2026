@@ -64,7 +64,20 @@ xác nhận. Có thể cân nhắc bắt buộc ở program.
 ## G3. Upgrade authority của program Guard (Trung bình)
 
 Đã ghi ở spec mục 7. Ai giữ quyền nâng cấp Guard thì thay được code Guard và lấy quyền của mọi dự án dùng Guard.
-Devnet: multisig của đội. Trước mainnet: audit rồi đặt Guard bất biến.
+Devnet: hiện là **một ví đơn** của đội (`3dXBR9b1…`, đọc trên chain ngày 02/01/2027), chưa chuyển sang nhiều người giữ.
+Trước mainnet: audit rồi đặt Guard bất biến.
+
+**Phương án Guard tự giữ chính nó** (thử ngày 02/01/2027 trên validator local, `web/console/test/guard-self-custody.e2e.test.ts`):
+Guard nhận upgrade authority của chính program Guard, time lock 24 giờ, 3 guardian Falcon-512, vá khẩn cấp cần 2 phiếu.
+
+- Guard tự nâng cấp được hai lần liên tiếp (bản devnet sang production rồi ngược lại), khoảng 18.000 CU mỗi lần, quyền
+  vẫn ở Authority PDA. Ví cũ không nâng cấp được nữa.
+- Lộ khoá operator: một guardian bật lockdown thì đề xuất cài code lạ mất hiệu lực (lỗi 6006, epoch cũ).
+- **Rủi ro không sửa được:** nếu đủ phiếu cho một bản hỏng, quyền kẹt ở Authority PDA mà không còn code nào ký thay được, phải
+  deploy Guard mới ở địa chỉ khác. Guardian phải dựng lại bản build và đối chiếu hash của buffer trước khi duyệt.
+- Không thay được audit: lỗ hổng trong Guard cũng mở luôn lớp bảo vệ của chính nó, và G9 vẫn còn.
+- `@solana/kit` từ chối giao dịch này vì program vừa được gọi vừa writable. Runtime cho phép khi có loader v3, nên phải ghép
+  giao dịch bằng cách khác.
 
 ## G4. Threshold 1, guardian_delay 0 (Thấp)
 

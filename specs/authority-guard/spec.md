@@ -154,7 +154,7 @@ Việc giám sát và báo động khi có đề xuất lạ do Guard Watcher đ
 | Giao dịch giới hạn 1.232 byte; chữ ký Falcon dài 666 byte | Trung bình | Dùng address lookup table; giữ ít account trong lệnh của guardian |
 | Độ sâu CPI: Vector → Guard → loader | Trung bình | Có test riêng; nếu vượt giới hạn thì đổi thiết kế |
 | Squads Altitude (công bố 7/12/2026) làm việc gần tương tự cho multisig | Sản phẩm | Khác biệt: Guard giữ trực tiếp từng quyền, dùng được với cả ví đơn lẻ, có time lock và lockdown, nối với kết quả Scanner |
-| Bản thân upgrade authority của Guard | Cao | Trên devnet do multisig của đội giữ; về lâu dài phải bất biến sau audit |
+| Bản thân upgrade authority của Guard | Cao | Trên devnet hiện do một ví đơn của đội giữ (G3); về lâu dài phải bất biến sau audit |
 | Khoá guardian bị trộm kiểu thông thường | Trung bình | Lockdown chỉ đóng băng; rút quyền cần đủ threshold; guardian bị lộ không huỷ được đề xuất bỏ nó ra (AC14) |
 
 ## 8. Câu hỏi còn mở (cần đội chốt)
