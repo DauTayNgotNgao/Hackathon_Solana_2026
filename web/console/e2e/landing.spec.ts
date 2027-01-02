@@ -48,3 +48,12 @@ test("trang giới thiệu: phát bản ghi tự chuyển bước, và dừng đ
   await page.waitForTimeout(500);
   expect(await frame()).toBe(paused);
 });
+
+test("không có ví, trên điện thoại: trang diễn tập dẫn tới bản ghi, và trang giới thiệu nói ai nâng cấp được Guard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/drill/");
+  await page.getByRole("link", { name: "Watch the 93-second recording" }).click();
+  await expect(page).toHaveURL(/\/#recording$/);
+  await expect(page.getByRole("button", { name: "Play recording" })).toBeInViewport();
+  await expect(page.locator("#limits")).toContainText("single team wallet");
+});

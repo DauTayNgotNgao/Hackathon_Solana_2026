@@ -3,6 +3,7 @@
 import { generateKeyPairSigner, type Address, type Instruction, type KeyPairSigner, type TransactionSendingSigner } from "@solana/kit";
 import { AUTHORITY_GUARD_PROGRAM_ADDRESS, findProposalPda } from "@quantum-exposure/authority-guard-client";
 import { TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ATTACKER,
@@ -313,7 +314,12 @@ export default function DrillPage() {
               }}
             </WithSigner>
           ) : (
-            <p className="stage-hint">Connect a devnet wallet at the top of the page to start.</p>
+            <>
+              <p className="stage-hint">Connect a devnet wallet at the top of the page to start.</p>
+              <p className="stage-alt">
+                No wallet, or on a phone? <Link href="/#recording">Watch the 93-second recording</Link>
+              </p>
+            </>
           )}
           {error && <p className="stage-error" role="alert">{error}</p>}
         </div>

@@ -164,6 +164,13 @@ export default function LandingPage() {
             <dd>The Guard only runs on devnet. Don’t give it real authorities yet.</dd>
           </div>
           <div>
+            <dt>One wallet can upgrade the Guard</dt>
+            <dd>
+              On devnet, a single team wallet can replace the Guard’s code, and with it control every authority inside. Before mainnet we plan an audit, then to make
+              the Guard immutable.
+            </dd>
+          </div>
+          <div>
             <dt>Guardians must be trustworthy</dt>
             <dd>With enough votes, guardians can move the authority elsewhere. Choose people who are independent of each other.</dd>
           </div>
